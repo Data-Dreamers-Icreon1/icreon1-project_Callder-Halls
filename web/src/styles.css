@@ -1,0 +1,315 @@
+/* The React pages. The same paper, ink, typefaces and spacing as the dashboard's style sheet (dashboard/ui.py),
+   so the two read as one product. The typefaces are files served from this computer; nothing comes from the internet. */
+/* Package F, November 27, 2026: scoped to the old pages. Every rule below applies only inside <div class="was">,
+   the wrapper the placeholders in pages/<page>/index.tsx put around a page that is not rebuilt yet, so this sheet and
+   the new ones (styles/) never touch each other's pages. The lead deletes this file when no page imports it. */
+
+.was {
+  --ink: #1a2230; --muted: #5f6b7a; --faint: #8a94a3; --edge: #dde2e6; --soft: #e8ecef;
+  --paper: #f0f2ef; --sheet: #ffffff; --blue: #1e4a6e; --navy: #123450; --wrong: #9a3b2e;
+  --serif: "Source Serif 4", "Source Serif Pro", "Iowan Old Style", Charter, Georgia, serif;
+  --sans: "Source Sans 3", "Source Sans Pro", -apple-system, "Segoe UI", sans-serif;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 36px;
+  --lift: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(18, 52, 80, 0.06), 0 10px 20px -14px rgba(18, 52, 80, 0.28);
+  --navy-fill: linear-gradient(180deg, #18435f 0%, #123450 48%, #0f2e47 100%);
+  --navy-lift: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(15, 46, 71, 0.3), 0 16px 26px -18px rgba(15, 46, 71, 0.6);
+}
+.was * { box-sizing: border-box; }
+/* What the new sheets (styles/) set on elements, and on the class names the old pages share with them, undone inside
+   the old pages: they were drawn on the browser's own defaults and their own rules only. (A drawing, svg, keeps its
+   own attributes.) The old rules below then apply as they did. */
+.was :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote) { margin: revert; }
+.was :where(ul, ol) { padding: revert; list-style: revert; }
+.was :where(h2, h3, h4) { font: revert; letter-spacing: revert; }
+.was :where(a) { color: revert; text-decoration: revert; }
+.was :where(.bar, dialog.box, .box-head, .cite, .dot, .field, .foot, .is-changed, .label, .lead, .mark, .menu, .n, .name, .now, .num, .part, .quiet, .said, .said-note, .sentence, .tab, .tab-panel, .tabs, .tag, .waiting, .waiting-line, .who):not(svg) { all: revert; }
+.was { margin: 0; color: var(--ink); font: 16px/1.5 var(--sans); font-variant-numeric: proportional-nums; -webkit-font-smoothing: antialiased; }
+.was button { font: inherit; color: inherit; cursor: pointer; }
+.was :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.was .shell { position: relative; max-width: 1240px; margin: 0 auto; padding: 22px 40px 48px; }
+.was .quiet { color: var(--muted); font-size: 13.5px; }
+.was .sheet { background: var(--sheet); border: 1px solid var(--edge); border-radius: 6px; box-shadow: var(--lift); }
+.was .ink { background: var(--navy); background-image: var(--navy-fill); box-shadow: var(--navy-lift); color: #f3f6f9; border: 0; border-radius: 6px; }
+.was .said { margin: 0; font-size: 15px; }
+.was .said.wrong { color: var(--wrong); font-weight: 600; }
+.was .problem { padding: 18px 22px; }
+.was .problem p { margin: 0; }
+.was .calm { padding: 14px 18px; }
+.was .calm p { margin: 0 0 6px; }
+.was .calm p:last-child { margin: 0; }
+.was .waiting-line { padding-top: var(--s6); }
+.was .primary { justify-self: start; padding: 10px 24px; border: 0; border-radius: 6px; background: var(--navy); background-image: var(--navy-fill); box-shadow: var(--navy-lift); color: #fff; font-weight: 600; }
+/* a button that cannot be pressed now is aria-disabled where the focus must stay on it (a disabled button drops the
+   focus to the page's body); it looks the same as a disabled one */
+.was .primary:disabled, .was .primary[aria-disabled="true"] { opacity: 0.45; box-shadow: none; cursor: default; }
+.was .primary[aria-busy="true"]:disabled, .was .plain-button[aria-busy="true"]:disabled, .was .primary[aria-busy="true"][aria-disabled="true"], .was .plain-button[aria-busy="true"][aria-disabled="true"] { opacity: 1; cursor: progress; }
+/* a wait is visibly alive: a light passes along the button while the list is built (found November 26, 2026:
+   15 to 22 s of a faded button with nothing moving); never for a person who asked for less movement */
+.was .primary[aria-busy="true"] { background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0) 70%), var(--navy-fill); background-size: 250% 100%, auto; animation: busy 1.6s linear infinite; }
+@keyframes busy { from { background-position: 150% 0, 0 0; } to { background-position: -150% 0, 0 0; } }
+.was .link { border: 0; background: none; padding: 0; color: var(--blue); text-decoration: underline; text-decoration-color: rgba(30, 74, 110, 0.35); text-underline-offset: 3px; }
+.was .link:hover { text-decoration-color: currentColor; }
+.was .link:disabled { opacity: 0.5; cursor: default; }
+/* ---------------------------------------------------------------- the frame every page shares */
+.was .skip { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 8px 14px; border-radius: 6px; background: var(--sheet); box-shadow: var(--lift); color: var(--ink); }
+.was .skip:focus { top: 8px; }
+/* the firm, quiet; who is signed in, with a quiet way out; the pages as a line of tabs on a hairline */
+.was .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand who" "menu menu"; align-items: baseline; column-gap: var(--s5); margin-bottom: var(--s5); border-bottom: 1px solid var(--edge); }
+.was .masthead.plain { grid-template-areas: "brand"; grid-template-columns: minmax(0, 1fr); padding-bottom: var(--s3); }
+.was .brand { grid-area: brand; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; }
+.was .brand .firm { font: 600 21px/1.2 var(--serif); letter-spacing: -0.005em; color: var(--navy); }
+.was .brand .line { color: var(--muted); font-size: 14px; }
+.was .who { grid-area: who; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 10px; margin: 0; font-size: 14px; color: var(--muted); }
+.was .who b { color: var(--ink); font-weight: 600; }
+.was .who .link { margin-left: 6px; font-size: 14px; }
+.was .menu { grid-area: menu; display: flex; gap: var(--s5); margin-top: var(--s3); }
+.was .menu a { position: relative; padding: 6px 0 10px; color: var(--muted); font-size: 15px; text-decoration: none; white-space: nowrap; }
+.was .menu a:hover { color: var(--ink); }
+.was .menu a.active { color: var(--ink); font-weight: 600; }
+.was .menu a.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--navy); }
+.was .always { margin-top: 56px; padding-top: var(--s3); border-top: 1px solid var(--edge); color: var(--muted); font-size: 13px; max-width: 72ch; }
+.was .field { display: grid; gap: 6px; }
+.was .field-label { font-size: 14px; font-weight: 600; }
+.was .field input, .was .field select { width: 100%; padding: 10px 12px; border: 1px solid #c6ced6; border-radius: 6px; background: #fff; box-shadow: inset 0 1px 2px rgba(18, 52, 80, 0.08); font: inherit; color: inherit; }
+.was .field input:focus-visible, .was .field select:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+/* ---------------------------------------------------------------- Today */
+.was h1 { font: 600 40px/1.1 var(--serif); letter-spacing: -0.02em; margin: 0 0 var(--s2); }
+.was .lede { color: var(--muted); margin: 0 0 var(--s4); }
+/* the week as a picture */
+.was .counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); margin: 0 0 var(--s2); }
+/* the four counts are kept low, so the first thing to do is on the first screen of a laptop or a projector */
+.was .count { padding: var(--s2) var(--s4); margin: 0; }
+.was .count dt { color: var(--muted); font-size: 13px; }
+.was .count dd { margin: 0; display: flex; flex-direction: column; }
+.was .count dd > b { font: 600 26px/1.15 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.was .count dd > span { font-size: 14px; }
+/* the list and, beside it, the company that is picked */
+.was .label { font-size: 15px; line-height: 1.3; font-variant-caps: all-small-caps; letter-spacing: 0.055em; color: var(--muted); }
+.was .ink .label { color: #a9bfd3; }
+.was .step-text { font: 600 22px/1.25 var(--serif); letter-spacing: -0.012em; }
+.was .ink .step-text { color: #fff; }
+.was .person { font-size: 15px; color: var(--muted); }
+.was .person b { color: var(--ink); font-weight: 600; }
+.was .ink .person { color: #dbe5ee; }
+.was .ink .person b { color: #fff; }
+.was .changed { list-style: none; margin: 0; padding: 6px 18px; border-left-width: 5px; border-left-style: solid; }
+.was .changed li { padding: 8px 0; border-bottom: 1px solid var(--soft); }
+.was .changed li:last-child { border-bottom: 0; }
+.was .name { border: 0; background: none; padding: 0; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(30, 74, 110, 0.3); text-underline-offset: 3px; }
+.was .name:hover { text-decoration-color: currentColor; }
+.was .name.plain { font-weight: 400; }
+.was .waiting { margin-top: var(--s6); padding: 14px 18px; }
+.was .waiting summary { cursor: pointer; font-weight: 600; }
+.was .waiting p { margin: 10px 0 0; font-size: 15px; }
+/* the record of what was done: the short line stays beside its title; the two files to download sit on one line */
+.was .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s4); }
+.was .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: 13px; background: #eceef1; }
+.was .chip i { width: 9px; height: 9px; border-radius: 2px; }
+.was .chip.strong { background: transparent; border: 1px solid currentColor; font-weight: 600; }
+.was .next { display: grid; gap: 6px; padding: 18px 20px; }
+.was .next .step-text { font-size: 24px; }
+.was .next .why { font-size: 15px; line-height: 1.5; color: #dbe5ee; margin-top: 4px; }
+.was .path { list-style: none; margin: 0 0 var(--s2); padding: 0; }
+.was .path button { display: grid; grid-template-columns: 14px 86px 1fr auto; gap: 10px; align-items: center; width: 100%; border: 0; background: none; text-align: left; padding: 6px 8px; border-radius: 6px; font-size: 14.5px; }
+.was .path button:hover { background: #f2f4f3; }
+.was .path li.now button { background: #e9eef3; font-weight: 600; }
+.was .path i { width: 12px; height: 18px; border-radius: 2px; }
+.was .path i.hold { opacity: 0.3; }
+.was .path .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.was .path .kind-word { font-size: 13px; font-weight: 600; }
+/* Add new data: any file on the left, the week's package on the right; under them, what the tool can read */
+.was .screen { border-top: 1px solid var(--soft); padding-top: var(--s3); display: grid; gap: var(--s2); }
+.was .screen[aria-busy="true"] ul { opacity: 0.6; }
+.was .screen h3 { margin: 0; }
+.was .screen ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+/* the lines to read first: a row not used, a row filed under another company (said by Python, table.first) */
+.was .pair { display: inline-flex; align-items: baseline; gap: 5px; }
+.was .pair i { font-style: normal; font-weight: 600; flex: none; }
+.was .pair [aria-hidden] { color: var(--muted); flex: none; }
+.was .note-done { padding: 14px 18px; margin: 0 0 var(--s4); border-left: 5px solid #2f7a4f; }
+.was .note-done p { margin: 0 0 6px; }
+.was .note-done p:last-child { margin-bottom: 0; }
+.was .note-done ul { margin: 6px 0 0; padding-left: 20px; font-size: 14.5px; }
+.was .note-done details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+/* what was read from the file just added, on Today: one compact line, its fold beside it */
+.was .said-note { padding: var(--s2) var(--s4); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
+.was .said-note > p { margin: 0; }
+.was .small-h { font: 600 18px/1.3 var(--serif); letter-spacing: -0.008em; margin: 0 0 6px; }
+.was .moved { margin: calc(-1 * var(--s2)) 0 var(--s4); }
+/* a record's fold is a button beside the company's name (not a summary that held the name's button); it looks like the fold it was */
+.was .record .quiet { margin: 6px 0 4px 18px; }
+.was .fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0 0 6px 18px; font-size: 13.5px; }
+.was .fields div { display: contents; }
+.was .fields dt { color: var(--muted); }
+.was .fields dd { margin: 0; overflow-wrap: anywhere; }
+.was .unseen { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.was .same { margin: 4px 0 8px; }
+.was .same > summary { cursor: pointer; color: var(--muted); font-size: 15px; }
+.was .handover { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s5) 0 0; padding: 12px 18px; }
+.was .handover + .again { margin-top: var(--s3); }
+.was .plain-button { padding: 8px 16px; border: 1px solid #c6ced6; border-radius: 6px; background: var(--sheet); box-shadow: var(--lift); font-size: 14.5px; }
+.was .plain-button:disabled, .was .plain-button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.was .buttons { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* a plain link in a page (Back to Today): the firm's navy, never the browser's blue or purple */
+.was a:not([class]), .was a:not([class]):visited { color: var(--navy); text-decoration-color: rgba(18, 52, 80, 0.35); text-underline-offset: 3px; }
+.was a:not([class]):hover { text-decoration-color: currentColor; }
+.was a.plain-button { display: inline-block; color: var(--ink); text-decoration: none; }
+/* Back to Today: a link on a line of its own, 24 px high for a finger (it was 19) */
+/* a company's page */
+.was .company-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--s3) var(--s5); margin-bottom: var(--s4); }
+.was .company-head h1 { margin-bottom: var(--s2); }
+.was .company-head .chips { margin: 0; }
+.was .pickers { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.was .pickers label { display: grid; gap: 4px; }
+.was .pickers select { padding: 7px 10px; border: 1px solid #c6ced6; border-radius: 6px; background: #fff; font: inherit; font-size: 14.5px; max-width: 260px; }
+.was .chip.good { background: #e3f1e9; color: #1e6b43; }
+.was .chip.warn { background: #f7ecd9; color: #8a540c; }
+.was .chip.bad { background: #f6e3df; color: #9a3b2e; }
+.was .chip.steady { background: #e6eef5; color: var(--blue); }
+.was .chip.outline { background: transparent; border: 1px solid #c6ced6; }
+.was .chip.files { background: #ece6f6; color: #57407e; }
+.was .chip .g { font-size: 11px; }
+/* cover for leave: the one line that says whose companies are on the page as well as the person's own */
+.was .cover { border-left: 5px solid var(--blue); margin: var(--s3) 0 var(--s4); font-weight: 600; color: var(--navy); }
+.was .big-next { margin: 0 0 var(--s4); }
+.was .big-next .step-text { font-size: 30px; }
+.was .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s3); margin: 0 0 var(--s4); }
+.was .action { padding: 16px 18px; border: 1px solid #c6ced6; border-radius: 8px; background: var(--sheet); box-shadow: var(--lift); font: 600 17px/1.25 var(--sans); text-align: left; }
+.was .action:hover { border-color: var(--blue); }
+.was .action.on { background: var(--navy); background-image: var(--navy-fill); color: #fff; border-color: transparent; box-shadow: var(--navy-lift); }
+.was a.primary.as-link { display: inline-block; color: #fff; text-decoration: none; }
+.was .questions { padding: 14px 20px; margin: 0 0 var(--s4); }
+.was .questions ul { margin: 6px 0; padding-left: 20px; }
+.was .questions details summary { cursor: pointer; color: var(--blue); font-size: 14px; }
+.was .note-done li.is-changed { font-weight: 600; }
+/* Ask AI: the box, the answer, the number beside a sentence, and its sources */
+.was .ask { padding: 16px 20px; }
+.was .ask > .quiet { margin: 0 0 var(--s2); }
+.was .agree { display: flex; align-items: center; gap: 8px; margin: 0 0 var(--s3); font-size: 14.5px; }
+.was .offered { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s2); margin: 0 0 var(--s3); }
+.was .offered .plain-button { text-align: left; }
+.was .answer { padding: var(--s3) 0 0; border-top: 1px solid var(--soft); }
+.was .asked { margin: 0 0 var(--s2); color: var(--muted); font-style: italic; font-size: 14.5px; }
+.was .sentence { margin: 0 0 8px; font-size: 16.5px; line-height: 1.55; }
+.was .cite { min-width: 24px; height: 24px; margin-left: 2px; padding: 0 6px; border: 1px solid #c6ced6; border-radius: 999px; background: #f4f6f6; font-size: 12px; line-height: 22px; vertical-align: 2px; }
+.was .cite.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.was .tag { display: inline-block; padding: 1px 10px; border-radius: 999px; background: #ece6f6; color: #57407e; font-size: 13px; font-weight: 600; }
+.was .sources summary { cursor: pointer; color: var(--blue); font-size: 14px; }
+.was .sources ol { margin: 6px 0; padding-left: 20px; font-size: 14px; }
+/* For the partners */
+.was .partner-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3); margin: var(--s3) 0 var(--s2); }
+.was .periods { display: flex; gap: 2px; padding: 2px; background: #e4e8e6; border-radius: 8px; box-shadow: inset 0 1px 2px rgba(18, 52, 80, 0.14); }
+.was .periods .date { border: 0; background: transparent; border-radius: 6px; padding: 6px 14px; font-size: 14px; color: #566170; }
+.was .periods .date.on { background: var(--sheet); color: var(--navy); font-weight: 600; box-shadow: var(--lift); }
+.was .partner-controls .pickers { display: grid; gap: 4px; }
+.was .part-h { font: 600 22px/1.3 var(--serif); letter-spacing: -0.01em; margin: var(--s6) 0 var(--s2); }
+.was .counts-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; margin: 0 0 var(--s2); }
+.was .counts-table th, .was .counts-table td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--soft); font-size: 15px; }
+.was .counts-table th { color: var(--muted); font-weight: 600; font-size: 13.5px; }
+.was .counts-table tr:last-child td { border-bottom: 0; }
+.was .counts-table .num { font-variant-numeric: tabular-nums; text-align: right; }
+.was .counts-table tfoot td { font-weight: 600; border-top: 1px solid var(--edge); border-bottom: 0; }
+.was .small-h .tag { margin-left: 8px; vertical-align: 2px; }
+.was .table-scroll { overflow-x: auto; }
+.was .count-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s3); }
+.was dialog.box { width: min(760px, calc(100vw - 32px)); max-height: 80vh; padding: 0; border: 0; border-radius: 10px; background: var(--paper); box-shadow: 0 30px 60px -20px rgba(15, 46, 71, 0.6); }
+.was dialog.box::backdrop { background: rgba(26, 34, 48, 0.42); backdrop-filter: blur(3px); }
+.was .box-inner { padding: 18px 20px 12px; }
+.was .box-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); margin: 0 0 var(--s2); }
+.was .close-box { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #e4e8e6; font-size: 20px; line-height: 1; flex: none; }
+/* Background and proof */
+.was .proof { margin: var(--s5) 0 var(--s4); padding: 12px 18px; }
+.was .proof > summary { cursor: pointer; font-weight: 600; }
+.was .tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; margin: 0 0 var(--s3); background: #e4e8e6; border-radius: 8px; }
+.was .tab { border: 0; background: transparent; border-radius: 6px; padding: 6px 12px; font-size: 14px; color: var(--muted); }
+.was .tab.on { background: var(--sheet); color: var(--navy); font-weight: 600; box-shadow: var(--lift); }
+.was .tab-panel { font-size: 15px; }
+/* the new look's line under a chosen tab (styles/components.css) is not this look's: it was drawn across the window */
+.was .tab[aria-selected="true"]::after { content: none; }
+/* a tab's word at rest was 4.38:1 on the row's grey (axe: 4.5 is the least); the second ink is 7:1 there */
+.was .tab:not(.on) { color: var(--ink-2); }
+.was .people { margin: 0 0 var(--s3); padding-left: 20px; }
+.was .people li { padding: 3px 0; }
+/* the record a search result's address names (?tab=history&record=): marked, and said to be the current one */
+.was .rec .when { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
+.was .tag.warn-tag { background: #f7ecd9; color: #8a540c; }
+/* the Forecast tab (dashboard/forecast.py): the chance first, then what moved it, the totals, and how it was made, folded */
+.was h4.small-h { font-size: 15.5px; margin-top: var(--s4); }
+.was .moved { margin: 0 0 var(--s3); padding-left: 20px; }
+.was .moved li { margin: 0 0 4px; }
+.was .two-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s5); }
+.was .score b { font: 600 32px/1.1 var(--serif); margin-right: 8px; }
+.was .components { list-style: none; margin: 0; padding: 0; }
+.was .components li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--soft); font-size: 14.5px; }
+.was .components .pts { font-weight: 600; font-variant-numeric: tabular-nums; color: #1e6b43; }
+.was .components .pts.minus { color: #9a3b2e; }
+.was .components .bar { display: block; height: 4px; margin-top: 4px; background: #eceef1; border-radius: 2px; }
+.was .components .bar i { display: block; height: 4px; border-radius: 2px; background: var(--blue); }
+.was .components .bar i.minus { background: #b4432f; }
+.was .rec { margin: 4px 0; }
+.was .deal { padding: 10px 0; border-top: 1px solid var(--soft); }
+.was .deal h4 { margin: 0 0 6px; font-size: 15.5px; }
+.was .deal h4 .quiet { font-weight: 400; font-size: 13.5px; margin-left: 6px; }
+@media (max-width: 1040px) {
+.was .two-cols { grid-template-columns: minmax(0, 1fr); }
+}
+/* drawn marks beside words: the size of the type, never a word on their own */
+.was .icon.ok { color: #1e6b43; }
+.was .icon.warn { color: #8a540c; }
+.was .icon.bad { color: #9a3b2e; }
+.was .icon { display: inline-block; width: 1em; height: 1em; vertical-align: -0.15em; margin-right: 0.45em; flex: none; }
+.was .icon.ai { color: #6a4aa5; }
+.was .primary .icon, .was .action .icon, .was .menu a .icon { margin-right: 0.5em; }
+.was .primary .icon.ai, .was .action.on .icon.ai { color: #f1d9a8; }
+.was .ai-word { white-space: nowrap; }
+.was .ai-word .icon { margin-right: 0.2em; }
+.was .tag.ai-tag { display: inline-flex; align-items: center; gap: 4px; background: #efe9f7; color: #4e3684; }
+.was .tag.ai-tag .icon { margin: 0; color: #6a4aa5; }
+.was .menu a { display: inline-flex; align-items: center; }
+.was .menu a .icon { opacity: 0.7; }
+.was .menu a[aria-current="page"] .icon { opacity: 1; }
+.was .read-ai { margin: 0 0 var(--s4); padding: 14px 18px; border-left: 4px solid #6a4aa5; }
+.was .read-ai .small-h { display: flex; align-items: center; margin: 0 0 6px; }
+.was .read-ai .small-h .icon { color: #6a4aa5; }
+.was .read-ai p { margin: 0 0 8px; font-size: 15px; }
+.was .read-ai .buttons { display: flex; gap: var(--s3); flex-wrap: wrap; }
+@media (max-width: 1040px) {
+.was .shell { padding: 18px 16px 120px; }
+.was h1 { font-size: 30px; }
+.was .masthead { grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand" "who" "menu"; row-gap: 4px; margin-bottom: var(--s5); }
+.was .who { justify-content: flex-start; }
+.was .who .link { margin-left: auto; }
+.was .menu { overflow-x: auto; scrollbar-width: none; margin-top: var(--s2); }
+.was .menu::-webkit-scrollbar { display: none; }
+.was .menu a.active::after { bottom: 0; }
+.was .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+/* Write back on a phone: the date and the outcome one under the other (side by side they were 9 px wider than a 320 px window) */
+.was .brand .line { font-size: 13px; }
+/* a mark is a button: on a phone it is 24 px wide for a finger (it was 7), and a group's marks go on to a next line */
+.was .step-text { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+.was .primary[aria-busy="true"] { animation: none; }
+}
+
+/* ---------------------------------------------------------------- icons, not descriptions (November 28, 2026)
+   A drawing of the icon set (ui/Icons.tsx) where a word only described: a person's channel, a label, a tab, a kind
+   of record. Each takes the colour of the words beside it; one that carries meaning is at least 3:1 on its ground. */
+.was .chip .icon { width: 15px; height: 15px; margin: 0; }
+.was .person .channel { margin-left: 8px; vertical-align: -6px; color: var(--muted); }
+.was .ink .person .channel { color: #dbe5ee; }
+.was .channel .icon { width: 18px; height: 18px; margin: 0; color: currentColor; }
+/* The channel beside a person is a drawing with its word hidden ("Meeting"): a mouse gets the word by pointing. Where
+   nobody can point, the word is drawn beside the drawing: on a touch screen, and while the keyboard's focus is in the
+   card, the step or the panel that holds it (the accessibility test of November 28, 2026). */
+.was :is(.card-wrap, .next, .panel):has(:focus-visible) .channel-wordless { display: inline-flex; width: auto; gap: 6px; }
+.was :is(.card-wrap, .next, .panel):has(:focus-visible) .channel-wordless > .unseen { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; font-size: 13.5px; font-weight: 400; }
+@media (hover: none) {
+.was .channel-wordless { display: inline-flex; width: auto; gap: 6px; }
+.was .channel-wordless > .unseen { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; font-size: 13.5px; font-weight: 400; }
+}
+.was .tab .icon { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.was .kind-icon { width: 17px; height: 17px; margin-right: 8px; vertical-align: -3px; color: var(--muted); }
+.was .kind-shape { width: 0.72em; height: 0.72em; flex: none; }

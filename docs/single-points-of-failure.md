@@ -9,7 +9,7 @@ data, the keyboard and a screen reader, Daniel's week played by hand, starting t
 test found 102 things, 15 of them to fix first. All 15 are fixed, and most of the others, in two rounds; the second
 round fixed what a last check found in the first (one regression among them). Each row below was seen before its fix
 and has a test that fails without it, unless the row says otherwise. What was left, and the decisions that wait for
-Prithvi, are in the work log (`docs/HANDOFF.md`, November 28, 2026).
+Prithvi, are in the work log (the project log, November 28, 2026).
 
 ### Fixed on November 28, 2026
 

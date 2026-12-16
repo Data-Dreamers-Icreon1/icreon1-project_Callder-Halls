@@ -1,0 +1,239 @@
+/* A company's page in look B, "Command deck" (web/src/Account.tsx, Ask.tsx, Proof.tsx, pages/company/CallSheet.tsx).
+   Token names only (web/src/styles/tokens.css): a theme changes values, never these rules. The distances of the top
+   are look B's mock's own (scratch4/dir-b/abc-dark.html): 14 under the line of the date, 28 over the stage strip, 26
+   over the step, 18 over the fold. Every class of this page starts with co- (the shared parts own the rest). */
+
+.co { display: grid; min-width: 0; }
+.co-waiting { padding-top: var(--s6); }
+
+/* the line over the name: the way back at the left; the company and the review date at the right */
+.co-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); }
+.co-back { display: inline-flex; align-items: center; gap: 6px; min-height: var(--target); font: var(--w-strong) var(--f-body)/1 var(--sans); color: var(--text-2); text-decoration: none; }
+.co-back:hover { color: var(--text); }
+.co-back .icon { width: 18px; height: 18px; }
+.co-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.co-company { min-width: 0; }
+.co-company label { display: inline-grid; place-items: center; color: var(--text-3); }
+.co-company .icon { width: 18px; height: 18px; }
+.co-company .select { max-width: 260px; min-height: 38px; border-color: var(--hair-2); background-color: var(--bg); }
+
+/* the name large, and two of the four labels at its right (the stage is the strip under it; the need is on the step) */
+.co-title { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s5); margin-top: 14px; }
+.co-title .title-xl { min-width: 0; overflow-wrap: anywhere; }
+.co-title .state { padding-bottom: var(--s2); }
+.co > .stage-strip { margin-top: 28px; }
+.co-notes { display: grid; gap: var(--s3); margin-top: var(--s5); }
+
+/* the step, and beside it the person's own notes and the questions to confirm; on a narrow window one under the other
+   (900 px: the width at which ui/MyNotes moves its box) */
+.co-step { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s5); align-items: start; margin-top: 26px; }
+.co-step:has(> .co-side:empty) { grid-template-columns: minmax(0, 1fr); }
+.co-step:has(.my-notes.has-draft) { grid-template-columns: minmax(0, 1fr); }
+.co-step > .step-card { min-width: 0; }
+.co-side { display: grid; gap: var(--s4); align-content: start; min-width: 0; }
+.co-side:empty { display: none; }
+.co .co-side .my-notes-holder > .my-notes { float: none; width: auto; margin: 0; padding: 20px 24px 22px; border-radius: var(--r-panel); }
+.co .co-side .my-notes .my-notes-title { font: var(--w-heavy) var(--f-micro)/1.3 var(--sans); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--text-3); }
+.co-asks { display: grid; gap: var(--s3); }
+.co-asks.pane-pad { padding: 20px 24px 22px; }
+.co-asks .asks > li { font-size: var(--f-body); }
+.co-also { margin: 0; }
+.co-also-line { display: block; }
+.co-also-line + .co-also-line { margin-top: var(--s2); }
+
+/* what an action opened, under the step: the email, Ask AI, Write back */
+.co > :is(.reveal, .mail) { margin-top: var(--s3); }
+.co > .fold-bar { margin-top: var(--s5); }
+.co-trouble { display: grid; gap: var(--s4); }
+
+/* ---------------------------------------------------------------- Ask AI */
+.co-ask { display: grid; gap: var(--s4); }
+.co-ask > p { margin: 0; }
+.co-ask-intro { color: var(--text-2); }
+.co-ask .ask-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); max-width: 760px; }
+.co-ask .offered { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.co-ask .offered .btn { white-space: normal; text-align: left; }
+.co-ask .answer { display: grid; gap: var(--s3); padding-top: var(--s4); border-top: var(--line) solid var(--hair); }
+.co-ask .asked { margin: 0; font: var(--w-strong) var(--f-row)/1.3 var(--sans); color: var(--text); }
+.co-ask .answer-part .cited { max-width: var(--measure); }
+.co-ask .answer-sentence .cite { margin-left: 4px; vertical-align: 1px; }
+.co-draft { margin: 0; }
+.co-sources { display: grid; gap: var(--s2); margin: var(--s2) 0; padding-left: 22px; font-size: var(--f-ui); color: var(--text-2); }
+.co-sources b { margin-right: 6px; color: var(--text); font-weight: var(--w-strong); }
+.co-next { display: grid; gap: var(--s3); }
+
+/* ---------------------------------------------------------------- Write back what happened */
+.co-write { display: grid; gap: var(--s4); }
+.co-write .write-form { display: grid; gap: var(--s4); max-width: 920px; scroll-margin: var(--s4) 0; }
+.co-write .write-head p { margin: 0; max-width: var(--measure); }
+.co-write .field > .label { font: var(--w-strong) var(--f-ui)/1.3 var(--sans); }
+.co-write .textarea { min-height: 128px; resize: vertical; line-height: 1.45; }
+.co-two { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: var(--s4); }
+.co-send { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+.co-send .quiet { margin: 0; }
+.co-write .note-done h4 { margin: 0; font: var(--w-heavy) var(--f-row)/1.3 var(--sans); }
+.co-write .note-done h4:focus { outline: none; }
+.co-write .note-done h4:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.co-write .note-done p { margin: var(--s1) 0 0; }
+.co-changed { display: grid; gap: var(--s2); margin: var(--s3) 0 0; padding: 0; list-style: none; font-size: var(--f-ui); }
+.co-write .note-done .fold { margin-top: var(--s3); }
+.notes-written { display: grid; gap: var(--s3); }
+.note-line { display: grid; gap: var(--s1); padding-top: var(--s3); border-top: var(--line) solid var(--hair); }
+.note-line > * { margin: 0; }
+.note-line .btn { justify-self: start; }
+
+/* ---------------------------------------------------------------- the call sheet (a drawer) */
+.co-sheet-in { display: grid; gap: 22px; }
+.co-sheet-in > .btn-row .btn-l { min-height: 46px; }
+.co-meta { display: flex; flex-wrap: wrap; gap: var(--s1) 18px; margin: 0; font-size: var(--f-ui); color: var(--text-2); }
+.co-cover { color: var(--text); font-weight: var(--w-strong); }
+.co-sheet-step.pane-pad { padding: 14px 18px 16px 22px; border-radius: var(--r-big); }
+.co-sheet-step .kick { color: var(--ci); }
+.co-sheet-step .h3 { margin: var(--s1) 0 var(--s3); font: var(--w-strong) 24px/1.2 var(--sans); letter-spacing: -0.01em; }
+.co-sheet-part { display: grid; gap: var(--s2); }
+.co-sheet-part > .kick { margin-bottom: 2px; }
+.co-sheet-part .tile-line { flex-wrap: wrap; }
+.co-sheet-part .pill .tag { margin-left: 2px; }
+.co-sheet-own { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.co-msg { display: grid; gap: 3px; }
+.co-msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: var(--f-small); color: var(--text-3); }
+.co-msg-head > span:nth-child(2) { color: var(--text-2); font-weight: var(--w-strong); }
+.co-msg .tone-word { margin-left: auto; }
+.co-msg-body { margin: 0; font-size: 15.5px; color: var(--text-2); }
+.co-sheet .drawer-foot { font-size: var(--f-small); }
+/* on a narrow window the rules' sentence wraps beside its mark, never under it */
+.co-sheet .drawer-foot { flex-wrap: nowrap; align-items: flex-start; }
+.co-sheet .drawer-foot .icon { flex: none; margin-top: 2px; }
+/* the sheet that prints, in a frame made for the press of Print: there, but not seen */
+.co-print-frame { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+
+/* ---------------------------------------------------------------- Background and proof */
+.co-proof > .fold-body { padding: 0; }
+.co-proof .tabs { gap: 2px; padding: 10px 14px; }
+.co-proof .tab { gap: 6px; padding: 0 8px; }
+.co-proof .tab-panel { padding-top: 0; }
+.co-proof-wait { padding: var(--s5); }
+.co-proof-top { display: grid; gap: var(--s3); padding: var(--s4) var(--s5) var(--s2); }
+.co-proof-top .state > * { min-height: 34px; font-size: var(--f-ui); }
+.co-fresh { margin: 0; font-size: var(--f-ui); color: var(--text-2); }
+.co-panel { display: grid; gap: var(--s4); padding: var(--s5) 28px 28px; min-width: 0; }
+.co-panel > * { margin: 0; }
+.co-panel-flush { padding: 0; }
+.co-panel p { margin: 0; }
+.co-h { margin: 0; font: var(--w-heavy) var(--f-h3)/1.2 var(--sans); letter-spacing: -0.01em; }
+.co-h-tag { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.co-stack { display: grid; gap: var(--s3); align-content: start; min-width: 0; }
+.co-stack > * { margin: 0; }
+.co-two-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6); }
+.co-when { color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.co-kind { width: 16px; height: 16px; color: var(--text-2); }
+.co-list { display: grid; gap: var(--s2); margin: 0; padding-left: 20px; font-size: var(--f-ui); }
+
+/* the stages reached, each with its day, as a row of chips; the records as lines on hairlines */
+.co-path { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.co-path li { display: inline-flex; align-items: baseline; gap: var(--s2); padding: 6px var(--s3); border: var(--line) solid var(--hair); border-radius: var(--r-control); background: var(--bg-3); font-size: var(--f-small); }
+.co-path b { font-weight: var(--w-strong); }
+.co-lines { margin: 0; padding: 0; list-style: none; }
+.co-lines li { display: grid; grid-template-columns: 18px 10.5em minmax(0, 1fr); gap: var(--s3); align-items: baseline; padding: 9px var(--s2); border-top: var(--line) solid var(--hair); font-size: var(--f-ui); }
+.co-lines li .co-kind { align-self: center; }
+.co-lines li.asked-for { border-radius: var(--r-chip); background: var(--accent-wash); box-shadow: inset 3px 0 0 var(--accent-ink); }
+.co-lines li.asked-for:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.co-opp { font-weight: var(--w-strong); }
+
+/* tone: each message's words, the counted ones marked by Python's key */
+.co-tone { display: grid; gap: var(--s4); margin: 0; padding: 0; list-style: none; }
+.co-tone-line { display: grid; gap: var(--s1); }
+.co-word { font-weight: var(--w-strong); }
+.co-word-pos { color: var(--need-push-ink); }
+.co-word-neg { color: var(--need-last-call-ink); }
+
+/* priority: each rule's points with a bar of its share */
+.co-points { display: grid; gap: var(--s3); margin: var(--s2) 0 0; padding: 0; list-style: none; font-size: var(--f-ui); }
+.co-points li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: var(--s3); align-items: baseline; }
+.co-pts { font-weight: var(--w-heavy); font-variant-numeric: tabular-nums; text-align: right; color: var(--good); }
+.co-points li[data-minus] .co-pts { color: var(--bad); }
+.co-bar { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--bg-4); overflow: hidden; }
+.co-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.co-points li[data-minus] .co-bar i { background: var(--bad); }
+
+/* how we got here: each decision on a tile, its records under it */
+.co-trace { display: grid; gap: var(--s2); }
+.co-trace > * { margin: 0; }
+.co-trace-title { margin: 0; font: var(--w-heavy) var(--f-name)/1.3 var(--sans); }
+.co-rec { font-size: var(--f-ui); }
+.co-rec .tag { margin-left: 4px; }
+.co-draft-pane { display: grid; gap: var(--s2); }
+
+/* deals: a tile each; a record opens to its row as the file holds it (a summary holds words only) */
+.co-deal section { display: grid; gap: var(--s3); }
+.co-deal section > * { margin: 0; }
+.co-deal-name { margin: 0; font: var(--w-heavy) var(--f-name)/1.3 var(--sans); }
+.co-deal-name .quiet { margin-left: 6px; font-weight: var(--w-regular); }
+.co-facts { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin: 0; font-size: var(--f-ui); }
+.co-facts div { display: flex; gap: 6px; }
+.co-facts dt { color: var(--text-3); }
+.co-facts dd { margin: 0; }
+.co-record > summary { display: block; padding: 6px 0; cursor: pointer; font-size: var(--f-ui); list-style-position: inside; }
+.co-record > summary:hover { color: var(--text); }
+.co-record > summary .co-kind { vertical-align: -3px; }
+.co-record > summary .tag { margin-left: 4px; }
+.co-deal-records { display: grid; margin: 0; padding: 0; list-style: none; }
+.co-deal-records > li { border-top: var(--line) solid var(--hair); }
+.co-file-row { display: grid; gap: var(--s2); margin: var(--s1) 0 var(--s3); padding: var(--s3) var(--s4); border: var(--line) solid var(--hair); border-radius: var(--r-control); background: var(--bg-2); font-size: var(--f-small); }
+.co-file-row p { margin: 0; }
+.co-file-row dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--s3); margin: 0; }
+.co-file-row dl > div { display: contents; }
+.co-file-row dt { color: var(--text-3); }
+.co-file-row dd { margin: 0; overflow-wrap: anywhere; }
+
+/* marketing spend: a table that may scroll sideways stands in ui/ScrollRegion */
+.co-table { width: 100%; border-collapse: collapse; font-size: var(--f-ui); font-variant-numeric: tabular-nums; }
+.co-table th, .co-table td { padding: var(--s2) var(--s3); border-bottom: var(--line) solid var(--hair); text-align: left; white-space: nowrap; }
+.co-table th { font: var(--w-heavy) var(--f-micro)/1.3 var(--sans); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--text-3); }
+.co-table .num { text-align: right; }
+.co-table tfoot td { border-top: 2px solid var(--hair-2); border-bottom: 0; font-weight: var(--w-strong); }
+
+/* the forecast: the chance as ten cubes and its figure at the left, what raised it at the right (forecast-1440.png) */
+.co-forecast { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.co-fc-left { display: grid; align-content: start; gap: var(--s6); padding: 34px 40px; border-right: var(--line) solid var(--hair); background: radial-gradient(520px 300px at 30% 60%, color-mix(in srgb, var(--accent) calc(var(--glow) * 26%), transparent), transparent 70%); }
+.co-fc-left > .tag { justify-self: start; }
+.co-fc-left > p { margin: 0; }
+.co-by { margin: calc(-1 * var(--s3)) 0 0; font-size: 22px; line-height: 1.3; color: var(--text-2); }
+.co-by b { font-weight: var(--w-strong); color: var(--text); }
+.co-fc-right { display: flex; flex-direction: column; gap: var(--s3); padding: 34px 36px; min-width: 0; }
+.co-fc-right > .kick { margin-bottom: var(--s1); }
+.co-how { margin-top: var(--s4); }
+.co-how .sentence { font-size: var(--f-ui); }
+
+/* "Way of working": the statements with their labels (pages/handover/way.css), on this page's panel */
+.proof-way { display: grid; gap: var(--s3); }
+.proof-way > * { margin: 0; }
+.proof-way-part + .proof-way-part { padding-top: var(--s3); border-top: var(--line) solid var(--hair); }
+.proof-way-not { max-width: var(--measure); }
+
+@media (max-width: 1100px) {
+  .co-step { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+@media (max-width: 900px) {
+  .co-step { grid-template-columns: minmax(0, 1fr); }
+  .co-forecast { grid-template-columns: minmax(0, 1fr); }
+  .co-fc-left { border-right: 0; border-bottom: var(--line) solid var(--hair); padding: var(--s5) 20px; }
+  .co-fc-right { padding: var(--s5) 20px; }
+  .co-two-cols { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+}
+@media (max-width: 760px) {
+  .co-title { margin-top: var(--s3); }
+  .co > .stage-strip { margin-top: var(--s5); }
+  .co-step { margin-top: var(--s5); }
+  .co-panel { padding: var(--s4) var(--s4) var(--s5); }
+  .co-proof-top { padding: var(--s4) var(--s4) var(--s2); }
+  .co-proof .tabs { padding: var(--s2); }
+  .co-lines li { grid-template-columns: 18px minmax(0, 1fr); }
+  .co-lines li > span:last-child { grid-column: 2; }
+  .co-two { grid-template-columns: minmax(0, 1fr); }
+  .co-ask .ask-form { grid-template-columns: minmax(0, 1fr); }
+  .co-company .select { max-width: 180px; }
+}
+/* Ask AI and Write back: the explanation stands behind "ⓘ About this" (December 5, 2026: "too much text") */
+.co-ask-about { margin: 0; }
+.co-ask-about .co-ask-intro, .co-ask-about .co-ask-saved { color: inherit; }

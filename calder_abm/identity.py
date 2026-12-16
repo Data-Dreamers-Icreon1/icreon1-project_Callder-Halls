@@ -2,7 +2,7 @@
 
 A row whose company name is not exactly a name on the list but is linked to one (the same name apart from case,
 punctuation or Inc, Corp, Ltd; or the same email domain) is linked as before, and logged (NAME_READ_AS), so it is
-never joined in silence (AGENTS.md rule 10). How names are matched is the owner's decision and is not changed here.
+never joined in silence (RULES.md rule 10). How names are matched is the owner's decision and is not changed here.
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@ added, Start again, and what went back.
 
 A file goes through the same intake and the same build as on Open data (dashboard/open_data.py, dashboard/book.py),
 with the AI off. Each added file is a data set of its own under supplied/; the demonstration files are never
-touched (AGENTS.md rules 13, 24 and 26). Nothing here decides a stage, a step or an order.
+touched (RULES.md rules 13, 24 and 26). Nothing here decides a stage, a step or an order.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def package_files() -> list[str]:
 
 
 def package_state() -> dict:
-    """The folder of data packages as the settings and the folder agree on it (AGENTS rule 26; the five Mondays of
+    """The folder of data packages as the settings and the folder agree on it (RULES.md rule 26; the five Mondays of
     practice/make_packages.py). waiting: the packages to offer, in the settings' order, each a name and its file,
     those on the list already left out. note: "" or one calm sentence for each thing that does not agree: a package
     the settings name that is neither in the folder nor on the list, a CSV or Excel file in the folder that the
@@ -431,7 +431,7 @@ def take_off(runs: list[dict], what: str, by: str | dict = "") -> dict:
         gone = {"what": what, "unread": True, "last_was": after["last"], "last_now": after["last"], "changed": [], "gone": [], "gone_rows": []}
     else:
         gone = {"what": what, **book.went_back(before, after)}
-    # an account leader's own row names only the companies they may open, as the page does (AGENTS rules 13 and 27)
+    # an account leader's own row names only the companies they may open, as the page does (RULES.md rules 13 and 27)
     back = went_back(gone, by if isinstance(by, dict) and access.scope(by) == "own" else None)
     lines = [back["text"], *[f"{item['name']}: {item['text']}" for item in back["items"]], back["more"], back["left"]]
     record.add(by, record.STARTED_AGAIN if everything else record.TOOK_OFF, details=f"Taken off the list: {labels}.", changed=" ".join(line for line in lines if line))
@@ -462,7 +462,7 @@ def way_back(user: dict) -> dict | None:
 
 def went_back(gone: dict, user: dict | None = None) -> dict:
     """What went back after data sets were taken off the list, in words. With a user, only the companies that
-    person may open are named; the others are a count (AGENTS rules 13 and 27: never another leader's company
+    person may open are named; the others are a count (RULES.md rules 13 and 27: never another leader's company
     by name). The data admin, who sees no company page, is told as on Open data, which lists what each data set held."""
     if user is not None and access.scope(user) == "own":
         # a leader covered for on the date the page now shows counts as the person's own, named with its owner
@@ -557,7 +557,7 @@ def fresh_words(names: list[str]) -> tuple[str, str]:
 
 def fresh_line(item: dict, review: str) -> str:
     """One company's records from the added files and what is different because of them, in plain words
-    (AGENTS.md rule 21: it never says why a company moved)."""
+    (RULES.md rule 21: it never says why a company moved)."""
     row, old = item["row"], item["before"]
     said = []
     if item["new"]:

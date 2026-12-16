@@ -119,7 +119,7 @@ ai_failed_after:
 saved_only: "Saved answers only on this computer: nothing new is sent to the AI."
 saved_only_why: "this computer shows saved answers only (CALDER_AI_LIVE is off)"
 # The saved answers are one file for everyone. The Ask AI box names only the companies the person reading may open
-# (AGENTS.md rule 13); when a saved answer is on file but none is for a company of theirs, it says this.
+# (RULES.md rule 13); when a saved answer is on file but none is for a company of theirs, it says this.
 saved_none_yours: "No answer is saved for your companies yet."
 
 instructions: |

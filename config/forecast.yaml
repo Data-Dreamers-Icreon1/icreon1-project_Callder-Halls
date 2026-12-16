@@ -1,6 +1,6 @@
 # The forecast (dashboard/forecast.py): will a company with an open opportunity sign within the next six months? A
 # small model learned from what happened to the companies in this list. Prithvi's decision of November 27, 2026:
-# "it will be a forecast option, that's all, nothing else". It is the one forecast in the tool (AGENTS.md rules 1
+# "it will be a forecast option, that's all, nothing else". It is the one forecast in the tool (RULES.md rules 1
 # and 34). It decides nothing: no stage, trend, confidence, step, priority, order of work or other page reads it, and
 # it is stored nowhere. It never reads the stage labels' percentages in config/stages.yaml.
 

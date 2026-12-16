@@ -1,0 +1,85 @@
+/* Marketing in look B, "Command deck" (web/src/pages/marketing/index.tsx; b-mgmt, November 30, 2026).
+   B drew no Marketing: its language carried onto it, in the same rhythm as Overview. The page's name over the one
+   sentence that the figures are associations (always there: rule 4), the measures as tiles with a big thin figure
+   and their Known or Inferred tag, the counts of the last 30 and 330 days in a pane, each program as a line with its
+   verdict as a mark and a word and its budget and two counts as figures, the evidence folded at the foot.
+   Tokens only (styles/tokens.css); no rule names a theme. The classes start with "mk-", and "m-" for the parts the
+   browser checks find (tests/browser/pages.py: .m-tile and .m-detail). */
+
+.mk { display: grid; gap: var(--s4); container: mk / inline-size; }
+
+/* the page's name, the association sentence, and the review date at the right */
+.mk-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--s2) var(--s5); margin-bottom: var(--s2); }
+.mk-title h1 { margin: 0; }
+.mk-head > .review-date { margin-top: 4px; }
+.mk-association { display: flex; align-items: flex-start; gap: var(--s2); max-width: 96ch; margin: var(--s3) 0 0; font-size: var(--f-body); line-height: 1.5; color: var(--text-2); }
+.mk-association .icon { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--text-3); }
+.mk-moved { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--f-small); line-height: 1.4; color: var(--text-3); }
+.mk-moved .icon { flex: none; width: 16px; height: 16px; }
+
+/* a pane: its heading (a part's heading, with its drawing), then what it holds */
+.mk-part { display: grid; align-content: start; gap: var(--s4); min-width: 0; }
+.mk-part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.mk-h { display: flex; align-items: flex-start; gap: 10px; margin: 0; font: var(--w-heavy) var(--f-h3)/1.2 var(--sans); letter-spacing: -0.01em; color: var(--text); }
+.mk-h .icon { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--text-3); }
+.mk-note { margin: 0; font-size: var(--f-small); line-height: 1.45; color: var(--text-3); }
+.mk-press { display: flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--f-small); color: var(--text-2); }
+.mk-press .icon { flex: none; width: 16px; height: 16px; color: var(--text-3); }
+
+/* the measures: four tiles to a row, each its label and tag, the big thin figure, the sentence, and the line of what
+   the number is not (two lines; when that cuts it, a press opens it in full and closes it again: N11) */
+.m-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.m-tile { display: grid; align-content: start; gap: var(--s2); min-width: 0; padding: 18px 20px 20px; border: var(--line) solid var(--hair); border-radius: var(--r-big); background: var(--bg-2); box-shadow: var(--shadow); }
+.m-tile p { margin: 0; }
+.m-label { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s2); font: var(--w-strong) var(--f-small)/1.35 var(--sans); color: var(--text-2); }
+.m-label .tag { flex: none; }
+.m-big { margin: var(--s1) 0 2px; font: var(--w-light) var(--f-fig-m)/1 var(--sans); font-variant-numeric: var(--figures); letter-spacing: -0.02em; color: var(--text); overflow-wrap: anywhere; }
+.m-value { font-size: var(--f-ui); line-height: 1.45; color: var(--text-2); }
+/* a tile with no figure leads with its sentence, as large as a row's step */
+.m-words .m-value { margin-top: var(--s1); font: var(--w-medium) var(--f-row)/1.35 var(--sans); color: var(--text); }
+.m-tile .m-detail { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-top: var(--s2); border-top: var(--line) solid var(--hair); font-size: var(--f-small); line-height: 1.45; color: var(--text-3); }
+.m-tile .m-detail[aria-expanded] { cursor: pointer; }
+.m-tile .m-detail[aria-expanded]:hover { color: var(--text-2); }
+.m-tile .m-detail[aria-expanded="true"] { display: block; overflow: visible; -webkit-line-clamp: unset; color: var(--text-2); }
+
+/* the 30-day and 330-day counts: a pane, a kicker for each window, its tiles raised inside it */
+.mk-window { display: grid; gap: var(--s3); }
+.mk-window .m-tile { background: var(--bg-3); box-shadow: none; }
+
+/* the programs: one line each; the name opens the companies it touched; the budget and the two counts as figures */
+.m-programs thead th { vertical-align: middle; }
+.m-programs td { padding-top: 14px; padding-bottom: 14px; vertical-align: middle; }
+.m-programs td.num { color: var(--text-2); }
+.m-programs .m-fig { font: var(--w-light) 22px/1 var(--sans); font-variant-numeric: var(--figures); letter-spacing: -0.01em; color: var(--text); }
+.m-programs .m-fig.zero { color: var(--text-3); }
+.m-open, .m-name { font-size: var(--f-body); white-space: nowrap; }
+.m-name { font-weight: var(--w-strong); }
+
+/* the evidence behind each verdict, folded: a tile for each program */
+.mk-evidence-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.mk-evidence-list > li { display: grid; }
+.mk-evidence-list .tile-aside .verdict { letter-spacing: 0; text-transform: none; }
+.mk-evidence-body { display: grid; gap: var(--s2); padding: 0 var(--s4) var(--s4); }
+.mk-evidence-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); margin: 0; font-size: var(--f-small); color: var(--text-2); }
+.mk-evidence-meta .m-fig { font: var(--w-light) var(--f-h3)/1 var(--sans); font-variant-numeric: var(--figures); color: var(--text); }
+.mk-evidence-text { margin: 0; font-size: var(--f-ui); line-height: 1.5; color: var(--text-2); }
+
+/* the companies a program touched, in the box over the page */
+.mk-touched { display: grid; gap: var(--s4); }
+.mk-touched > .seg { justify-self: start; }
+
+@container mk (max-width: 1100px) {
+  .m-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container mk (max-width: 760px) {
+  .mk-head { grid-template-columns: minmax(0, 1fr); }
+  .mk-head > .review-date { margin-top: 0; }
+  .mk-evidence-list { grid-template-columns: minmax(0, 1fr); }
+}
+@container mk (max-width: 520px) {
+  .mk-part.pane-pad { padding: 18px var(--s4) 20px; }
+  .m-open, .m-name { white-space: normal; }
+}
+@container mk (max-width: 480px) {
+  .m-tiles { grid-template-columns: minmax(0, 1fr); }
+}

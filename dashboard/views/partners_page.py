@@ -1,6 +1,6 @@
 """For the partners, as plain data for the React page. The counts and sentences are dashboard/partners.py's own
 (build, touched, change_words, money, markdown), as on the Streamlit page; this only lays them out, in the words of
-app.py's _partners. Nothing is worked out here and no model is called (AGENTS.md rule 27)."""
+app.py's _partners. Nothing is worked out here and no model is called (RULES.md rule 27)."""
 
 from __future__ import annotations
 

@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.streamlit/secrets.toml
+data/*.db
+data/Calder-Hollis-Partner-View.html
+/Calder-Hollis-Partner-View.html
+practice/out/
+data/test_results.json
+*.egg-info/
+.DS_Store
+.env
+supplied/
+# a person's own folders of data, at the top of the project only: a folder of that name in the sources is kept
+# (found December 6, 2026: web/src/pages/folders was left out of git by a bare "folders/")
+/folders/
+record/
+Calder-Hollis-prototype.zip
+/VERSION
+my-notes/

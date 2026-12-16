@@ -119,7 +119,7 @@ The browser checks (`tests/browser/pages.py`, `search.py`, `a11y.py`) run from t
 
 ## Comparing AI models in the container
 
-The comparison of three models on the same 134 notes (`docs/ai-model-decision.md`) is kept as saved answers. It is
+The comparison of three models on the same 134 notes (the model comparison) is kept as saved answers. It is
 scored again with no network and no key:
 
 ```bash

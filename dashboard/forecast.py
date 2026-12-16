@@ -2,7 +2,7 @@
 past sales.
 
 Prithvi's decision of November 27, 2026 ("it will be a forecast option, that's all, nothing else"). It is the one
-forecast in the tool (AGENTS.md rules 1 and 34). It is learned from what happened to the companies in this list, never
+forecast in the tool (RULES.md rules 1 and 34). It is learned from what happened to the companies in this list, never
 from the stage labels' percentages (config/stages.yaml), and it decides nothing: no stage, trend, confidence, step,
 priority, order of work or other page reads it, and it is stored nowhere. It is learned from the list the first time a
 page needs it, and kept in memory for that list file and that date only.

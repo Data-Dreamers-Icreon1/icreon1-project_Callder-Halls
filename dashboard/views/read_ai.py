@@ -2,7 +2,7 @@
 
 The rules read a note only by the sentences in config/notes_phrases.yaml, so a note written in other words is kept
 and shown, and the rules do not count it. The AI notes reader (calder_abm/ai_reader.py) can read such a note, with an exact
-quote, and code checks every answer; the rules still decide (AGENTS.md). Nothing is sent before the person presses
+quote, and code checks every answer; the rules still decide (RULES.md). Nothing is sent before the person presses
 the button that carries the cost, and only the notes reader is asked: the model is asked first, holding no lock, and
 the list is then built in saved mode, so the next-step drafts replay their saved answers and no call is made while
 the list is locked (read, below). Never a key value here, only whether one is set."""

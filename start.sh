@@ -4,7 +4,7 @@
 # by python -m server, on this computer only) at the first free port from 8760.
 #   bash start.sh          the React pages, at the first free port from 8760 (the browser opens on a Mac)
 #   bash start.sh --old    the earlier Streamlit dashboard, at http://127.0.0.1:8741 (or the next free port; the browser opens on a Mac)
-# The files to double-click (Open Calder Hollis.command and Open the earlier dashboard.command in the project folder,
+# The files to double-click (Open Calder Hollis.command in the project folder,
 # Open the prototype.command in the teammate zip) only run this file, with CALDER_BUILD_AI=saved: the build then uses
 # the saved AI answers, as the presenting computer does, and the pages are started without CALDER_AI. By hand, the
 # build uses CALDER_AI as set in your shell (off when it is not set); for the saved AI answers run:

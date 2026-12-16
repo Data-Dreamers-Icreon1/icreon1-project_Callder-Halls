@@ -4,7 +4,7 @@ was the last deal's contract, or what was the information?', everything will be 
 Plain word matching in the list's own database, with simple stemming and the few synonyms of config/search.yaml: no
 model is called and no index is kept. What is read:
 
-- only the companies access.visible gives the person on the review date (AGENTS.md rule 13): their own, and a covered
+- only the companies access.visible gives the person on the review date (RULES.md rule 13): their own, and a covered
   leader's while the cover runs, named with their owner. Another leader's record is never found, counted or named;
 - only records that had happened and had arrived by the review date (rule 5);
 - a probable company match is shown marked "probable match", as the company's Full history shows it, and is never

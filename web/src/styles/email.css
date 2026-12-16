@@ -1,0 +1,56 @@
+/* The email a company's step calls for (web/src/ui/EmailDraft.tsx), in the tokens only: a pane of look B, and the
+   earlier look inside .was (where the tokens keep their earlier values). It reads the same on the
+   rebuilt company page and inside the old pages' wrapper (.was), whose sheet sets every button's font and colour,
+   every link's colour and every heading's font: the rules that must hold there carry one more class (.mail …). */
+
+/* ---------------------------------------------------------------- beside the person the step names */
+.mail-by { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.mail-by .btn, .mail .btn { font: var(--w-strong) var(--f-ui)/1.2 var(--sans); color: var(--ink); text-decoration: none; }
+.mail-by .btn-s, .mail .btn-s { font-size: var(--f-small); }
+.mail .btn-primary { color: var(--on-accent); }
+.mail .btn[aria-disabled="true"]:not([aria-busy="true"]) { color: var(--ink-3); }
+.mail .btn-quiet { color: var(--green); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--link-line); }
+.mail-by .icon, .mail .icon { flex: none; width: 1em; height: 1em; }
+.mail-note { color: var(--ink-2); font-size: var(--f-small); }
+.mail-problem { color: var(--bad); font-size: var(--f-small); font-weight: var(--w-strong); }
+/* on the old page the person stands on the dark next-step block (web/src/Account.tsx: .person-line) */
+.ink .person-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.ink .mail-note { color: #dbe5ee; }
+.ink .mail-problem { color: #ffd9d2; }
+.ink .mail-by :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- the email, under the company's actions */
+.mail { margin: var(--s4) 0 var(--s5); padding: var(--s4) var(--s5) var(--s5); border: var(--line) solid var(--rule-2); border-radius: var(--r-panel); background: var(--sheet); box-shadow: var(--shadow); scroll-margin-top: var(--s5); }
+.mail .mail-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); }
+.mail .mail-title { margin: 0; font: var(--w-heavy) var(--f-h3)/1.25 var(--serif); letter-spacing: -0.01em; color: var(--ink); }
+.mail .mail-title:focus { outline: none; }
+.mail .mail-close { margin-left: auto; }
+.mail .mail-fields { display: grid; gap: var(--s3); max-width: 72rem; }
+.mail .mail-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: baseline; gap: var(--s3); }
+.mail .mail-row-body { align-items: start; }
+.mail .mail-row-body .mail-label { padding-top: var(--s2); }
+.mail .mail-label { color: var(--ink-2); font: var(--w-strong) var(--f-small)/1.3 var(--sans); }
+.mail .mail-to { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); min-width: 0; }
+.mail .mail-to output { font-weight: var(--w-strong); }
+.mail .mail-address { color: var(--ink-2); overflow-wrap: anywhere; }
+.mail input, .mail textarea, .mail select { box-sizing: border-box; padding: var(--s2) var(--s3); border: var(--line) solid var(--edge); border-radius: var(--r-control); background: var(--field); color: var(--ink); font: var(--w-regular) var(--f-body)/1.5 var(--sans); }
+.mail input, .mail textarea { width: 100%; }
+.mail select { max-width: 100%; min-height: var(--target); }
+/* the box grows to its words where the browser can (field-sizing), so the whole email is seen on a narrow window */
+.mail textarea { min-height: 16rem; max-height: 75vh; resize: vertical; field-sizing: content; }
+.mail .mail-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin: var(--s4) 0 0; }
+.mail .mail-said { color: var(--good); font-weight: var(--w-strong); }
+.mail .mail-line, .mail .mail-remember, .mail .mail-failed { margin: var(--s3) 0 0; max-width: var(--measure); font-size: var(--f-small); color: var(--ink-3); }
+.mail .mail-remember { color: var(--ink-2); }
+.mail .mail-failed { color: var(--bad); font-weight: var(--w-strong); }
+.mail .mail-others { margin: var(--s3) 0 0; padding: 0; list-style: none; font-size: var(--f-small); color: var(--ink-3); }
+.mail .mail-others li { display: flex; flex-wrap: wrap; gap: 0 var(--s2); }
+.mail .mail-others b { color: var(--ink-2); }
+
+@media (max-width: 640px) {
+  .mail { padding: var(--s3) var(--s3) var(--s4); }
+  .mail .mail-row { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  .mail .mail-row-body .mail-label { padding-top: 0; }
+}
+/* another person chosen in To after the words were changed: Python's sentence that they were kept, and the way back */
+.mail .mail-kept { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0; padding: var(--s2) var(--s3); border-left: 3px solid var(--accent); border-radius: 0 var(--r-chip) var(--r-chip) 0; background: var(--green-wash); color: var(--ink); font-size: var(--f-small); }

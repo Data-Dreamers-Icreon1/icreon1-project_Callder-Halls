@@ -47,7 +47,9 @@ def partner_html_path() -> Path:
     override = os.environ.get("CALDER_PARTNER_OUT")
     if override:
         return Path(override)
-    return PROJECT / "Calder-Hollis-Partner-View.html"
+    # in data/, beside the database, and not at the top of the project: a page there, of an older run, was taken for
+    # the prototype (December 13, 2026: "so many html files which open old files")
+    return PROJECT / "data" / "Calder-Hollis-Partner-View.html"
 
 
 def failure_doc_path() -> Path:

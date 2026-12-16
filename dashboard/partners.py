@@ -412,7 +412,7 @@ def _table(head: list[str], rows: list[list[str]]) -> list[str]:
     return [line(head), "| " + " | ".join("-" * width for width in widths) + " |", *[line(row) for row in rows]]
 
 
-# Text from a file is data (AGENTS.md rule 16), in the sheet too: a company's or a program's name is written so that a
+# Text from a file is data (RULES.md rule 16), in the sheet too: a company's or a program's name is written so that a
 # Markdown viewer shows it as the letters it is. "<", ">" and a ready-made entity are written as entities, the signs
 # Markdown reads (a backslash, a backtick, square brackets, the table's "|") get a backslash, and a line break in a
 # name is a space. A name that begins with "=", "+", "-" or "@" gets an apostrophe in front, as in the record's CSV

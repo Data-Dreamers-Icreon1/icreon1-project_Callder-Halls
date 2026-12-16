@@ -32,7 +32,7 @@ from dashboard import access, book, open_data, record
 # The columns of notes.csv, as the intake knows them (config/source_mappings.yaml).
 FIELDS = ["note_id", "company_name", "person_name", "role", "occurred_at", "received_at", "body", "author", "opportunity_id"]
 # A day as this page writes it. Another program can rewrite it (a spreadsheet saves 2026-11-16 as 11/16/2026), and
-# the intake then refuses the note (AGENTS.md rule 20), so the note would leave the list at the next build.
+# the intake then refuses the note (RULES.md rule 20), so the note would leave the list at the next build.
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 # When the notes file cannot be read: what is not done, the file, and why. Nothing in the file is ever changed then.
 CANNOT_READ = "{what}: the file {file} cannot be read ({why}). Nothing in it was changed. Put it right, or use Start again on Today."
@@ -90,7 +90,7 @@ def read(runs_dir: Path | None = None, what: str = "The notes written here are n
     that cannot be read as this page writes it raises NotesFileError, which names the file and says why: other
     headings, a line cut short or with more values, a date rewritten by a spreadsheet, another encoding, or notes that
     are on the list and no longer in the file (it was cut or emptied). Before, a company's page stopped on it
-    (KeyError), or the next Save wrote the file again without what it could not read (AGENTS.md rule 10: say it, do
+    (KeyError), or the next Save wrote the file again without what it could not read (RULES.md rule 10: say it, do
     not fix it silently). what: what is not done, the start of the sentence.
     """
     path = _file(runs_dir)

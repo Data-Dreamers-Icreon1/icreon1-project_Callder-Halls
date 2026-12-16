@@ -9,7 +9,7 @@ given, name nothing and hold no number that the notes do not, and be no longer t
 not shown. No draft is saved anywhere, so there is no saved answer for this button: where no key is, or with
 CALDER_AI_LIVE=off, nothing is sent, even by a request made by hand.
 
-The model decides nothing and nothing here reaches the rules: the notes it tidies are read by no rule (AGENTS.md
+The model decides nothing and nothing here reaches the rules: the notes it tidies are read by no rule (RULES.md
 rule 38), and the tidier version is kept in the same private file (dashboard/my_notes.py).
 """
 

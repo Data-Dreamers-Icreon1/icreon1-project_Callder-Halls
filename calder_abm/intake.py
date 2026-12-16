@@ -363,7 +363,7 @@ def _publish(out, staged, files, cfg, lines, companies, keep_rows: bool = False,
 
 
 def link_issues(links: dict | None) -> list[dict]:
-    """The problems found while files were linked by ID, as rows of data_quality_issues (AGENTS.md rule 10)."""
+    """The problems found while files were linked by ID, as rows of data_quality_issues (RULES.md rule 10)."""
     return [
         {"raw_id": None, "record_id": None, "issue_code": item["issue_code"], "severity": "note", "detail": item["detail"], "source_file": item.get("source_file"), "occurred_at": None}
         for item in (links or {}).get("problems") or []

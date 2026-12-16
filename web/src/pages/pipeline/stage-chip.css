@@ -1,0 +1,10 @@
+/* A stage as one small chevron (web/src/pages/pipeline/StageChip.tsx), by Python's stage key. Token names only. */
+.sg-chip { --notch: 9px; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 26px; padding: 0 calc(var(--notch) + 7px) 0 10px; border-radius: 6px 0 0 6px; background: var(--bg-4); color: var(--text-2); font: var(--w-strong) var(--f-micro)/1 var(--sans); white-space: nowrap; clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%); }
+.sg-chip .icon { flex: none; width: 14px; height: 14px; }
+.sg-chip:is([data-stage="discovery"], [data-stage="proposal"]) { background: var(--accent-wash); color: var(--text); }
+.sg-chip[data-stage="verbal"] { background: var(--accent-wash); color: var(--accent-ink); box-shadow: inset 0 -2px 0 var(--accent); }
+.sg-chip[data-stage="signed"] { background: var(--accent-wash); color: var(--accent-ink); }
+.sg-chip:is([data-stage="stalled"], [data-stage="lost"]) { padding-right: 10px; border-radius: 6px; background: none; box-shadow: inset 0 0 0 var(--line) var(--hair-2); clip-path: none; color: var(--text-3); }
+@media (max-width: 520px) {
+  .sg-chip { height: auto; min-height: 26px; padding-top: 4px; padding-bottom: 4px; line-height: 1.15; white-space: normal; }
+}

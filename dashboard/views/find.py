@@ -1,7 +1,7 @@
 """Find a company (the frame's "Find a company", GET /api/find): the companies the person may open on the review date
 whose name holds the letters typed, at most eight, in the Pipeline's order (most attention points first, then the
 name), each with what it needs this week in Today's word, its stage and its next step. Another leader's company is
-never named: only the companies access.visible gives the person on that date are read (AGENTS.md rules 13 and 31).
+never named: only the companies access.visible gives the person on that date are read (RULES.md rules 13 and 31).
 Nothing is decided here and no model is called."""
 
 from __future__ import annotations

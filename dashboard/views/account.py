@@ -2,7 +2,7 @@
 company, Write back what happened, Forecast), the questions to confirm, and what Write back said.
 
 The words are the Streamlit page's (app.py, _account, _write_back, _write_back_result); every answer is the rules'
-own, and a note is read by the same rules as every other note (AGENTS.md rules 19, 22 and 29). Nothing here decides
+own, and a note is read by the same rules as every other note (RULES.md rules 19, 22 and 29). Nothing here decides
 a stage or a step, and nothing calls a model.
 """
 

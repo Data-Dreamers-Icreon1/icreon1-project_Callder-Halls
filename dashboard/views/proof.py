@@ -1,5 +1,5 @@
 """Background and proof, folded at the foot of a company's page: one tab at a time, nothing in it needed to act
-(AGENTS.md rule 29). The words are the Streamlit page's (app.py, the PROOF tabs and the helpers _people, _tone_card,
+(RULES.md rule 29). The words are the Streamlit page's (app.py, the PROOF tabs and the helpers _people, _tone_card,
 _windows, _trace_html, _history, _facts and _team). Nothing here decides anything, and nothing calls a model.
 """
 
@@ -309,7 +309,7 @@ def priority(conn, row: dict, review: str) -> dict:
 
 def how(conn, account_id: str, review: str, chain: dict, draft: dict) -> dict:
     """How we got here: the AI's explanation of the step when one passed the check, and each decision with the records
-    behind it. A trace shows where a fact came from, not that it is true (AGENTS.md rule 12)."""
+    behind it. A trace shows where a fact came from, not that it is true (RULES.md rule 12)."""
     out: dict = {"draft": None, "rejected": "", "title": "How we got here: each decision and the records behind it", "lede": "", "parts": [], "none": ""}
     if draft.get("status") == "draft":
         out["draft"] = {
@@ -406,7 +406,7 @@ def deal_line(item: dict) -> dict:
 def deals(conn, account_id: str, review: str) -> dict:
     """Deal by deal: each deal of the company on the deal file by the review date, newest opened first, with what its
     rows say by that date and the proposals, meetings and notes that name it, newest first. A record counts only once
-    it had happened and had arrived (AGENTS.md rule 5): the fee is the one on file by that date (fee_as_of), and the
+    it had happened and had arrived (RULES.md rule 5): the fee is the one on file by that date (fee_as_of), and the
     CRM's stage is the one written on the deal's latest row by that date, said as the CRM's claim. The rules give the
     company one stage, at the top of its page; this tab never gives a deal a stage of its own. A record that names a
     deal this company's deal file does not have by that date is listed apart; a record that names no deal is not here.

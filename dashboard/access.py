@@ -102,7 +102,7 @@ def find(user_id: str | None) -> dict | None:
 def check(user_id: str | None, passcode: str | None) -> dict | None:
     """The user when the passcode matches, else None. A space typed before or after it is not part of it, and a
     passcode written in the file with no capital letter is also right when typed in capitals (Caps Lock): the person
-    meant it, and the sign-in is a prototype for the demonstration, not security (AGENTS.md rule 13). A passcode
+    meant it, and the sign-in is a prototype for the demonstration, not security (RULES.md rule 13). A passcode
     written with a capital letter must be typed exactly."""
     user = find(user_id)
     if not user:

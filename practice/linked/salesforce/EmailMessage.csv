@@ -1,0 +1,6 @@
+Id,RelatedToId,FromAddress,FromName,ToAddress,Incoming,MessageDate,Subject,TextBody
+02sHs0000000tiUIAQ,006Hs0000000tiUIAQ,carlos.rossi@southlinebank.example,Carlos Rossi,daniel.reyes@calderhollis.example,true,2026-11-18T08:12:00.000Z,Re: quote,Thank you for the quote. It is clear and we are glad to move ahead.
+02sHs0000000vmDIAQ,001Hs0000000vmDIAQ,zoe.ito@silvergateretail.example,Zoe Ito,daniel.reyes@calderhollis.example,true,2026-11-17T18:40:00.000Z,Re: agenda,The agenda works. Please add our controller to the invitation.
+02sHs0000000xqmIAA,006Hs0000000tiUIAQ,daniel.reyes@calderhollis.example,Daniel Reyes,carlos.rossi@southlinebank.example,false,2026-11-18T09:00:00.000Z,Re: quote,Thank you. I will send the engagement letter today.
+02sHs0000000zu5IAA,,caleb.dawson@riverpeakhealth.example,Caleb Dawson,daniel.reyes@calderhollis.example,true,2026-11-19T12:30:00.000Z,Security review,Our security team has a few questions before we can go on.
+02sHs0000000BxOIAU,006Hs0000000BxOIAU,omar.iyer@alcottinsurance.example,Omar Iyer,tom.becker@calderhollis.example,true,2026-11-18T16:00:00.000Z,Re: renewal,We are sorry to say we will not renew.

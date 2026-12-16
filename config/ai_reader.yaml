@@ -1,6 +1,6 @@
 # The AI reads. The rules decide. reader_model was empty until the comparison picked one.
 # Picked by the written rule on November 8, 2026: google:gemini-3.1-flash-lite, 120 of 120 known notes in
-# three complete runs. The record is in docs/ai-model-decision.md. Nothing else in this file changed.
+# three complete runs. The record is in the model comparison. Nothing else in this file changed.
 reader_model: "google:gemini-3.1-flash-lite"
 max_output_tokens: 1024        # the same limit for every provider
 max_calls_per_run: 300
@@ -50,7 +50,7 @@ step_up:
     price_per_million: {input: 0.75, output: 3.75}
     reasoning: {thinking_level: minimal}
 
-# The pick rule's numbers. The wording is in docs/ai-model-decision.md.
+# The pick rule's numbers. The wording is in the model comparison.
 pick_rule:
   known_total: 120
   pass_mark: 108          # a model must find at least this many known notes (median of 3 runs)

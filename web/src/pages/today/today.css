@@ -1,0 +1,178 @@
+/* Today in look B, "Command deck" (b-today, November 30, 2026). The deck, the lanes and the lines are the shared parts
+   (styles/components.css); these rules only place Today's own pieces. Token names only: a theme changes values, never
+   rules, so nothing here starts with [data-theme]. Copied from look B's mock (scratch4/dir-b/today-dark.html). */
+
+.today { display: grid; gap: var(--s4); min-width: 0; }
+.today > * { min-width: 0; }
+
+/* ---------------------------------------------------------------- the deck's first line
+   The review date at the left; the briefing's sentence (the page's one heading) beside it, quiet; the week's data
+   package at the right. On a narrow deck the sentence takes its own line under the date. */
+.today-title { order: 9; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s3); flex-basis: 100%; min-width: 0; margin-top: 2px; }
+.today-sentence { margin: 0; font: var(--w-medium) var(--f-ui)/1.35 var(--sans); letter-spacing: 0; color: var(--text-2); text-wrap: pretty; }
+.today-moved { margin: 0; font: var(--w-regular) var(--f-small)/1.35 var(--sans); color: var(--text-3); }
+.today-package { display: flex; align-items: center; gap: 14px; }
+.today-package-words { display: grid; justify-items: end; gap: 1px; margin: 0; text-align: right; }
+.today-package-label { font: var(--w-heavy) var(--f-micro)/1.25 var(--sans); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--text-3); }
+.today-package-words b { font: var(--w-strong) var(--f-ui)/1.25 var(--sans); color: var(--text); white-space: nowrap; }
+.today-package-done { margin: 0; font-size: var(--f-ui); color: var(--text-2); }
+.today-empty { margin: 0; padding: var(--s4) 0 var(--s2); font: var(--w-medium) var(--f-row)/1.4 var(--sans); color: var(--text-2); }
+@container deck (max-width: 520px) {
+  .today-package { flex-wrap: wrap; justify-content: flex-start; gap: var(--s2) var(--s3); }
+  .today-package-words { justify-items: start; text-align: left; }
+  .deck-top > .deck-end { margin-left: 0; flex-basis: 100%; }
+}
+
+/* each cube is a link to its company: on a phone it is 24 px wide for a finger and a group's cubes wrap onto more
+   lines (a fix of November 28 with the owner's default: "a finger can press them"; the deck is taller on a phone) */
+@media (max-width: 520px) {
+  .today .cube-row { flex-wrap: wrap; height: auto; row-gap: 4px; }
+  .today .cube { flex: none; width: 24px; height: 28px; }
+  .today .cube-group[data-kind="rest"] .cube-row { gap: 4px; }
+  .today .cube-group[data-kind="rest"] .cube { flex: none; width: 24px; height: 24px; }
+}
+
+/* the two figures that open "What changed, day by day": the whole figure is the button (styles/components.css) */
+.today-figure { cursor: pointer; }
+.today-figure:hover .big-num { color: var(--text); }
+
+/* ---------------------------------------------------------------- the lanes */
+.today-lanes { display: block; min-width: 0; }
+.today-lanes:focus { outline: none; }
+.today-lanes > .pane { margin-top: var(--s3); }
+.today-lanes > .need-band:first-child { margin-top: 0; }
+/* where the lines stack (a narrow lane), the days quiet are no longer a column, but their name and its ⓘ stay in the
+   lane's head, at its right end (the shared lane hides them; a button must not be lost at 200% zoom or 320 px) */
+@container lane (max-width: 822px) {
+  .today .need-aside { display: flex; margin-right: 0; }
+}
+/* the step is clamped to two lines (overflow hidden); the type's ascent and descent reach a little past its line box,
+   so the box that clips is made 4 px taller each way, with nothing moved: no glyph of the step is ever cut */
+.today-lanes .line-step { padding-block: 4px; margin-block: -4px; }
+/* the channel's word beside its drawing while the keyboard is on the line, and always on a touch screen, where
+   nothing can point at the drawing (a fix of November 28, keys.py a15); a mouse sees it when pointing at it */
+.today-lanes .line:has(:focus-visible) .channel-wordless { width: auto; gap: 6px; }
+.today-lanes .line:has(:focus-visible) .channel-wordless > .unseen { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; font-size: var(--f-small); white-space: nowrap; }
+@media (hover: none) {
+  .today-lanes .channel-wordless { width: auto; gap: 6px; }
+  .today-lanes .channel-wordless > .unseen { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; font-size: var(--f-small); white-space: nowrap; }
+}
+/* Hold, opened: the step the rules gave, and its companies, each a way to its page */
+.today-hold { padding: var(--s3) 20px var(--s3) 24px; }
+.today-hold + .today-hold { border-top: var(--line) solid var(--hair); }
+.today-hold > p { margin: 0 0 var(--s1); font: var(--w-strong) var(--f-ui)/1.35 var(--sans); color: var(--text); }
+.today-hold > ul { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; padding: 0; list-style: none; }
+.today-hold a { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--f-small); color: var(--text-2); text-decoration: none; border-radius: 4px; }
+.today-hold a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* in a line's opened reason: the company on each review date, a press shows that date */
+.today-path { display: grid; gap: 6px; margin-top: var(--s2); }
+.today-path ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.today-path button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: var(--line) solid var(--hair-2); border-radius: var(--r-chip); background: var(--bg-2); color: var(--text-2); font: var(--w-regular) var(--f-small)/1.2 var(--sans); white-space: nowrap; }
+.today-path button:hover { border-color: var(--text-3); color: var(--text); }
+.today-path button[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-wash); color: var(--text); }
+.today-path .mark { width: 14px; height: 14px; color: var(--ci); }
+.today-path-when { font-weight: var(--w-strong); color: var(--text); font-variant-numeric: var(--figures); }
+.today-path-need { font-weight: var(--w-strong); color: var(--ci); }
+
+/* ---------------------------------------------------------------- what the last press said, over the deck */
+.today-said:focus { outline: none; }
+.today-said:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.today-said p { margin: 0; }
+.today-said b { font-weight: var(--w-heavy); }
+.today-said .fold { margin-top: var(--s1); }
+.today-said .fold-body { padding-bottom: 0; }
+.today-said-head { margin: 0 0 var(--s1); font: var(--w-heavy) var(--f-body)/1.3 var(--sans); }
+.today-said-head:focus { outline: none; }
+.today-read-ai { display: grid; gap: var(--s3); }
+.today-read-ai .sentence { margin: 0; }
+
+/* ---------------------------------------------------------------- the foot: one row of tools, their parts under it */
+.today-foot { display: grid; gap: var(--s3); margin-top: var(--s5); }
+.today-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.today-tool[aria-expanded="true"] { border-color: var(--text-3); background: var(--bg-3); }
+.today-tip-line { display: block; }
+.today-tip-line + .today-tip-line { margin-top: var(--s2); }
+/* the handover sheet: its page, and its file to download, in one group */
+.today-handover { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px; border: var(--line) solid var(--hair); border-radius: 12px; }
+.today-handover > .btn { min-height: 32px; border-color: transparent; background: none; }
+.today-handover > .btn:hover { border-color: var(--hair-2); background: var(--bg-3); }
+.today-handover > .btn-quiet { padding: 0 10px; color: var(--text-2); text-decoration: none; font-weight: var(--w-regular); }
+/* Add new data: its words, the button that opens the file box, the kinds of file it takes */
+.today-add { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s1) 10px; padding: 3px 12px 3px 14px; border: var(--line) solid var(--hair); border-radius: 12px; }
+.today-add-title { font: var(--w-strong) var(--f-ui)/1.2 var(--sans); color: var(--text-2); white-space: nowrap; }
+.today-add-formats { font-size: var(--f-micro); color: var(--text-3); white-space: nowrap; }
+.today-file { position: relative; min-height: 32px; cursor: pointer; }
+.today-file.is-held { color: var(--text-3); cursor: default; }
+.today-file input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.today-file:focus-within { outline: var(--focus); outline-offset: 2px; }
+.today-part { display: grid; gap: var(--s3); max-width: 880px; }
+.today-part .sentence { margin: 0; }
+.today-part-quiet { margin: 0; font-size: var(--f-ui); color: var(--text-2); }
+.today-confirm { display: grid; gap: var(--s3); }
+.today-confirm-ask { display: flex; align-items: flex-start; gap: var(--s2); margin: 0; font: var(--w-strong) var(--f-body)/1.4 var(--sans); color: var(--text); }
+.today-confirm-ask .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--warn); }
+.today-wrong { margin: 0; padding-left: var(--s3); border-left: 3px solid var(--bad); font: var(--w-strong) var(--f-ui)/1.4 var(--sans); color: var(--text); }
+
+/* the screening: what the tool can read in the chosen files, before anything is added */
+.today-screen { display: grid; gap: var(--s3); }
+.today-screen-head { display: flex; align-items: center; gap: var(--s2); margin: 0; font: var(--w-heavy) var(--f-h3)/1.2 var(--sans); color: var(--text); }
+.today-screen-head .icon { width: 20px; height: 20px; color: var(--text-3); }
+.today-screen-head:focus { outline: none; }
+.today-screen-head:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.today-screen-check { margin: 0; font: var(--w-strong) var(--f-body)/1.4 var(--sans); color: var(--text); }
+.today-tables { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.today-table { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--s3); padding: var(--s3) var(--s4); border: var(--line) solid var(--hair); border-radius: var(--r-big); background: var(--bg-3); }
+.today-table-mark { display: inline-flex; align-items: flex-start; gap: 6px; font: var(--w-strong) var(--f-ui)/1.35 var(--sans); color: var(--text); }
+.today-table-mark svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.today-table[data-state="read"] .today-table-mark svg { color: var(--good); }
+.today-table[data-state="part"] .today-table-mark svg { color: var(--warn); }
+.today-table[data-state="not_read"] .today-table-mark svg { color: var(--bad); }
+.today-table-what { display: grid; gap: 3px; min-width: 0; }
+.today-table-first { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--f-ui); }
+.today-table-first > span { color: var(--text-2); }
+.today-table-line { font-size: var(--f-small); line-height: 1.45; color: var(--text-2); overflow-wrap: anywhere; }
+.today-table-line.is-key { font-weight: var(--w-strong); color: var(--text); }
+.today-ai { display: grid; gap: 4px; margin-top: var(--s2); padding: var(--s2) var(--s3); border-left: 3px solid var(--accent); border-radius: 0 var(--r-chip) var(--r-chip) 0; background: var(--accent-wash); }
+.today-ai-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-weight: var(--w-strong); }
+.today-ai-result { font-weight: var(--w-strong); }
+.today-pairs { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--f-small); }
+.today-pair { display: inline-flex; gap: 6px; }
+.today-pair i { font-style: normal; color: var(--text-2); }
+.today-use { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); font-weight: var(--w-strong); }
+@media (max-width: 760px) {
+  .today-table { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+}
+
+/* ---------------------------------------------------------------- "What changed, day by day" (the drawer) */
+.today-changes { display: grid; gap: 28px; }
+.today-drawer-part { display: grid; gap: var(--s3); }
+.today-kick { margin: 0; }
+.today-kick[data-kind] { color: var(--ci); }
+.today-kick .mark { width: 16px; height: 16px; }
+.today-drawer-line { margin: 0; font-size: var(--f-ui); line-height: 1.4; color: var(--text-2); }
+.today-drawer-quiet { margin: 0; font-size: var(--f-small); line-height: 1.45; color: var(--text-3); }
+.today-changed .tile-head { font-size: var(--f-name); }
+.today-changed-said { display: flex; align-items: flex-start; gap: var(--s2); margin: 0; padding: 10px var(--s4) 12px; border-top: var(--line) solid var(--hair); font: var(--w-regular) var(--f-body)/1.4 var(--sans); color: var(--text); }
+.today-changed-said .mark { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--need-changed-ink); }
+.today-day { display: grid; gap: var(--s2); }
+.today-day + .today-day { margin-top: var(--s4); }
+.today-day-head { margin: 0; font: var(--w-regular) var(--f-ui)/1.4 var(--sans); color: var(--text-2); }
+.today-day-head b { font-weight: var(--w-strong); color: var(--text); }
+.today-records { margin: 0; padding: 0; list-style: none; overflow: hidden; border: var(--line) solid var(--hair); border-radius: var(--r-big); background: var(--bg-3); }
+.today-records > li + li { border-top: var(--line) solid var(--hair); }
+.today-records > li.today-drawer-quiet { padding: var(--s2) var(--s4); }
+.today-record-line { display: grid; grid-template-columns: 18px minmax(0, 1fr) 16px; align-items: start; gap: var(--s3); width: 100%; min-height: 44px; padding: 11px var(--s4); border: 0; background: none; color: var(--text); font: var(--w-regular) var(--f-body)/1.4 var(--sans); text-align: left; cursor: pointer; }
+.today-record-line:hover { background: var(--row-hover); }
+.today-record-line:focus-visible { outline-offset: -3px; }
+.today-record-icon { width: 18px; height: 18px; margin-top: 2px; color: var(--text-3); }
+.today-record-said b { font-weight: var(--w-strong); }
+.today-record-mark { width: 16px; height: 16px; margin-top: 3px; color: var(--text-3); transition: rotate var(--t-swap) var(--e-move); }
+.today-record.is-open .today-record-mark { rotate: 180deg; }
+.today-record-row { display: grid; gap: var(--s2); padding: 0 var(--s4) 14px calc(var(--s4) + 18px + var(--s3)); }
+.today-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px var(--s3); margin: 0; font-size: var(--f-small); line-height: 1.4; }
+.today-fields > div { display: contents; }
+.today-fields dt { color: var(--text-3); }
+.today-fields dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.today-earlier { margin-top: var(--s1); }
+.today-earlier > .fold-body { display: grid; gap: var(--s4); padding: var(--s2) 0 0; }

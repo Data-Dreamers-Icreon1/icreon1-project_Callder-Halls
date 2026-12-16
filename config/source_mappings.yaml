@@ -499,7 +499,7 @@ intake:
       Task ID: task_id
     # The two exports below are read only as part of a set of linked files (intake > links > kinds): a contacts
     # file gives a person's name and title to the rows that carry only the contact's id, and an email export's
-    # incoming messages are client messages (read for tone only, AGENTS.md rule 14).
+    # incoming messages are client messages (read for tone only, RULES.md rule 14).
     crm_contacts.csv:
       Contact ID: contact_id
       Record ID: contact_id

@@ -8,7 +8,7 @@ stays linked and is marked probable (rule 7), and a row that could not be linked
 are logged, never repaired (rule 10).
 
 Nothing reads this table to decide anything: no rule, stage, trend, confidence, step, priority, attention word,
-forecast input or count on a page (AGENTS.md rules 4 and 34). The build fills it last, after every rule (run), and
+forecast input or count on a page (RULES.md rules 4 and 34). The build fills it last, after every rule (run), and
 tests/test_leader_ways.py builds the list with the file and without it and finds every decision the same. A reader
 of the table applies rule 5 itself. What is wrong with the tasks is logged earlier (problems), with the files' other
 problems and before the rules, so every count of the problems logged says the same on every page (the summary's

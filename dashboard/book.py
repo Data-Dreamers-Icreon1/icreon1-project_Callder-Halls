@@ -321,7 +321,7 @@ def page_path(runs_dir: Path | None = None) -> Path:
 
     The demonstration's page is the one its build wrote. The one list's page is written here, the first time it is
     asked for after a build, and kept until the next build. Only management and the data admin may download it
-    (AGENTS.md rule 13) and no page reads it, yet every added file and every saved note used to wait for it: 7 to 9 MB,
+    (RULES.md rule 13) and no page reads it, yet every added file and every saved note used to wait for it: 7 to 9 MB,
     a tenth of each build (measured November 27, 2026). It is the same page, byte for byte, as the build wrote.
     When it cannot be written, the path returned is of a file that is not there, so the page of an older list is
     never offered as this one's."""

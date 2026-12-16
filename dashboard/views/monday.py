@@ -6,7 +6,7 @@ the React page gets page() as JSON from the service (server/). So the two show t
 groups and order, in the same words (tests/test_views_monday.py holds them side by side).
 
 Nothing is decided here that the rules did not write: the groups are the rules' attention labels, the order inside
-a group is the rules' attention points and then the name, and every sentence repeats a rule's own words (AGENTS.md
+a group is the rules' attention points and then the name, and every sentence repeats a rule's own words (RULES.md
 rule 13). Read-only: this module never writes.
 """
 
@@ -221,7 +221,7 @@ def news_line(text: str) -> str:
 
 
 def cooling_line(conn, review: str, rows: list[dict]) -> str:
-    """The one line about tone under what changed: a reading of the words, never evidence (AGENTS.md rule 14)."""
+    """The one line about tone under what changed: a reading of the words, never evidence (RULES.md rule 14)."""
     tones = account_tones(conn, review)
     cooling = [row["account_name"] for row in rows if (tones.get(row["account_id"]) or {}).get("direction") == "Cooling"]
     return f"The tone of recent messages is cooling at {name_list(cooling)}. That is a reading of the words, not evidence." if cooling else ""
@@ -334,7 +334,7 @@ def _told_apart(lines: list[dict], records: list[dict]) -> list[dict]:
 def days(conn, rows: list[dict], review: str, owners: dict[str, str] | None = None) -> dict:
     """What changed, day by day: the records that arrived about these companies, newest day first, each in the
     sentence the rules already wrote for it. Ordered by the day and then the company's name, never by importance
-    (AGENTS.md rule 25). Nothing is judged and no model is called."""
+    (RULES.md rule 25). Nothing is judged and no model is called."""
     conf = load_all()["today"].get("day_by_day") or {}
     look_back = int(conf.get("look_back_days") or 30)
     cap = int(conf.get("max_lines_per_day") or 12)
@@ -697,7 +697,7 @@ def handover(user: dict, review: str | None = None) -> dict | None:
 
 def mark_moved(weeks: list[dict]) -> list[dict]:
     """On each review date, the companies whose attention label is not the one they had on the review date before
-    (strip["moved"]). Said here so the page draws the dot above the mark and compares nothing itself (AGENTS rule 31). A company
+    (strip["moved"]). Said here so the page draws the dot above the mark and compares nothing itself (RULES.md rule 31). A company
     new on the list has nothing to compare with and is not marked. (Taken from the owner's PR #63, branch week-trail.)"""
     before: dict[str, str] | None = None
     for item in weeks:

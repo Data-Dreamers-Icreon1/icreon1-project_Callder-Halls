@@ -3,7 +3,7 @@
 #
 # An account leader jots their own thoughts about one of their own companies on its page ("CFO prefers calls in the
 # morning"). These are NOT the notes of Write back: no rule, stage, step, attention word, forecast input, count or AI
-# reading ever reads them (AGENTS.md rule 38). They are kept in a file of their own for each person, outside
+# reading ever reads them (RULES.md rule 38). They are kept in a file of their own for each person, outside
 # supplied/ and outside the demonstration files, and only the person who wrote them sees them: not management, and
 # not a colleague who covers for them.
 #

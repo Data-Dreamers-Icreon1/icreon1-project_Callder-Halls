@@ -1,0 +1,13 @@
+Activity ID,Company name,Associated company ID,Activity date,Logged date,Activity type,Outcome,Subject,Notes,Contact ID
+A-5001,Brightspan Utilities,C-2001,2026-11-16,2026-11-17,Meeting with decision maker,Held,Terms and timing,,K-3001
+A-5002,,C-2002,2026-11-17,2026-11-17,Discovery meeting,Held,Scoping call,,K-3002
+A-5003,Bramble Pay Ltd,C-2003,2026-11-16,2026-11-16,Meeting requested,Open,Asked for a first meeting,,K-3004
+A-5004,,,2026-11-18,2026-11-19,Discovery meeting,Held,First scoping conversation,,K-3005
+A-5005,Blue Gate Retail,,2026-11-17,2026-11-18,Meeting requested,Open,Asked for a meeting,,
+A-5006,Harrow Vale Mills,C-8888,2026-11-17,2026-11-17,Discovery meeting,Held,Scoping call,,
+A-5007,Sable Harbor Bank,C-2007,2026-11-18,2026-11-18,Discovery meeting,Held,Scoping call,,K-3009
+A-5008,Oak Line Bank,C-2006,2026-11-18,2026-11-18,CALL,Connected,Checked in,,K-3008
+A-5009,Drumlin Foods,C-2002,2026-11-19,2026-11-19,EMAIL,Sent,Sent the draft terms,,K-3003
+A-5010,Nimblepath Software,C-2004,2026-11-19,2026-11-20,MEETING,Held,Follow-up,,K-7777
+A-5011,Keswick Retail Group,C-2008,2026-11-19,2026-11-19,Meeting with decision maker,Held,Signing,,
+A-5012,Drumlin Foods,C-2001,2026-11-20,2026-11-20,Meeting requested,Open,Asked for a walkthrough,,K-3001

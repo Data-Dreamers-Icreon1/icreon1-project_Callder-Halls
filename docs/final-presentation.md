@@ -21,7 +21,7 @@ pages on November 26, 2026. The demo's lines were seen again with the computer's
 
 | Time | Part | Who | On screen |
 |---|---|---|---|
-| 0:00–0:30 | Opening. [Opening: see docs/opening-story.md] | Prithvi | Slide 1 |
+| 0:00–0:30 | Opening. [Opening: see the opening story] | Prithvi | Slide 1 |
 | 0:30–1:30 | Daniel's problem, in his words | Nafeisha | Slide 2 |
 | 1:30–1:40 | The one question | Nafeisha | Slide 3 |
 | 1:40–4:50 | The live demo: three Mondays, and the answer | Prithvi | The browser |
@@ -35,7 +35,7 @@ pages on November 26, 2026. The demo's lines were seen again with the computer's
 
 | Time | Part | Who | On screen |
 |---|---|---|---|
-| 0:00–0:30 | Opening. [Opening: see docs/opening-story.md] | Prithvi | Slide 1 |
+| 0:00–0:30 | Opening. [Opening: see the opening story] | Prithvi | Slide 1 |
 | 0:30–0:55 | Daniel's problem: the first and the last line of slide 2 | Nafeisha | Slide 2 |
 | 0:55–1:05 | The one question | Nafeisha | Slide 3 |
 | 1:05–3:10 | The live demo, the 2-minute cut (below), and the answer | Prithvi | The browser |
@@ -51,7 +51,7 @@ Big type, few words. A screenshot is cropped to the part you point at. The files
 
 **Slide 1. Title and opening.** *Says:* the problem, what it costs, and what we gain (the opening's own words).
 *On it:* "Calder Hollis: an account leader's Monday". Data Dreamers: Prithvi Gali and Nafeisha. For Icreon. A small note: all data is made up.
-*Speaker (Prithvi):* [Opening: see docs/opening-story.md]
+*Speaker (Prithvi):* [Opening: see the opening story]
 
 **Slide 2. Daniel's Monday.** *Says:* Daniel looks after 30 companies, and every Monday he has four questions.
 *On it:* "Daniel Reyes, account leader". A row of 30 grey squares (crop of `03-today-week1-added.png`, the row of marks, with the colours greyed). His four questions in big type.

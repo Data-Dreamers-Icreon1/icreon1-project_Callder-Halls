@@ -1,0 +1,8 @@
+Id,AccountId,Name,StageName,Amount,CloseDate,LastStageChangeDate,LastModifiedDate,IsClosed,IsWon,Owner.Name
+006Hs0000000tiUIAQ,001Hs0000000tiUIAQ,South Line Bank - AI assurance,Proposal/Price Quote,320000,2027-01-29,2026-11-17,2026-11-17T16:05:00.000Z,false,false,Daniel Reyes
+006Hs0000000vmDIAQ,001Hs0000000vmDIAQ,Silver Gate Retail - controls,Needs Analysis,210000,2027-03-31,2026-11-16,2026-11-18T09:30:00.000Z,false,false,Daniel Reyes
+006Hs0000000xqmIAA,001Hs0000000xqmIAA,Golden Glen Clinics - AI assurance,Qualification,,2027-04-30,2026-11-18,2026-11-18T09:30:00.000Z,false,false,Daniel Reyes
+006Hs0000000zu5IAA,001Hs0000000zu5IAA,Red Line Bank - AI assurance,Negotiation/Review,275000,2026-12-18,2026-11-19,2026-11-19T09:30:00.000Z,false,false,Daniel Reyes
+006Hs0000000BxOIAU,001Hs0000000DBxIAM,Alcott Insurance - renewal,Closed Lost,250000,2026-11-18,2026-11-18,2026-11-18T09:30:00.000Z,true,false,Tom Becker
+006Hs0000000DBxIAM,001Hs0000003H8jIAE,Harrow Vale Mills - AI assurance,Prospecting,100000,2027-06-30,2026-11-17,2026-11-17T09:30:00.000Z,false,false,Daniel Reyes
+006Hs0000000FFgIAM,001Hs0000000BxOIAU,River Peak Health - AI assurance,Security Review,190000,2027-02-26,2026-11-19,2026-11-20T09:30:00.000Z,false,false,Daniel Reyes

@@ -1,0 +1,6 @@
+# Line endings that must not change on any computer (tester's finding T5-01, December 12, 2026): Git for Windows turns
+# text into Windows line endings by default, and a shell script with them stops at its first line inside Docker.
+*.sh       text eol=lf
+*.command  text eol=lf
+*.py       text eol=lf
+*.bat      text eol=crlf

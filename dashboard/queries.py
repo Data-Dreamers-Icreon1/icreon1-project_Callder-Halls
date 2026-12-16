@@ -240,7 +240,7 @@ def _row_fields(payload_json: str | None) -> dict[str, str]:
 
 
 def deal_file_rows(conn, deal_ids: list[str], review: str) -> list[dict]:
-    """The deal file's rows for these deals that had happened and had arrived by the review date (AGENTS.md rule 5),
+    """The deal file's rows for these deals that had happened and had arrived by the review date (RULES.md rule 5),
     oldest first in the order of opportunity_view.visible_revisions: confident matches only, as load_revisions reads
     them. Each row says what it says (name, stage, contract type) and where it is in its file. Nothing is judged.
 
@@ -289,7 +289,7 @@ DEAL_RECORD_TYPES = ("proposal", "activity", "note")
 
 def deal_records(conn, account_id: str, review: str) -> list[dict]:
     """The proposals, meetings and calls, and notes about this company that name a deal id, and that had happened and
-    had arrived by the review date (AGENTS.md rule 5). Newest first: by the day it happened, then the day it arrived,
+    had arrived by the review date (RULES.md rule 5). Newest first: by the day it happened, then the day it arrived,
     then the order it was read. A record that names no deal is not here. Probable matches are here and say so.
 
     [{"record_id", "type", "deal", "happened", "arrived", "probable", "said": [the rules' own sentence for each signal

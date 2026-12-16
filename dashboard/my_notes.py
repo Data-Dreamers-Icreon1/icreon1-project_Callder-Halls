@@ -3,7 +3,7 @@
 These are not the notes of Write back (dashboard/write_back.py), which the intake and the rules read. Nothing reads
 these but the page that shows them to the person who wrote them, that person's own call sheet, and, after that
 person's own press, the button "Tidy with AI" (dashboard/tidy.py). No rule, stage, step, attention word, forecast
-input, count or AI reading ever reads them (AGENTS.md rule 38): no code of calder_abm/ imports this module, and the
+input, count or AI reading ever reads them (RULES.md rule 38): no code of calder_abm/ imports this module, and the
 file is outside supplied/ and outside the demonstration files, so no intake finds it.
 
 - One file for each person: my-notes/<person id>.json in the project (beside the data when CALDER_DATA_DIR points
