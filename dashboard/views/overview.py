@@ -3,7 +3,7 @@ the Streamlit page (app.py, _overview) both draw it from here, so every count, o
 
 It repeats what the rules wrote: the stage and the attention of each company (Pipeline), the firm's measures and the
 programs' verdicts (Marketing), the sentences of the executive summary. It counts companies and nothing else, it
-forecasts nothing (AGENTS.md rule 1), and the programs carry the sentence that they are associations, once (rule 4).
+forecasts nothing (RULES.md rule 1), and the programs carry the sentence that they are associations, once (rule 4).
 Tone is a reading of words, not evidence (rule 14). The only thing worked out here besides the counts is how long
 each bar is drawn. No model is called."""
 

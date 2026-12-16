@@ -1,0 +1,128 @@
+/* ===================================================================================== FILE: pictures.css
+   The data pictures (ui/pictures/*.tsx) in look B: inline SVG or plain boxes in the tokens, every count also in words
+   beside or under the picture. Each draws once (.fill-once on its first showing in a visit). The heartbeat line
+   (ui/Pulse.tsx) and the cubes (ui/CubeStrip.tsx) are in components.css. */
+
+/* Roll (the earlier picture of the week; look B's Today draws ui/CubeStrip): the marks in the rules' groups, each
+   group with its words. Not pressable: the words are a link. */
+.roll { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s6); padding: var(--s3) 0; border-top: var(--line) solid var(--hair); }
+.roll-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+.roll-marks { display: inline-flex; flex-wrap: wrap; gap: 5px; font-size: 15px; min-width: 0; }
+.roll-group[data-kind="rest"] .roll-marks { gap: 1px; }
+.roll-marks .mark { width: 18px; height: 22px; }
+.roll-word { font: var(--w-strong) var(--f-small)/1 var(--sans); color: var(--ci); white-space: nowrap; text-decoration-color: currentColor; text-decoration-thickness: 1px; }
+a.roll-word { padding: var(--s1) 0; }
+
+/* Tenths (Forecast): "about 7 in 10" as ten cubes, the lit ones together on the left, the others a dashed outline.
+   The Act blue, glowing on the deck. Never a percentage; the words are beside it (ui/Figure.tsx, OddsLine). */
+.tenths { display: flex; gap: 10px; max-width: 100%; }
+.tenth { flex: 0 1 46px; min-width: 12px; aspect-ratio: 46 / 60; border-radius: 10px; border: 2px dashed var(--hair-2); }
+.tenth.is-on { border: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 83%, #fff), var(--accent)); box-shadow: inset 0 1px 0 var(--lit-top), 0 10px 24px -8px var(--accent-glow); }
+.tenths-s { display: inline-flex; gap: 4px; vertical-align: middle; }
+.tenths-s .tenth { flex: none; width: 12px; min-width: 0; border-radius: 3.5px; border-width: 1px; }
+.tenths-s .tenth.is-on { box-shadow: none; }
+@media (max-width: 760px) { .tenths { gap: 6px; } .tenth { border-radius: 7px; } }
+
+/* WeekMap (Pipeline): a line for each of Today's five words, a column for each stage, one mark per company.
+   A ring of the Changed pencil around a mark whose stage is different since the review date before. */
+.week-map { width: 100%; overflow: visible; font: var(--f-micro) var(--sans); }
+.week-map .col-name { fill: var(--ink-2); }
+.week-map .row-name { font: var(--w-strong) var(--f-small) var(--sans); fill: var(--ci, var(--text)); }
+.week-map .grid { stroke: var(--rule); stroke-width: 1; }
+.week-map .axis { stroke: var(--rule-2); stroke-width: 1; }
+.week-map .dot { fill: var(--c); }
+.week-map .dot-rest { fill: var(--paper); stroke: var(--mark-rest); stroke-width: 1.5; }
+.week-map .ring { fill: none; stroke: var(--need-changed); stroke-width: 2; }
+.week-map .n { fill: var(--ink-3); font-variant-numeric: var(--figures); }
+.week-map a:focus-visible .dot, .week-map a:hover .dot { stroke: var(--ink); stroke-width: 2; }
+
+/* RecordTimeline (Background and proof, Time line): stage as steps over time, real steps, exposure, quiet stretches */
+.timeline-pic { width: 100%; overflow: visible; font: var(--f-micro) var(--sans); }
+.timeline-pic .stage-line { fill: none; stroke: var(--ink); stroke-width: 2; }
+.timeline-pic .stage-label { font: var(--w-strong) var(--f-micro) var(--sans); fill: var(--ink); }
+:is(.timeline-pic, .timeline-legend) .real { fill: var(--ink); }
+:is(.timeline-pic, .timeline-legend) .fact { fill: var(--ink-2); }
+:is(.timeline-pic, .timeline-legend) .exposure { fill: var(--paper); stroke: var(--ink-3); stroke-width: 1.25; }
+:is(.timeline-pic, .timeline-legend) .quiet-span { fill: var(--well); }
+.timeline-pic .quiet-edge { stroke: var(--need-last-call); stroke-width: 2; }
+.timeline-pic .quiet-label { font: var(--w-strong) var(--f-micro) var(--sans); fill: var(--mark-last-call); }
+.timeline-pic .lane { stroke: var(--rule); }
+.timeline-pic .tick { fill: var(--ink-3); }
+.timeline-pic .now { stroke: var(--ink); stroke-dasharray: 2 3; }
+
+/* ThirtySquares (For the partners): one square per company: signed (filled), said yes (dashed), the rest (open) */
+.thirty { display: grid; grid-template-columns: repeat(15, 14px); gap: 5px; margin: var(--s2) 0; }
+.thirty i { width: 14px; height: 14px; border: 1.25px solid var(--cube-rest-line); border-radius: 3.5px; }
+.thirty i.is-signed { border: 0; background: var(--accent); }
+.thirty i.is-yes { border: 1.5px dashed var(--accent-ink); }
+
+
+/* BusyTrack (inside a receipt, and the busy line): one piece per real step Python names; done, now, to come */
+.busy-track { display: flex; gap: 4px; height: 5px; }
+.busy-track > i, .busy-line > i { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: 3px; background: var(--bg-4); transition: background-color var(--t-swap) linear; }
+.busy-track > i.is-done, .busy-line > i.is-done { background: var(--accent); }
+.busy-track > i.is-now, .busy-line > i.is-now { background: var(--bg-4); }
+.busy-track > i.is-now::after, .busy-line > i.is-now::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent); animation: sheen var(--t-sheen) linear infinite; }
+.busy-line > i { border-radius: 0; }
+
+/* ---------------------------------------------------------------- added by Package F: the pictures' own parts */
+/* BusyTrack's names: one under each piece */
+.busy-names { display: grid; grid-template-columns: repeat(var(--pieces, 4), minmax(0, 1fr)); gap: 4px; margin-top: var(--s1); font-size: var(--f-micro); line-height: 1.35; color: var(--ink-3); }
+.busy-names .is-done, .busy-names .is-now { color: var(--ink-2); }
+.busy-names .is-now { font-weight: var(--w-strong); color: var(--ink); }
+/* ThirtySquares' legend */
+.thirty-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
+.thirty-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.thirty-legend i { width: 12px; height: 12px; border: 1.25px solid var(--cube-rest-line); border-radius: 3px; }
+.thirty-legend i.is-signed { border: 0; background: var(--accent); }
+.thirty-legend i.is-yes { border: 1.5px dashed var(--accent-ink); }
+/* StageBars (For the partners) and the bars of StageHistory (Overview): plain ink, never a colour */
+.stage-bar { display: block; min-width: 60px; height: 6px; background: var(--well); }
+.stage-bar i { display: block; height: 6px; background: var(--ink); }
+.history-bar { display: inline-block; width: 36px; height: 5px; margin-right: var(--s2); vertical-align: 0.2em; background: transparent; }
+.history-bar i { display: block; height: 5px; background: var(--rule-2); }
+.history-bar.is-newest i { background: var(--ink); }
+/* StageHistory (Overview) is the stage table itself (a .statement): its row heads are the stages, in plain words;
+   the newest date's column stands on the accent's wash. (An earlier drawing of it as a grid of bars left rules
+   here that broke the table: removed November 30, 2026.) */
+.stage-history tbody th { padding: 10px var(--s3) 10px 0; border-bottom: var(--line) solid var(--hair); font: var(--w-regular) var(--f-ui)/1.45 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); text-align: left; vertical-align: baseline; }
+.stage-history tr.total th { border-top: var(--line) solid var(--text-3); border-bottom: 0; font-weight: var(--w-heavy); color: var(--text); text-align: left; }
+.stage-history .is-newest { background: var(--accent-wash); }
+/* PaceLine (the handover page) */
+.pace-line { position: relative; display: inline-block; width: 160px; height: 14px; vertical-align: middle; }
+.pace-line .pace-axis { position: absolute; left: 0; right: 0; top: 6px; height: 1px; background: var(--rule-2); }
+.pace-line .pace-tick { position: absolute; top: 3px; width: 1px; height: 7px; background: var(--ink-3); }
+.pace-line .pace-at { position: absolute; top: 2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--ink); }
+/* WeekMap: its figure, the sideways scroll under 760 px, the legend line */
+.week-map-figure { margin: 0; }
+.week-map-scroll { width: 100%; }
+.week-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s5); padding: var(--s3) 0; border-bottom: var(--line) solid var(--rule-2); font-size: var(--f-small); color: var(--ink-2); }
+.week-map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.week-map-legend .week-map-label { flex: 1 1 100%; color: var(--ink-2); }
+.legend-dot { width: 14px; height: 14px; }
+.legend-dot .dot { fill: var(--need-act); }
+.legend-dot .dot-rest { fill: var(--paper); stroke: var(--mark-rest); stroke-width: 1.5; }
+.legend-dot .ring { fill: none; stroke: var(--need-changed); stroke-width: 2; }
+.week-map .cell-n { font: var(--w-strong) var(--f-small) var(--sans); fill: var(--ink); }
+@media (min-width: 1181px) { .week-map-legend .week-map-label { flex: 0 1 auto; } }
+@media (max-width: 760px) { .week-map-scroll { overflow-x: auto; } }
+/* RecordTimeline: its legend line above the picture */
+.timeline-figure { margin: 0; }
+.timeline-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin-bottom: var(--s3); }
+.timeline-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.timeline-legend svg { width: 12px; height: 12px; }
+.timeline-legend svg[viewBox="0 0 16 10"] { width: 18px; }
+.timeline-pic .tick-now { font-weight: var(--w-strong); fill: var(--ink); }
+/* WayTicks (How Daniel works) */
+.way-ticks { margin: 0; }
+.way-pic { width: 100%; overflow: visible; font: var(--f-micro) var(--sans); }
+.way-pic .axis { stroke: var(--rule-2); }
+.way-pic .tick { fill: var(--ink-3); }
+.way-pic .his { stroke: var(--ink); stroke-width: 2; }
+.way-pic .practice { stroke: var(--ink-3); stroke-width: 1; }
+.way-pic .his-label { font: var(--w-strong) var(--f-micro) var(--sans); fill: var(--ink); }
+.way-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); }
+.way-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.way-legend i { display: inline-block; width: 2px; height: 12px; background: var(--ink); }
+.way-legend i.practice { width: 1px; background: var(--ink-3); }
+

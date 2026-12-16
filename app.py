@@ -1856,7 +1856,7 @@ def _sets_list() -> None:
 
 def _removed_card(user: dict | None = None) -> None:
     """After a data set was taken off the list: what went back. Both sides are the rules' own answers, in the words of
-    today.went_back, which names only the companies this person may open (AGENTS rules 13 and 27)."""
+    today.went_back, which names only the companies this person may open (RULES.md rules 13 and 27)."""
     gone = st.session_state.get("removed_result")
     if not gone:
         return

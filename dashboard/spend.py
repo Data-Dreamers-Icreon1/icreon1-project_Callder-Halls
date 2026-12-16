@@ -7,7 +7,7 @@ is shared equally among the companies the program reached by the review date; a 
 shares. A company is reached when a signal of the program about it had happened and had arrived by the review date,
 the same test the marketing measures use (queries.program_touches).
 
-What it is not: it is not what a company cost, and it never shows that a program caused a sale (AGENTS.md rule 4).
+What it is not: it is not what a company cost, and it never shows that a program caused a sale (RULES.md rule 4).
 The budget on file is the whole budget, not the spend by the date, so on an early date it is shared among fewer
 companies. A program that has reached no company yet is shared out to nobody. Nothing here chooses a stage, a step
 or an order of work, and no model is called.

@@ -1,0 +1,51 @@
+# Download the project, start it with Docker, and it runs: tried on a clean computer at every change.
+# It does what the read-me tells a person to do (docker compose up --build), waits until the pages answer, and then
+# signs in and counts the companies (docker/smoke.py). No key is used: the saved AI answers are in the project.
+name: Runs in Docker
+
+on:
+  push:
+    branches: [main, react-pages, less-text, own-data]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    name: docker compose up, then sign in
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and start, as the read-me says
+        run: docker compose up --build -d
+      - name: Wait until the pages answer (the first start builds the account list)
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8760/api/health; then echo "answered after $((i * 4)) seconds"; exit 0; fi
+            sleep 4
+          done
+          docker compose logs
+          exit 1
+      - name: Sign in as Daniel Reyes and count his companies
+        run: python3 docker/smoke.py http://127.0.0.1:8760
+      - name: The built pages were built from the sources that are here
+        run: docker compose exec -T calder python -c "import sys; from server import site; why = site.problem(); print(why or 'The built pages match their sources.'); sys.exit(1 if why else 0)"
+      - name: Stop and start again, and see that what a person added is kept
+        run: |
+          docker compose down
+          docker compose up -d
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8760/api/health; then break; fi
+            sleep 3
+          done
+          docker compose exec -T calder sh -c 'ls /data/folders/daniel | grep -q smoke-check && echo "the folder was kept"'
+      - name: The container's last lines
+        if: always()
+        run: docker compose logs --tail 40
+      - name: Stop
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,58 @@
+/* My notes (web/src/ui/MyNotes.tsx): a person's own notes at the side of a company's page, in the tokens only. Like the
+   email's part it reads the same on the rebuilt company page and inside the old pages' wrapper (.was), whose sheet
+   sets every button's font and colour: the rules that must hold there carry one more class (.my-notes …). */
+
+/* On the current company page (web/src/Account.tsx) the box is placed just before the step and stands at the right
+   side of the page: the step, the three actions and what they open stand beside it, each in its own width, and
+   whatever starts under the box has the whole width again. The page draws the box inside two wrappers that make no
+   box of their own (its place, and the holder that is moved): on a narrow window the holder is moved, in the page
+   itself, to the place right after the step's actions (MyNotes.tsx), so what is drawn there is read and reached
+   there. While a tidier version is shown beside the notes on a wide window, the box takes the whole width under the
+   actions. The list is never cut: the box is as tall as its notes, and nothing scrolls inside the page's scroll. */
+.company > .my-notes-at, .company > .my-notes-under, .company .my-notes-holder { display: contents; }
+.company .my-notes-holder > .my-notes { float: right; width: min(320px, 36%); margin: 0 0 var(--s4) var(--s5); }
+.company:has(.my-notes-holder > .my-notes) > :is(.panel-open, .mail, .sheet) { display: flow-root; }
+.company:has(.my-notes-holder > .my-notes)::after { content: ""; display: block; clear: both; }
+@media (min-width: 901px) {
+  .company:has(> .my-notes-at .my-notes.has-draft) { display: flex; flex-direction: column; }
+  .company > .my-notes-at .my-notes.has-draft { float: none; width: auto; margin: 0 0 var(--s4); order: 2; }
+  .company > .my-notes-at:has(.my-notes.has-draft) + *, .company > .my-notes-at:has(.my-notes.has-draft) + * + .actions { order: 1; }
+  .company > .my-notes-at:has(.my-notes.has-draft) + * ~ * { order: 3; }
+}
+
+.my-notes { box-sizing: border-box; min-width: 0; padding: var(--s3) var(--s4) var(--s4); border: var(--line) solid var(--rule-2); border-radius: var(--r-big); background: var(--sheet); box-shadow: var(--shadow); color: var(--ink); font: var(--w-regular) var(--f-ui)/1.45 var(--sans); }
+.my-notes.has-draft { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s5); }
+.my-notes .my-notes-draft { padding-left: var(--s5); border-left: var(--line) dashed var(--ink-3); }
+.my-notes .my-notes-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: 0; font: var(--w-heavy) 18px/1.25 var(--serif); letter-spacing: -0.01em; color: var(--ink); }
+.my-notes .my-notes-title:focus { outline: none; }
+.my-notes .my-notes-private, .my-notes .my-notes-line, .my-notes .my-notes-when { margin: var(--s1) 0 0; font-size: var(--f-small); line-height: 1.4; color: var(--ink-3); }
+.my-notes .my-notes-label { display: block; margin: var(--s3) 0 var(--s1); font: var(--w-strong) var(--f-small)/1.3 var(--sans); color: var(--ink-2); }
+.my-notes textarea { box-sizing: border-box; display: block; width: 100%; margin: 0 0 var(--s2); padding: var(--s2) var(--s3); border: var(--line) solid var(--ink-3); border-radius: var(--r-control); background: var(--field); color: var(--ink); font: var(--w-regular) var(--f-ui)/1.45 var(--sans); resize: vertical; }
+.my-notes textarea::placeholder { color: var(--ink-3); opacity: 1; }
+.my-notes .btn { font: var(--w-strong) var(--f-small)/1.2 var(--sans); color: var(--ink); }
+.my-notes .btn-primary { color: var(--on-accent); }
+.my-notes .btn-quiet { min-height: var(--target); padding: 0; color: var(--green); }
+.my-notes .btn[aria-disabled="true"]:not([aria-busy="true"]) { color: var(--ink-3); }
+.my-notes .btn .ai { flex: none; }
+.my-notes .my-notes-list { margin: var(--s3) 0 0; padding: 0; list-style: none; }
+.my-notes .my-notes-list li { padding: var(--s2) 0; border-top: var(--line) solid var(--rule); }
+.my-notes .my-notes-text { margin: 0; overflow-wrap: anywhere; }
+.my-notes .my-notes-when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+.my-notes .my-notes-when .tag { font-size: var(--f-micro); }
+.my-notes .my-notes-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); margin-top: var(--s1); }
+.my-notes .my-notes-edit .my-notes-label { margin-top: 0; }
+.my-notes .my-notes-ai { margin-top: var(--s3); padding-top: var(--s3); border-top: var(--line) solid var(--rule); }
+.my-notes .my-notes-wrong { margin: var(--s2) 0 0; font: var(--w-strong) var(--f-small)/1.4 var(--sans); color: var(--bad); overflow-wrap: anywhere; }
+.my-notes .my-notes-calm { margin: var(--s2) 0 0; font: var(--w-strong) var(--f-small)/1.4 var(--sans); color: var(--ink-2); }
+.my-notes .my-notes-said { margin: var(--s2) 0 0; font: var(--w-strong) var(--f-small)/1.4 var(--sans); color: var(--good); }
+.my-notes .my-notes-draft .my-notes-acts { margin-top: var(--s3); gap: var(--s3) var(--s4); }
+.my-notes :focus-visible { outline: var(--focus); outline-offset: var(--focus-offset); }
+
+@media (max-width: 900px) {
+  /* the box stands after the step's actions in the page itself (MyNotes.tsx moves it there): no `order` here */
+  .company .my-notes-holder > .my-notes { float: none; width: auto; margin: 0 0 var(--s4); }
+  .my-notes.has-draft { grid-template-columns: minmax(0, 1fr); }
+  .my-notes .my-notes-draft { padding: var(--s4) 0 0; border-left: 0; border-top: var(--line) dashed var(--ink-3); }
+}
+/* the heading and the ⓘ behind which the box's one explanation stands (December 5, 2026) */
+.my-notes .my-notes-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }

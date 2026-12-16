@@ -1,0 +1,5 @@
+/* The review date of Overview and Marketing (ReviewDate.tsx): Python's label beside B's select. Tokens only. */
+.review-date .label { font-size: var(--f-small); font-weight: var(--w-strong); color: var(--text-2); white-space: nowrap; }
+/* in a narrow place the label goes over the select, and the select is never wider than its place */
+.review-date { flex-wrap: wrap; max-width: 100%; }
+.review-date .select { min-width: 0; max-width: 100%; }

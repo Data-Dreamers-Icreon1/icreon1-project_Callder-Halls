@@ -3,7 +3,7 @@ functions. The measures, the programs' budgets and verdicts, the credit rules' s
 touched are the rules' own (marketing_measures, budget_recommendations, queries.program_touches): this only lays
 them out, in order and in words. Nothing is counted here and no model is called.
 
-The figures are associations, never a cause (AGENTS.md rule 4): the page says so once, at the top, and the
+The figures are associations, never a cause (RULES.md rule 4): the page says so once, at the top, and the
 sentence is taken out of each program's own text so it is not said twelve times."""
 
 from __future__ import annotations

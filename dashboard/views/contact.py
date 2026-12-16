@@ -2,7 +2,7 @@
 person's own email app, and, for a step whose channel is a meeting, a calendar file that proposes a time (asked by
 Prithvi on November 28, 2026: "such that Daniel can send the emails and stuff like this").
 
-Python writes every word, address and date here, and the page only draws them (AGENTS.md rule 31). An email is
+Python writes every word, address and date here, and the page only draws them (RULES.md rule 31). An email is
 written from the templates in config/emails.yaml, one subject and one body for each step of
 config/action_playbook.yaml, filled only with the first name of the person written to, the company, the name of the
 person signed in, the firm's name and the facts the step's own reason uses, written as the reason wrote them (the

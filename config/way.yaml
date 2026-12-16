@@ -8,7 +8,7 @@
 # priority, order of work, Today, For the partners or other page reads it, it calls no model, and it is stored
 # nowhere. Like forecast.yaml it is read by the pages, not by the build, so it is not part of the build stamp.
 
-min_group: 5            # a number that rests on fewer sales than this is not given (AGENTS.md rule 4)
+min_group: 5            # a number that rests on fewer sales than this is not given (RULES.md rule 4)
 looks_days: [180, 90]   # "Could it have been seen coming?": the two looks before a sale's end, in days before it
 # Checked against chance: a leader's figure is counted again on this many random draws of as many of the practice's
 # sales as the leader has. Inside the middle share of those draws it is "within chance". The seed keeps the draws the

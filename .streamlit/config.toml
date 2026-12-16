@@ -1,0 +1,19 @@
+[server]
+port = 8741
+address = "127.0.0.1"
+headless = true
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#1e4a6e"
+backgroundColor = "#f6f7f5"
+secondaryBackgroundColor = "#eceff2"
+textColor = "#1a2230"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"

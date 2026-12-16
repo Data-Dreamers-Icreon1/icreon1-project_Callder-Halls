@@ -1,0 +1,6 @@
+Id,WhoId,WhatId,AccountId,Subject,ActivityDate,CreatedDate,TaskSubtype,Status,Owner.Name
+00THs0000000tiUMAQ,003Hs0000000tiUIAQ,006Hs0000000tiUIAQ,001Hs0000000tiUIAQ,Call the CFO about the quote,2026-11-16,2026-11-16T09:30:00.000Z,Call,Completed,Daniel Reyes
+00THs0000000vmDMAQ,003Hs0000000vmDIAQ,006Hs0000000vmD,,Email: agenda for the working session,2026-11-17,2026-11-17T09:30:00.000Z,Email,Completed,Daniel Reyes
+00THs0000000xqmMAA,003Hs0000000xqmIAA,,,Follow up after the seminar,2026-11-18,2026-11-18T09:30:00.000Z,Task,Completed,Daniel Reyes
+00THs0000000zu5MAA,,006Hs0000003F4AIAU,,Call back,2026-11-18,2026-11-18T09:30:00.000Z,Call,Completed,Daniel Reyes
+00THs0000000BxOMAU,003Hs0000000DBxIAM,006Hs0000000BxOIAU,001Hs0000000DBxIAM,Call about the decision,2026-11-18,2026-11-19T09:30:00.000Z,Call,Completed,Tom Becker

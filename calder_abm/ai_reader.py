@@ -1337,7 +1337,7 @@ def scoreboard_from_rows(rows: list[dict], prices_by_model: dict, not_run=None, 
 
 
 def apply_pick_rule(board: list[dict], cfg: dict, group: str, flagged_verdicts: dict | None) -> dict:
-    """The pick rule, step by step, exactly as docs/ai-model-decision.md states it."""
+    """The pick rule, step by step, exactly as the model comparison states it."""
     rule = cfg["ai_reader"].get("pick_rule") or {}
     pass_mark = int(rule.get("pass_mark") or 108)
     close = int(rule.get("close_call") or 3)

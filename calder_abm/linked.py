@@ -4,7 +4,7 @@ company by the company's id, not by its name.
 The intake (calder_abm/intake.py) reads the company file first and hands every other row to the Linker here. A
 row is linked by its company's id, or through its contact's or its deal's id, and only by the company's name when
 it carries no id. The company file's own companies are matched to the list as every company file is (the same
-name, or the same website: confident only, AGENTS.md rule 7), so an id never makes a probable match.
+name, or the same website: confident only, RULES.md rule 7), so an id never makes a probable match.
 
 Nothing is guessed. An id that is not in the files, and an id and a name that disagree, are counted, said in the
 report and the screening, and logged (rule 10). Which wins, and what happens to a row whose id points nowhere, are

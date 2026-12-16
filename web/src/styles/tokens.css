@@ -1,0 +1,360 @@
+/* ==========================================================================================================
+   Calder Hollis, look B "Command deck": the tokens.                    web/src/styles/tokens.css  (b-skin)
+
+   Dark first, with a light twin for a projector. Both are built from the same names on one attribute:
+   <html data-theme="dark"> or <html data-theme="light"> (Python stamps the first default into the page and sends it
+   in /api/session; the switch in the frame keeps a person's choice in this browser: web/src/theme.ts).
+   Every colour, size, radius, shadow and duration on every page is one of these. A page's own sheet uses them and
+   nothing between them. Nothing here comes from the internet.
+
+   The values are the owner's chosen direction: the design direction's report and its mocks' CSS
+   (scratch4/dir-b/*.html). Contrast is measured (WCAG 2; text 4.5:1, marks 3:1): reports5/b-skin.md, "Contrast".
+
+   THREE RULES
+   1. A theme changes VALUES, never rules: no sheet writes "[data-theme=…] .thing". What differs between dark and
+      light is a token (--glow is 0 in light, --on-accent is ink in dark and white in light). So a part of a page may
+      carry its own data-theme (the gallery draws both at once) and everything inside follows it.
+   2. A need's colour is a role, never a value: --need-act (a mark: a cube, a band, a fill; 3:1) and --need-act-ink
+      (its word; 4.5:1). An element says its need with data-kind="act|push|find|last_call|rest|changed" and reads
+      --c (the mark), --ci (the word) and --c-tint (the lane's wash). The word always stands beside the colour.
+   3. Glows belong to need colours and only to the dark deck: every glow is multiplied by --glow.
+
+   The names of the earlier look ("The Working Paper": --paper, --ink, --green, --mark-act …) are kept as aliases of
+   these roles, so a sheet written before November 30, 2026 reads in both themes without a change.
+   ========================================================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------------------------------- type
+     One family, Source Sans 3, five weights (300 the big thin figures, 400, 500, 600, 700), served from this
+     computer (fonts.css). Numbers are tabular and lining everywhere (base.css). */
+  --sans: "Source Sans 3", "Source Sans Pro", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --figures: lining-nums tabular-nums;
+
+  --f-micro: 13px;     /* a caption, an axis label, a source tag, the copy line                 line 1.35 */
+  --f-small: 14px;     /* a band's label (700, capitals), a drawer's foot, a quiet line           line 1.4  */
+  --f-ui: 15px;        /* controls, a person, a figure's label, a tab                             line 1.35 */
+  --f-body: 16px;      /* sentences                                                               line 1.5  */
+  --f-name: 17px;      /* 600: a company's name leading a row                                     line 1.25 */
+  --f-row: 18px;       /* 500: a row's step (20px/600 in the Act lane)                            line 1.3  */
+  --f-row-act: 20px;
+  --f-h3: 22px;        /* 700: a drawer's title, a part's heading                                 line 1.2  */
+  --f-spot: 27px;      /* 600: the spotlight step, the first row on Today                         line 1.15 */
+  --f-h2: 28px;        /* 700: a second headline                                                  line 1.15 */
+  --f-h1: 40px;        /* 700: a page's name (Pipeline, For the partners)                         line 1.05 */
+  --f-title: clamp(38px, 4.03vw, 58px);  /* 700: the company's name; 58px at 1440               line 1    */
+  --f-lead: clamp(34px, 4.72vw, 68px);   /* 600: the step on the company's page, the largest line; 68px at 1440  line 1.02 */
+  --f-fig: 52px;       /* 300: a figure ("2" changed, "6" new records)                            line 0.95 */
+  --f-fig-m: 46px;     /* 300: a figure in a rail ("94" attention points)                         line 0.9  */
+  --f-fig-s: 32px;     /* 300: a figure in a dense place                                          line 1    */
+  --f-hero: 88px;      /* 300: the hero figure ("9/30")                                           line 0.8  */
+  --w-light: 300;
+  --w-regular: 400;
+  --w-medium: 500;
+  --w-strong: 600;
+  --w-heavy: 700;
+  --track-head: -0.022em;  /* a page's name, the company's name */
+  --track-lead: -0.028em;  /* the largest line */
+  --track-row: -0.01em;    /* the spotlight step */
+  --track-caps: 0.09em;    /* a band's label, a kicker: 14px/700 capitals */
+  --measure: 76ch;         /* the longest line of a sentence */
+
+  /* ------------------------------------------------------------------------------------------------ space
+     A 4 px step. B's own measures (a lane's 20/24 px sides, the deck's 22/32/26) are written where they are used. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --page: 1440px;      /* the page's widest */
+  --page-pad: 40px;    /* the page's side padding; 20px under 760 px, 14px under 520 px */
+  --frame-h: 68px;     /* the header; 60px under 520 px */
+  --target: 24px;      /* the least size of anything pressed (WCAG 2.5.8) */
+  --target-row: 44px;  /* the least height of a row that opens a company */
+  --margin: 108px;     /* the earlier look's margin column: only the waiting lines still read it */
+  --gutter: 24px;
+  --side: 380px;
+
+  /* ------------------------------------------------------------------------------------------------- shape */
+  --r-chip: 7px;       /* a cube, a tag, a move chip, a small mark's frame */
+  --r-control: 10px;   /* a button, a field, a stepper, a tab */
+  --r-big: 14px;       /* a large button, a lane, a card in a drawer */
+  --r-fold: 16px;      /* a folded bar ("Background and proof") */
+  --r-panel: 20px;     /* the deck, the step card, a proof panel */
+
+  /* ------------------------------------------------------------------------------------------------ lines */
+  --line: 1px;          /* a hairline (its colour is --hair) */
+  --line-strong: 2px;
+  --line-chosen: 3px;   /* under the chosen page in the menu */
+  --band: 5px;          /* the coloured band down a lane's left edge (6px on the step card) */
+  --focus-offset: 2px;
+
+  /* ------------------------------------------------------------------------------------------------ movement
+     Cubes settle in 600 ms by group; the changed dot breathes on a 2.4 s cycle; a drawer slides in over 350 ms.
+     Every one of them is still for a person who asked for less movement (the block at the end, and motion.css). */
+  --t-press: 90ms;      /* a press or a hover: the page heard you */
+  --t-swap: 160ms;      /* words or a colour change in place; anything leaving */
+  --t-open: 240ms;      /* a part opens; the receipt slot; a bar */
+  --t-drawer: 350ms;    /* a drawer slides in */
+  --t-move: 360ms;      /* a mark travels to its new group */
+  --t-fill: 600ms;      /* the cubes settle; a picture of the data draws itself, once */
+  --t-breathe: 2400ms;  /* the changed dot */
+  --t-sheen: 1600ms;    /* one pass of the light along a step that is being done */
+  --t-late: 400ms;      /* a waiting line stays unseen this long, so a quick answer never flashes one */
+  --t-rest: 1200ms;     /* a button rests after its result before it is armed again */
+  --e-in: cubic-bezier(0.05, 0.7, 0.1, 1);   /* arriving */
+  --e-out: cubic-bezier(0.3, 0, 0.8, 0.15);  /* leaving */
+  --e-move: cubic-bezier(0.2, 0, 0, 1);      /* staying on the page and moving */
+  --e-deck: cubic-bezier(0.2, 0.8, 0.2, 1);  /* B's own: the cubes, the drawer */
+  --d-nudge: 4px;       /* words changing in place */
+  --d-step: 8px;        /* a part arriving in its place */
+  --d-settle: 10px;     /* a cube rising into its place */
+  --d-drawer: 40px;     /* a drawer's last 40 px */
+
+  /* ------------------------------------------------------------------------------------------------ layers */
+  --z-sticky: 10;
+  --z-frame: 40;        /* the frame's bars (cover, updated) */
+  --z-skip: 50;
+  --z-busy: 55;         /* the 3 px busy line on the top edge */
+  --z-alarm: 60;        /* the stopped bar */
+  --z-box: 70;          /* a box drawn in place (no dialog), an info note */
+  --z-drawer: 80;       /* a drawer and its scrim */
+
+  /* ------------------------------------------------------------------------------- the header: dark in both themes
+     Stronger and darker than the page (the owner's ask). Its words and marks are the same in the light twin. */
+  --header-text: #ffffff;       /* the firm's name, the chosen page                    20.1:1 on #040609 */
+  --header-text-2: #c9d1dc;     /* the person's name                                   12.9:1 */
+  --header-text-3: #a9b3c1;     /* a page in the menu, Find a company's words           9.6:1 */
+  --header-dim: #8d98a9;        /* Sign out's drawing, a key                            6.9:1 (5.9:1 on a field) */
+  --header-field: rgba(255, 255, 255, 0.06);
+  --header-edge: rgba(255, 255, 255, 0.14);
+  --header-accent: #56c7ff;     /* the line under the chosen page, the focus ring in the header */
+  --header-tile: #121822;       /* the firm's mark */
+  --header-glint: linear-gradient(90deg, transparent 0%, rgba(86, 199, 255, 0.55) 22%, rgba(187, 162, 255, 0.45) 50%, transparent 80%);
+  --header-avatar: linear-gradient(135deg, #9be1ff, #56c7ff);  /* the person signed in; ink #0a0d12 on it 11.6:1 */
+}
+
+/* --------------------------------------------------------------------------------------------- the dark deck */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  /* ground: canvas, a panel, a raised or inset place, a chip or a control */
+  --bg: #0a0d12;
+  --bg-2: #0f131a;
+  --bg-3: #151a23;
+  --bg-4: #1b212c;
+  --header: #040609;
+  --header-line: rgba(255, 255, 255, 0.07);
+  /* hairlines (decoration: 7.5% and 13% white), and the edge of a field you type in (3.5:1 on a panel) */
+  --hair: rgba(255, 255, 255, 0.075);
+  --hair-2: rgba(255, 255, 255, 0.13);
+  --edge: #6e798a;
+  --field: #0a0d12;      /* the ground of a field you type in: inset, the canvas */
+  /* words                                on the canvas / on a panel */
+  --text: #eef2f7;       /* 17.3 / 16.6 */
+  --text-2: #b4bdca;     /* 10.3 /  9.8 */
+  --text-3: #8d98a9;     /*  6.7 /  6.4 */
+  /* the five needs and the mark of a change: in the dark the mark and the word are one colour */
+  --need-act: #56c7ff;        --need-act-ink: #56c7ff;        /*  9.8:1 on a panel */
+  --need-push: #3fdb92;       --need-push-ink: #3fdb92;       /* 10.4:1 */
+  --need-find: #ffb547;       --need-find-ink: #ffb547;       /* 10.6:1  (Verify) */
+  --need-last-call: #ff8170;  --need-last-call-ink: #ff8170;  /*  7.6:1  (Revive) */
+  --need-rest: #93a0b2;       --need-rest-ink: #a3aebe;       /*  8.3:1  (Hold) */
+  --need-changed: #bba2ff;    --need-changed-ink: #bba2ff;    /*  8.6:1 */
+  --cube-rest: #616c7d;       --cube-rest-line: #6e798a;      /* a small grey Hold cube: 3.5:1 */
+  --tint: 0.13;          /* how much of a need's colour washes its lane */
+  --glow: 0.42;          /* the strength of every glow; 0 in the light twin */
+  /* the one bright thing: the Act blue is the accent (the primary button, the stage now, the chosen tab's mark) */
+  --on-accent: #03121d;  /* words on the accent: 9.9:1 */
+  --accent-hover: #7dd5ff;
+  --hero-ink: linear-gradient(180deg, #ffffff 30%, #9fd8ff);  /* the hero figure is lit from above */
+  --accent-lit: linear-gradient(180deg, #70d0ff, #56c7ff);     /* the stage now: lit from above; its ink on it 9.9:1 and more */
+  --lit-top: rgba(255, 255, 255, 0.35);  /* the top edge of a lit cube */
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.8);
+  --shadow-box: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 30px 60px -20px rgba(0, 0, 0, 0.75);
+  --shadow-drawer: -30px 0 60px -20px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(3, 5, 8, 0.62);
+}
+
+/* ------------------------------------------------------------------------- the light twin, for a projector */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef1f5;
+  --bg-2: #ffffff;
+  --bg-3: #f6f8fb;
+  --bg-4: #e9edf2;
+  --header: #0b0f16;
+  --header-line: rgba(255, 255, 255, 0.08);
+  --hair: rgba(12, 22, 40, 0.1);
+  --hair-2: rgba(12, 22, 40, 0.18);
+  --edge: #7a8594;       /* 3.7:1 on a panel */
+  --field: #ffffff;
+  --text: #0b1220;       /* 16.5 on the canvas / 18.7 on a panel */
+  --text-2: #3d4859;     /*  8.2 /  9.3 */
+  --text-3: #556172;     /*  5.6 /  6.3 */
+  /* each need has a mark (3:1 and more, for a cube, a band, a fill) and a darker word (4.5:1 and more) */
+  --need-act: #1478cf;        --need-act-ink: #0a63b2;        /* mark 4.6:1 · word 6.1:1 on a panel */
+  --need-push: #0f8a57;       --need-push-ink: #0a7346;       /* 4.4 · 5.9 */
+  --need-find: #c07a00;       --need-find-ink: #955300;       /* 3.5 · 6.0 */
+  --need-last-call: #d2412e;  --need-last-call-ink: #b23526;  /* 4.6 · 6.1 */
+  --need-rest: #6b7787;       --need-rest-ink: #556172;       /* 4.5 · 6.3 */
+  --need-changed: #7a4fe0;    --need-changed-ink: #6440cc;    /* 5.2 · 6.7 */
+  --cube-rest: #838e9d;       --cube-rest-line: #7a8594;      /* 3.3:1 */
+  --tint: 0.1;
+  --glow: 0;
+  --on-accent: #ffffff;  /* white on #1478cf: 4.6:1 */
+  --accent-hover: #0a63b2;
+  --hero-ink: linear-gradient(180deg, #0b1220, #0b1220);
+  --accent-lit: linear-gradient(180deg, #1478cf, #0f6bbb);     /* white on it: 4.6:1 at the top, 5.6:1 at the foot */
+  --lit-top: rgba(255, 255, 255, 0.35);
+  --shadow: 0 1px 2px rgba(12, 22, 40, 0.06), 0 12px 28px -18px rgba(12, 22, 40, 0.25);
+  --shadow-box: 0 2px 6px rgba(12, 22, 40, 0.1), 0 30px 60px -24px rgba(12, 22, 40, 0.45);
+  --shadow-drawer: -30px 0 60px -20px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(11, 15, 22, 0.38);
+}
+
+/* ---------------------------------------------------------------------------- the pages that are not rebuilt yet
+   A page still in the earlier look stands inside <div class="was"> (web/src/styles.css). There every token has the
+   value it had before November 30, 2026, whatever the theme, so those pages and the shared parts drawn inside them
+   (the email, My notes, the voice note) read exactly as they did, on their own paper (base.css gives .was its
+   ground). The lead deletes this block with styles.css when no page stands in .was any more.
+   The six pencils below are the ones config/today.yaml holds (my_monday > colours: the old pages, the Streamlit
+   backup and the handover sheet draw them); tests/test_look.py holds the two files equal. */
+.was {
+  color-scheme: light;
+  --bg: #f6f7f2;
+  --bg-2: #ffffff;
+  --bg-3: #eceee7;
+  --bg-4: #e2e6dc;
+  --hair: #d3d9ce;
+  --hair-2: #a9b3a6;
+  --edge: #7c877f;
+  --field: #ffffff;
+  --text: #15211c;
+  --text-2: #3f4d46;
+  --text-3: #5c6962;
+  --mark-act: #0e4a39;
+  --mark-push: #1f5fa0;
+  --mark-find: #8c5a0a;
+  --mark-last-call: #a2402b;
+  --mark-changed: #6b46a8;
+  --mark-rest: #5c6962;
+  --need-act: #0e4a39;        --need-act-ink: #0e4a39;
+  --need-push: #1f5fa0;       --need-push-ink: #1f5fa0;
+  --need-find: #8c5a0a;       --need-find-ink: #8c5a0a;
+  --need-last-call: #a2402b;  --need-last-call-ink: #a2402b;
+  --need-rest: #5c6962;       --need-rest-ink: #5c6962;
+  --need-changed: #6b46a8;    --need-changed-ink: #6b46a8;
+  --cube-rest: #a9b3a6;       --cube-rest-line: #a9b3a6;
+  --tint: 0.08;
+  --glow: 0;
+  --on-accent: #ffffff;
+  --accent-hover: #0a382b;
+  --hero-ink: linear-gradient(180deg, #15211c, #15211c);
+  --accent-lit: linear-gradient(180deg, #0e4a39, #0e4a39);
+  --lit-top: rgba(255, 255, 255, 0.3);
+  --shadow: 0 1px 2px rgba(21, 33, 28, 0.08), 0 14px 34px -16px rgba(21, 33, 28, 0.28);
+  --shadow-box: 0 2px 6px rgba(21, 33, 28, 0.12), 0 32px 64px -24px rgba(21, 33, 28, 0.5);
+  --shadow-drawer: -30px 0 60px -20px rgba(21, 33, 28, 0.4);
+  --scrim: rgba(21, 33, 28, 0.5);
+  /* the type, the shapes and the ring of the earlier look */
+  --serif: "Source Serif 4", "Source Serif Pro", "Iowan Old Style", Charter, Georgia, serif;
+  --f-micro: 12.5px; --f-small: 13.5px; --f-ui: 15px; --f-body: 16.5px; --f-name: 16.5px; --f-row: 19px; --f-row-act: 19px;
+  --f-h3: 22px; --f-h2: 28px; --f-h1: 38px;
+  --r-chip: 3px; --r-control: 6px; --r-big: 10px; --r-fold: 6px; --r-panel: 10px;
+  --track-caps: 0;
+}
+
+/* ------------------------------------------------------------------------------- what follows from the roles
+   Written once for every place a theme can be set, so each resolves against its own roles. */
+:root, [data-theme], .was {
+  /* the accent is the Act blue (in .was: the firm's green) */
+  --accent: var(--need-act);
+  --accent-ink: var(--need-act-ink);
+  --accent-wash: color-mix(in srgb, var(--accent) 16%, var(--bg-2));   /* chosen, done: words on it stay 12:1 and more */
+  --accent-glow: color-mix(in srgb, var(--accent) calc(var(--glow) * 100%), transparent);
+  --focus-ring: var(--accent-ink);
+  --focus: 2px solid var(--focus-ring);  /* the one focus ring, offset 2px, everywhere */
+  --link-line: color-mix(in srgb, var(--accent-ink) 45%, transparent);  /* the underline of a link at rest */
+  /* what a page must say: done, to look at, a problem (each with its word and its drawing) */
+  --good: var(--need-push-ink);
+  --warn: var(--need-find-ink);
+  --bad: var(--need-last-call-ink);
+  --read-ok: var(--good);
+  --read-part: var(--warn);
+  --read-not: var(--bad);
+  /* what Python named as changed: the violet, never alone */
+  --changed-wash: color-mix(in srgb, var(--need-changed) 14%, transparent);
+  --changed-line: color-mix(in srgb, var(--need-changed) 35%, transparent);
+  --held: 0.45;          /* a control held while the service is not answering (it is also aria-disabled) */
+  /* a panel's ground, and the deck's faint 18 px dot grid */
+  --panel: linear-gradient(180deg, var(--bg-3), var(--bg-2));
+  --dot-grid: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1.4px) 0 0 / 18px 18px;
+  --row-hover: color-mix(in srgb, var(--text) 4.5%, transparent);
+  /* the earlier look's names, as these roles */
+  --paper: var(--bg);
+  --sheet: var(--bg-2);
+  --well: var(--bg-3);
+  --ink: var(--text);
+  --ink-2: var(--text-2);
+  --ink-3: var(--text-3);
+  --rule: var(--hair);
+  --rule-2: var(--hair-2);
+  --green: var(--accent-ink);
+  --green-deep: var(--accent-hover);
+  --green-wash: var(--accent-wash);
+  --lift-sheet: var(--shadow);
+  --lift-box: var(--shadow-box);
+  --r0: 0;
+  --r1: var(--r-chip);
+  --r2: var(--r-control);
+  --r3: var(--r-big);
+}
+/* in the earlier look a thing done was said in the firm's green, and its Hold cubes were its rule's grey */
+.was { --good: #0e4a39; --read-ok: #0e4a39; }
+/* in a theme the earlier names of the pencils are the needs' words, and there is one family of type */
+:root, [data-theme] {
+  --mark-act: var(--need-act-ink);
+  --mark-push: var(--need-push-ink);
+  --mark-find: var(--need-find-ink);
+  --mark-last-call: var(--need-last-call-ink);
+  --mark-changed: var(--need-changed-ink);
+  --mark-rest: var(--need-rest-ink);
+  --serif: var(--sans);
+}
+
+/* -------------------------------------------------------------- a need on an element: data-kind is Python's key
+   --c the mark (a cube, a band, a fill), --ci the word, --c-tint the wash of its lane, --c-glow its glow (dark). */
+[data-kind="act"] { --c: var(--need-act); --ci: var(--need-act-ink); }
+[data-kind="push"] { --c: var(--need-push); --ci: var(--need-push-ink); }
+[data-kind="find"] { --c: var(--need-find); --ci: var(--need-find-ink); }
+[data-kind="last_call"] { --c: var(--need-last-call); --ci: var(--need-last-call-ink); }
+[data-kind="rest"] { --c: var(--need-rest); --ci: var(--need-rest-ink); }
+[data-kind="changed"] { --c: var(--need-changed); --ci: var(--need-changed-ink); }
+[data-kind] {
+  --pencil: var(--ci);
+  --c-tint: color-mix(in srgb, var(--c) calc(var(--tint) * 100%), transparent);
+  --c-glow: color-mix(in srgb, var(--c) calc(var(--glow) * 100%), transparent);
+  --c-lit: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c));
+}
+
+@media (max-width: 760px) {
+  :root { --page-pad: 20px; --f-h1: 32px; --f-fig: 40px; --f-fig-m: 40px; --f-hero: 72px; --f-spot: 24px; }
+}
+@media (max-width: 520px) {
+  :root { --page-pad: 14px; --frame-h: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-press: 0ms; --t-swap: 0ms; --t-open: 0ms; --t-drawer: 0ms; --t-move: 0ms; --t-fill: 0ms; --d-nudge: 0px; --d-step: 0px; --d-settle: 0px; --d-drawer: 0px; }
+}
+/* on paper every page is the light twin, whatever the screen showed */
+@media print {
+  :root, [data-theme] {
+    color-scheme: light;
+    --bg: #ffffff; --bg-2: #ffffff; --bg-3: #f6f8fb; --bg-4: #e9edf2;
+    --hair: rgba(12, 22, 40, 0.16); --hair-2: rgba(12, 22, 40, 0.3); --edge: #7a8594; --field: #ffffff;
+    --text: #0b1220; --text-2: #3d4859; --text-3: #556172;
+    --need-act: #1478cf; --need-act-ink: #0a63b2; --need-push: #0f8a57; --need-push-ink: #0a7346;
+    --need-find: #c07a00; --need-find-ink: #955300; --need-last-call: #d2412e; --need-last-call-ink: #b23526;
+    --need-rest: #6b7787; --need-rest-ink: #556172; --need-changed: #7a4fe0; --need-changed-ink: #6440cc;
+    --cube-rest: #838e9d; --cube-rest-line: #7a8594;
+    --tint: 0.1; --glow: 0; --on-accent: #ffffff; --accent-hover: #0a63b2;
+    --hero-ink: linear-gradient(180deg, #0b1220, #0b1220); --accent-lit: linear-gradient(180deg, #1478cf, #0f6bbb);
+    --shadow: none; --shadow-box: none; --shadow-drawer: none; --scrim: transparent;
+  }
+}

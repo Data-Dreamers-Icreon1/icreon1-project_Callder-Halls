@@ -1,0 +1,124 @@
+/* For the partners in look B (web/src/pages/partners/index.tsx). Token names only; nothing here names a colour and no
+   rule starts with a theme. Stages are drawn by their key, verdicts by theirs; a word stands beside every drawing. */
+
+.pt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding-bottom: var(--s7); }
+.pt-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+
+/* ---------------------------------------------------------------- the deck: the date, the period, the answer */
+/* the page's main heading (Python's title) leads the deck's first line, before the review date and the period */
+.pt-title { margin: 0 var(--s3) 0 0; font: var(--w-heavy) var(--f-h3)/1.2 var(--sans); letter-spacing: -0.01em; color: var(--text); }
+.pt-deck .deck-body { align-items: center; }
+.pt-deck .deck-figures { min-width: 0; align-self: end; }
+.pt-answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); min-width: 0; }
+.pt-as-of { margin: 0 0 var(--s1); }
+.pt-answer .thirty-wrap { margin: 0 0 var(--s3); }
+.pt-answer .thirty { grid-template-columns: repeat(auto-fill, 18px); gap: 6px; margin: var(--s1) 0 var(--s2); }
+.pt-answer .thirty i { width: 18px; height: 24px; border-radius: 5px; border-color: var(--hair-2); background: var(--bg-3); }
+.pt-answer .thirty i.is-signed { background: var(--accent-lit); box-shadow: 0 0 14px -2px var(--accent-glow); }
+.pt-answer .thirty i.is-yes { background: var(--accent-wash); border: 1.5px dashed var(--accent-ink); }
+.pt-answer .thirty-legend { font-size: var(--f-micro); color: var(--text-3); }
+.pt-answer .thirty-legend i.is-signed { background: var(--accent-lit); }
+.pt-headline { margin: 0; font: var(--w-strong) var(--f-h3)/1.25 var(--sans); letter-spacing: -0.005em; color: var(--text); }
+.pt-more { margin: 0; font: var(--w-medium) var(--f-body)/1.4 var(--sans); color: var(--text); }
+.pt-aside { margin: var(--s1) 0 0; max-width: var(--measure); font-size: var(--f-ui); line-height: 1.45; color: var(--text-2); }
+.pt-moved { display: flex; align-items: center; gap: var(--s2); margin: calc(var(--s2) * -1) 0 0; padding: 0 var(--s1); font-size: var(--f-micro); color: var(--text-3); }
+.pt-moved .icon { flex: none; width: 15px; height: 15px; }
+
+/* ---------------------------------------------------------------- the panes */
+.pt-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); align-items: start; gap: var(--s4); }
+.pt-pane { padding: 18px var(--s5) var(--s5); }
+.pt-head { display: flex; align-items: center; gap: var(--s2); min-height: 32px; margin: 0 0 var(--s2); }
+.pt-head .kick { margin: 0; }
+.pt-head .kick .icon { width: 17px; height: 17px; color: var(--text-3); }
+.pt-head-next { margin-top: var(--s5); padding-top: var(--s4); border-top: var(--line) solid var(--hair); }
+.pt-note { margin: 0 0 var(--s3); max-width: var(--measure); font-size: var(--f-small); line-height: 1.45; color: var(--text-3); }
+.pt-none { margin: 0 0 var(--s2); font-size: var(--f-ui); color: var(--text-2); }
+
+/* where the companies stand: each stage's chevron (a button when it holds companies), the count with its bar, the change */
+.pt-stages td { vertical-align: middle; padding-top: 7px; padding-bottom: 7px; }
+.pt-stage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
+.pt-stage-long { font-size: var(--f-small); color: var(--text-3); }
+.pt-press { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 var(--s1) 0 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--text-3); }
+.pt-press > .icon { width: 16px; height: 16px; transition: translate var(--t-swap) var(--e-move); }
+.pt-press:hover > .icon { color: var(--text); translate: 2px 0; }
+.pt-press:hover .sg-chip { filter: brightness(1.15); }
+.pt-press:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.pt-count { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s3); width: 100%; }
+.pt-count .stage-bar { flex: 0 1 120px; height: 4px; border-radius: 2px; background: var(--hair); overflow: hidden; }
+.pt-count .stage-bar i { height: 4px; border-radius: 2px; background: var(--text-3); }
+.pt-count b { min-width: 24px; font: var(--w-light) 22px/1 var(--sans); font-variant-numeric: var(--figures); color: var(--text); }
+.pt-change { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; color: var(--text-2); }
+.pt-change > span { font-size: 10px; color: var(--text-3); }
+.pt-change[data-change="same"] { color: var(--text-3); }
+
+
+/* what changed: the move as a tag, then the sentence with the company's name first; the whole line opens it */
+.pt-group + .pt-group { margin-top: var(--s4); }
+.pt-group-title { margin: 0 0 var(--s1); font: var(--w-strong) var(--f-ui)/1.3 var(--sans); color: var(--text-2); }
+.pt-lines { margin: 0; padding: 0; list-style: none; }
+.pt-line { position: relative; display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 20px; align-items: center; gap: var(--s1) var(--s4); min-height: 52px; padding: var(--s2) var(--s2) var(--s2) 0; border-top: var(--line) solid var(--hair); transition: background-color var(--t-swap) linear; }
+.pt-line:hover { background: var(--row-hover); }
+.pt-line:focus-within { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.pt-line-tag { display: flex; min-width: 0; }
+.pt-line-tag .move-chip { max-width: 100%; white-space: normal; font-size: 12.5px; }
+.pt-line-say { margin: 0; font-size: var(--f-ui); line-height: 1.4; color: var(--text-2); }
+.pt-company { font-weight: var(--w-strong); color: var(--text); text-decoration: none; }
+.pt-line .pt-company::after { content: ""; position: absolute; inset: 0; }
+.pt-company:hover { text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: 3px; }
+.pt-company:focus-visible { outline: var(--focus); outline-offset: 2px; border-radius: 3px; }
+.pt-line-go { width: 16px; height: 16px; color: var(--text-3); }
+.pt-line:hover .pt-line-go { color: var(--text); }
+.pt .fold-quiet { margin-top: var(--s2); }
+
+/* the programs: the name opens its box; the verdict's drawing by its key, its word beside it */
+.pt-programs .table-scroll { margin: 0 0 var(--s3); }
+.pt-programs .statement { min-width: 640px; }
+/* colour belongs to the needs in look B: a verdict is its word, strong, with its drawing in quiet ink */
+.pt-verdict { display: inline-flex; align-items: center; gap: 7px; font-weight: var(--w-strong); color: var(--text); white-space: nowrap; }
+.pt-verdict > span { width: 10px; font-size: 10px; text-align: center; color: var(--text-3); }
+.pt-verdict[data-verdict="continue"] { font-weight: var(--w-medium); color: var(--text-2); }
+.pt-verdict[data-verdict="insufficient"] { font-weight: var(--w-regular); color: var(--text-3); }
+.pt-programs .cell-press, .pt-spend .pt-company { color: var(--text); font-weight: var(--w-strong); text-decoration: underline; text-decoration-color: var(--hair-2); text-underline-offset: 4px; }
+.pt-programs .cell-press:hover, .pt-spend .pt-company:hover { color: var(--accent-ink); text-decoration-color: currentColor; }
+
+/* the spend, folded under its bar with the Estimate tag */
+.pt-spend .fold-count { padding: 0; background: none; }
+.pt-spend-line { margin: 0 0 var(--s3); font-size: var(--f-ui); color: var(--text-2); }
+.pt-spend .statement { min-width: 520px; }
+.pt-spend .table-scroll { margin: 0 0 var(--s3); }
+
+/* what is not known */
+.pt-unknown-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.pt-unknown-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: var(--s3); padding: var(--s3) 0; border-top: var(--line) solid var(--hair); font-size: var(--f-ui); line-height: 1.45; color: var(--text); }
+.pt-q { display: grid; place-items: center; width: 22px; height: 22px; border: 1.25px dashed var(--text-3); border-radius: 50%; font: var(--w-heavy) 12px/1 var(--sans); color: var(--text-2); }
+.pt-foot { padding: 0 var(--s1); font-size: var(--f-micro); color: var(--text-3); }
+.pt-foot p { margin: 0; max-width: var(--measure); }
+
+/* the box over the page: each company's line, its name a link to it */
+.pt-box-lines { margin: 0; padding: 0; list-style: none; }
+.pt-box-lines li { position: relative; display: flex; align-items: center; gap: var(--s3); min-height: 48px; padding: var(--s2) 0; border-top: var(--line) solid var(--hair); }
+.pt-box-lines li:first-child { border-top: 0; }
+.pt-box-lines p { flex: 1; margin: 0; font-size: var(--f-ui); line-height: 1.45; color: var(--text-2); }
+.pt-box-lines .pt-company::after { content: ""; position: absolute; inset: 0; }
+.pt-box-lines li:hover { background: var(--row-hover); }
+
+@media (max-width: 1180px) {
+  .pt-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container deck (max-width: 900px) {
+  .pt-deck .deck-figures { align-self: start; }
+}
+@media (max-width: 760px) {
+  .pt-pane { padding: var(--s4) var(--s4) 18px; }
+  .pt-line { grid-template-columns: minmax(0, 1fr) 20px; }
+  .pt-line-tag { grid-column: 1; }
+  .pt-line-say { grid-column: 1; grid-row: 2; }
+  .pt-line-go { grid-column: 2; grid-row: 1 / span 2; }
+  .pt-headline { font-size: var(--f-row-act); }
+  .pt-deck .deck-end { width: 100%; margin-left: 0; }
+}
+@media (max-width: 520px) {
+  .pt-count .stage-bar { display: none; }
+  .pt-stage-long { font-size: var(--f-micro); }
+  .pt-stages :is(th, td) { padding-left: 6px; padding-right: 6px; }
+}

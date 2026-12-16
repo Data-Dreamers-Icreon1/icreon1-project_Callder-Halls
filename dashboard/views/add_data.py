@@ -206,7 +206,7 @@ def _the_list() -> list[dict]:
 def ahead(tables: list[dict], user: dict | None = None) -> dict[str, dict]:
     """Before anything is added: for each table that will be read, each company name in it that the list will read
     as another name (one sentence each), and how many of its rows are about companies that are not the person's
-    (one sentence, a count: never a name, AGENTS.md rule 13). Target rows are read as dashboard/book.py merges them
+    (one sentence, a count: never a name, RULES.md rule 13). Target rows are read as dashboard/book.py merges them
     (the same name apart from Inc or Corp, or the same website); every other row as calder_abm/identity.py links it.
     The rows are added all the same (rule 26). Nothing is written."""
     cfg = load_all()

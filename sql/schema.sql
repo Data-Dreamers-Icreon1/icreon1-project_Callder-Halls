@@ -370,7 +370,7 @@ CREATE TABLE account_tone (
 
 -- The firm's own tasks and calls (crm_tasks.csv; calder_abm/firm_activity.py): one row for each thing a person at the
 -- firm did for a company, as the CRM exported it. Kept here only: no rule, stage, trend, confidence, step, priority,
--- attention word, forecast input or count on a page reads this table (AGENTS.md rules 4 and 34). A reader applies
+-- attention word, forecast input or count on a page reads this table (RULES.md rules 4 and 34). A reader applies
 -- rule 5 itself (happened_at and arrived_at on or before the review date) and keeps a probable company match apart
 -- (rule 7): match_confidence is confident, probable, review or unmatched, as in identity_matches, and account_id is
 -- empty for a row that could not be linked. record_id opens the row of the file (records, raw_records).

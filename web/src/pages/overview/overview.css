@@ -1,0 +1,104 @@
+/* Overview in look B, "Command deck" (web/src/pages/overview/index.tsx; b-mgmt, November 30, 2026).
+   B drew no Overview: its language carried onto it. The page's name over one quiet line, the deck with the practice
+   as big thin figures, panes with a part's heading and its drawing, the stage table by review date, the rules' own
+   labels with a band and a bar in the colour of Python's key, each leader's line, the programs' verdicts.
+   Tokens only (styles/tokens.css); no rule names a theme. Every class here starts with "ov-". */
+
+.ov { display: grid; gap: var(--s4); container: ov / inline-size; }
+
+/* the page's name, its one line, and the review date at the right */
+.ov-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--s2) var(--s5); margin-bottom: var(--s2); }
+.ov-title h1 { margin: 0; }
+.ov-goal { max-width: 96ch; margin: var(--s3) 0 0; font-size: var(--f-body); line-height: 1.5; color: var(--text-2); }
+.ov-head > .review-date { margin-top: 4px; }
+.ov-moved { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--f-small); line-height: 1.4; color: var(--text-3); }
+.ov-moved .icon { flex: none; width: 16px; height: 16px; }
+
+/* the deck: the practice as big figures, a hairline between each */
+.ov-figures { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s5) 0; margin: 0; padding: 0; list-style: none; }
+.ov-figures > li { flex: 1 1 0; min-width: max-content; padding: 0 var(--s5) 0 var(--s6); border-left: var(--line) solid var(--hair); }
+
+/* the stage table by review date (ui/pictures StageHistory): each count with its bar on a track of one length, the
+   review date the page shows lit (its column on the accent's wash, its bars in the accent) */
+.ov .stage-history .history-bar { width: 40px; height: 6px; overflow: hidden; border-radius: 3px; background: var(--bg-4); }
+.ov .stage-history .history-bar i { height: 6px; border-radius: 3px; background: var(--text-3); }
+.ov .stage-history .history-bar.is-newest i { background: var(--accent); }
+.ov .stage-history :is(th, td):last-child { padding-right: var(--s3); }
+.ov .stage-history thead .is-newest { color: var(--accent-ink); }
+
+/* a pane: its heading (a part's heading, with its drawing), then what it holds */
+.ov-part { display: grid; align-content: start; gap: var(--s4); min-width: 0; }
+.ov-h { display: flex; align-items: flex-start; gap: 10px; margin: 0; font: var(--w-heavy) var(--f-h3)/1.2 var(--sans); letter-spacing: -0.01em; color: var(--text); }
+.ov-h .icon { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--text-3); }
+.ov-part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); }
+.ov-note { margin: 0; font-size: var(--f-small); line-height: 1.45; color: var(--text-3); }
+.ov-association { color: var(--text-2); }
+
+/* two columns of panes: Then and now over what each company needs now; the leaders over the programs */
+.ov-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-items: start; }
+.ov-column { display: grid; gap: var(--s4); align-content: start; min-width: 0; }
+
+/* Then and now: a short bar before each count, the earlier date quiet, this date in the accent; the bars travel to
+   the new counts when another date is chosen (--t-fill is 0 for a person who asked for less movement) */
+.ov-count { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); }
+.ov-count > :last-child { min-width: 2.4ch; }
+.ov-count-bar { display: block; width: 52px; height: 5px; overflow: hidden; border-radius: 3px; background: var(--bg-4); }
+.ov-count-bar i { display: block; height: 100%; border-radius: 3px; background: var(--text-3); transition: width var(--t-fill) var(--e-deck); }
+.ov-count.is-now .ov-count-bar i { background: var(--accent); }
+.ov-then-now th.num { white-space: normal; }
+/* a count with its bar and a change with its chevron stand on one middle line */
+.ov-then-now td { vertical-align: middle; }
+.ov-then-now :is(.ov-count, .ov-change) { vertical-align: middle; }
+.ov-change { display: inline-flex; align-items: center; gap: 2px; color: var(--text-2); }
+.ov-change .icon { width: 14px; height: 14px; }
+
+/* what each company needs now: the rules' own label, its line behind an ⓘ, a bar and the count; the band and the
+   bar take the colour of Python's key (data-kind); the word is the rules', never one of Today's marks */
+.ov-needs { display: grid; margin: 0; padding: 0; list-style: none; }
+.ov-needs > li { position: relative; display: grid; grid-template-columns: minmax(9.5em, auto) minmax(0, 1fr) 3.2ch; align-items: center; gap: var(--s4); min-height: 52px; padding-left: 16px; border-top: var(--line) solid var(--hair); }
+.ov-needs > li::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 2px; background: var(--c); box-shadow: 0 0 12px var(--c-glow); }
+.ov-need-word { display: inline-flex; align-items: center; gap: 2px; font: var(--w-strong) var(--f-ui)/1.3 var(--sans); color: var(--text); }
+.ov-need-bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: var(--bg-4); }
+.ov-need-bar i { display: block; height: 100%; border-radius: 4px; background: var(--c); }
+.ov-need-n { font: var(--w-light) var(--f-h2)/1 var(--sans); font-variant-numeric: var(--figures); letter-spacing: -0.01em; text-align: right; color: var(--text); }
+.ov-need-n.zero { color: var(--text-3); }
+
+/* the account leaders: one line each, the name leading */
+.ov-leader { font-weight: var(--w-strong); white-space: nowrap; }
+a.ov-leader { color: var(--accent-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--link-line); }
+a.ov-leader:hover { text-decoration-color: currentColor; }
+.ov-leader-lines td { padding-top: 13px; padding-bottom: 13px; }
+.ov-leader-lines :is(th, td) { padding-left: 10px; padding-right: 10px; }
+.ov-leader-lines th.num { white-space: normal; }
+.ov-act { color: var(--ci); }
+
+/* the programs' verdicts */
+.ov-programs td { padding-top: 9px; padding-bottom: 9px; vertical-align: middle; }
+
+/* the summary in words, folded at the foot */
+.ov-words .fold-body { display: grid; gap: var(--s3); }
+.ov-words .fold-body p { margin: 0; color: var(--text-2); }
+
+@container ov (max-width: 1040px) {
+  .ov-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container ov (max-width: 760px) {
+  .ov-head { grid-template-columns: minmax(0, 1fr); }
+  .ov-head > .review-date { margin-top: 0; }
+  .ov-figures { gap: var(--s5) var(--s6); }
+  .ov-figures > li { flex: 0 0 auto; padding: 0; border-left: 0; }
+}
+@container ov (max-width: 520px) {
+  .ov-part.pane-pad { padding: 18px var(--s4) 20px; }
+  .ov-count-bar { width: 22px; }
+  .ov-then-now :is(th, td) { padding-left: 6px; padding-right: 6px; }
+}
+@container ov (max-width: 480px) {
+  .ov-needs > li { grid-template-columns: minmax(0, 1fr) 3.2ch; gap: var(--s1) var(--s3); padding: var(--s2) 0 var(--s2) 16px; }
+  .ov-need-bar { grid-column: 1 / -1; grid-row: 2; }
+}
+@container ov (max-width: 340px) {
+  .ov-count-bar { display: none; }
+  .ov-programs .verdict { white-space: normal; }
+  .ov-programs :is(th, td) { padding-left: 6px; padding-right: 6px; }
+}

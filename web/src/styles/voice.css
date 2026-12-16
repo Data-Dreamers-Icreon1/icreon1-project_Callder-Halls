@@ -1,0 +1,32 @@
+/* "Speak the note" (web/src/ui/VoiceNote.tsx), in the tokens only. It reads the same on the rebuilt company page and
+   inside the old pages' wrapper (.was), whose sheet sets every button's font and colour: the rules that must hold
+   there carry one more class (.voice …). */
+.voice { display: grid; gap: var(--s2); min-width: 0; }
+.voice .voice-box { position: relative; display: grid; min-width: 0; }
+/* the words still being heard: laid over the note box, after the note, lighter; fixed once the browser is sure */
+.voice .voice-ghost { position: absolute; box-sizing: border-box; overflow: hidden; margin: 0; border: 0; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; color: var(--ink-3); background: none; }
+.voice .voice-fixed { visibility: hidden; }
+.voice .voice-interim { color: var(--ink-3); }
+.voice .voice-box.is-listening textarea { border-color: var(--green); box-shadow: 0 0 0 2px var(--green-wash); }
+.voice .voice-box.is-listening textarea::placeholder { color: transparent; }
+
+.voice .voice-answer { display: grid; gap: var(--s2); min-width: 0; scroll-margin: var(--s5) 0 var(--s7, 48px); }
+/* the answer to the first press, above the button it names: on the paper's wash, so the press is seen to have done something */
+.voice .voice-line.is-told { padding: var(--s2) var(--s3); border-left: 3px solid var(--accent); border-radius: 0 var(--r-chip) var(--r-chip) 0; background: var(--green-wash); color: var(--ink); }
+.voice .voice-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.voice .btn { font: var(--w-strong) var(--f-small)/1.2 var(--sans); color: var(--ink); cursor: pointer; }
+.voice .btn[aria-disabled="true"] { color: var(--ink-3); cursor: default; }
+.voice .btn .icon, .voice .voice-pulse .icon { flex: none; width: 1em; height: 1em; }
+.voice .voice-button.is-listening { border-color: var(--accent-ink); background: var(--green-wash); }
+.voice .voice-button.is-listening .icon { color: var(--bad); }
+.voice .voice-state { display: inline-flex; align-items: center; gap: var(--s2); color: var(--ink); font: var(--w-strong) var(--f-small)/1.3 var(--sans); }
+.voice .voice-state.is-still { color: var(--ink-2); font-weight: var(--w-regular); }
+/* a microphone in a ring that breathes while the browser listens; still for a person who asked for less movement */
+.voice .voice-pulse { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 13px; font-style: normal; }
+.voice .voice-pulse::after { content: ""; position: absolute; inset: -3px; border: 2px solid var(--accent); border-radius: 50%; opacity: 0.5; animation: voice-ring 1400ms var(--e-move) infinite; }
+@keyframes voice-ring { from { scale: 0.85; opacity: 0.7; } to { scale: 1.45; opacity: 0; } }
+.voice .voice-line { margin: 0; max-width: 64em; color: var(--ink-2); font: var(--w-regular) var(--f-small)/1.45 var(--sans); }
+
+@media (prefers-reduced-motion: reduce) {
+  .voice .voice-pulse::after { animation: none; scale: 1; opacity: 0.5; }
+}

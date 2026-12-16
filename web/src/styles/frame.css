@@ -1,0 +1,174 @@
+/* ======================================================================================== FILE: frame.css
+   ui/Frame.tsx in look B: skip links, the header (stronger and darker than the page, dark in both themes), the bars
+   under it, the page, the foot.
+   <a class="skip"> x2 · <header class="frame"> · [stopped-bar] · [cover-bar] [updated-bar] · <main id="page"> ·
+   <footer class="foot">. The header and the stopped notice run the window's width (their words sit in a .shell);
+   everything else is inside the page's width (.shell). Fixed on the window: <div class="busy-line">. */
+.skip { position: absolute; left: var(--s3); top: -80px; z-index: var(--z-skip); padding: var(--s2) var(--s4); border-radius: var(--r-control); background: var(--bg-2); color: var(--accent-ink); font: var(--w-strong) var(--f-ui)/1.3 var(--sans); box-shadow: var(--shadow-box); }
+.skip:focus { top: var(--s2); }
+.skip + .skip:focus { left: 200px; }
+.shell { max-width: var(--page); margin: 0 auto; padding: 0 var(--page-pad); }
+
+/* ---------------------------------------------------------------- the header
+   The firm's mark and name, the pages with their drawings (the chosen one white, on a glowing blue line), Find a
+   company, the theme switch, the person signed in, and Sign out as a drawing with its word for a screen reader. */
+.frame { position: relative; z-index: var(--z-frame); background: var(--header); border-bottom: var(--line) solid var(--header-line); color: var(--header-text-2); --focus: 2px solid var(--header-accent); }
+.frame::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--header-glint); pointer-events: none; }
+.frame-in { display: flex; align-items: stretch; gap: 40px; min-height: var(--frame-h); }
+.frame-in > :not(.wordmark) { flex: none; }
+.wordmark { display: flex; align-items: center; gap: var(--s3); align-self: center; margin: 0; min-width: 0; white-space: nowrap; color: var(--header-text); }
+.wordmark b { font: var(--w-heavy) 19px/1 var(--sans); letter-spacing: -0.01em; }
+.wordmark span:not(.firm-mark) { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--f-small); color: var(--header-text-3); }
+.frame-bare .wordmark span:not(.firm-mark) { display: inline; }
+.firm-mark { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--header-tile); border: var(--line) solid var(--header-edge); }
+.menu { display: flex; align-items: stretch; gap: 6px; }
+.menu a { position: relative; display: flex; align-items: center; gap: var(--s2); padding: 0 14px; color: var(--header-text-3); font: var(--w-medium) var(--f-body)/1 var(--sans); text-decoration: none; white-space: nowrap; transition: color var(--t-swap) linear; }
+.menu a .icon { width: 18px; height: 18px; }
+.menu a:hover { color: var(--header-text); }
+.menu a[aria-current="page"] { color: var(--header-text); }
+.menu a[aria-current="page"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: var(--line-chosen); border-radius: 3px 3px 0 0; background: var(--header-accent); box-shadow: 0 0 12px rgba(86, 199, 255, 0.7); }
+.menu a:focus-visible { outline-offset: -4px; border-radius: var(--r-control); }
+/* the right end of the header: Find a company, the theme switch, the person and Sign out */
+.frame-end { display: flex; align-items: center; gap: var(--s3); margin-left: auto; min-width: 0; }
+/* Find a company: a field-like button; it opens the find box (ui/FindCompany.tsx) */
+.find-open { display: inline-flex; align-items: center; gap: var(--s2); min-width: 190px; height: 38px; padding: 0 var(--s2) 0 var(--s3); border: var(--line) solid var(--header-edge); border-radius: var(--r-control); background: var(--header-field); color: var(--header-text-3); font: var(--w-regular) var(--f-ui)/1 var(--sans); text-align: left; transition: border-color var(--t-swap) linear, color var(--t-swap) linear; }
+.find-open:hover { border-color: rgba(255, 255, 255, 0.3); color: var(--header-text); }
+.find-open .icon { width: 17px; height: 17px; }
+.find-open kbd { margin-left: auto; border-color: var(--header-edge); background: rgba(255, 255, 255, 0.07); color: var(--header-text-3); }
+/* the header's two drawn buttons: the theme switch in a tile like the firm's mark, Sign out bare */
+.frame .btn-icon { width: 36px; height: 36px; min-height: 36px; border-color: transparent; background: none; color: var(--header-dim); box-shadow: none; }
+.frame .btn-icon:hover { color: var(--header-text); background: rgba(255, 255, 255, 0.08); border-color: transparent; }
+.frame .btn-icon[aria-disabled="true"] { color: var(--header-dim); opacity: 0.5; background: none; }
+.frame .theme-switch { border-color: var(--header-edge); background: var(--header-field); color: var(--header-text-2); }
+.frame .theme-switch:hover { border-color: rgba(255, 255, 255, 0.3); }
+.frame .who { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s3); margin: 0 0 0 var(--s1); font-size: var(--f-ui); color: var(--header-text-2); white-space: nowrap; }
+.frame .who b { font-weight: var(--w-regular); }
+/* the person's role is said to a screen reader and shown when the name is pointed at (the header's words are few) */
+.frame .who > span:not(.avatar) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.frame .avatar-me { width: 34px; height: 34px; border: 0; background: var(--header-avatar); color: #0a0d12; font: var(--w-heavy) 13px/1 var(--sans); letter-spacing: 0; }
+.frame .who .sign-out { margin-left: -6px; }
+
+/* ---------------------------------------------------------------- the bars under the header
+   One sentence each, the page's width, a need's band on the left edge: cover for leave (Push), the copy was
+   updated (a problem). Never a floating card. */
+.frame-bars > * { margin-top: var(--s4); }
+.bar { --c: var(--need-act); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); position: relative; overflow: hidden; padding: 10px var(--s4) 10px 21px; border: var(--line) solid var(--hair); border-radius: var(--r-big); background: linear-gradient(90deg, color-mix(in srgb, var(--c) calc(var(--tint) * 100%), transparent), transparent 60%), var(--bg-2); font-size: var(--f-ui); color: var(--text-2); }
+.bar::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--band); background: var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) calc(var(--glow) * 100%), transparent); }
+.bar b { font-weight: var(--w-strong); color: var(--text); }
+.bar a, .bar .btn-quiet { font-size: var(--f-ui); }
+.bar-cover { --c: var(--need-push); }
+.bar:has(> .bar-mark) { padding-left: 50px; }
+.bar > .bar-mark { position: absolute; left: 22px; top: 12px; width: 18px; height: 18px; color: var(--need-push-ink); }
+.bar-cover a { display: inline-flex; align-items: center; gap: 2px; font-weight: var(--w-strong); }
+.bar-cover a .icon { width: 15px; height: 15px; }
+.bar-updated { --c: var(--need-last-call); }
+.frame-bars .said { margin-top: var(--s4); }
+
+/* the 3 px line on the top edge while the list is built again and no receipt is in sight */
+.busy-line { position: fixed; inset: 0 0 auto 0; z-index: var(--z-busy); display: flex; gap: 3px; height: 3px; background: var(--bg-4); opacity: 0; pointer-events: none; transition: opacity var(--t-swap) linear; }
+.busy-line.is-on { opacity: 1; }
+
+/* ---------------------------------------------------------------- the program stopped
+   A notice across the window under the header, sticky, with the sentence, the way back and one bright "Reload this
+   page"; the page under it is the page as it was, in grey. The section (role alert) is always in the page and empty
+   until the service stops, so what it says is announced. */
+.stopped-bar { position: sticky; top: 0; z-index: var(--z-alarm); }
+.stopped-bar:empty { display: none; }
+.stopped-in { --c: var(--need-last-call); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--s3) var(--s5); padding-top: var(--s5); padding-bottom: var(--s5); background: linear-gradient(90deg, color-mix(in srgb, var(--c) calc(var(--tint) * 100%), transparent), transparent 50%), var(--bg-2); border-bottom: var(--line) solid var(--hair-2); box-shadow: var(--shadow-box); animation: swap-in var(--t-open) var(--e-in) backwards; }
+.stopped-in::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); box-shadow: 0 0 22px color-mix(in srgb, var(--c) calc(var(--glow) * 100%), transparent); }
+.stopped-in > .icon { margin-top: 3px; width: 24px; height: 24px; color: var(--need-last-call-ink); }
+.stopped-in h2 { font: var(--w-heavy) var(--f-h3)/1.2 var(--sans); letter-spacing: -0.01em; margin-bottom: var(--s1); color: var(--text); }
+.stopped-in p { max-width: 70ch; font-size: var(--f-ui); color: var(--text-2); }
+.stopped-in .try { display: grid; gap: var(--s2); justify-items: start; max-width: 32ch; font-size: var(--f-small); color: var(--text-3); }
+.stopped-in .try p { font-size: var(--f-small); color: var(--text-3); }
+.stopped-bar.is-back .stopped-in { --c: var(--need-push); grid-template-columns: auto minmax(0, 1fr); }
+.stopped-bar.is-back .stopped-in > .icon { color: var(--need-push-ink); }
+/* the notice runs the window's width; on a wide window its words start at the page's left edge */
+.stopped-bar > .stopped-in { max-width: none; padding-left: max(var(--page-pad), calc((100% - var(--page)) / 2 + var(--page-pad))); padding-right: max(var(--page-pad), calc((100% - var(--page)) / 2 + var(--page-pad))); }
+.stopped-as-of { margin: var(--s4) auto 0; font: var(--w-strong) var(--f-small)/1.4 var(--sans); color: var(--text-2); }
+/* while it shows, the page is the page as it was: grey, readable, and nothing that needs the service can be pressed
+   (main is also inert then: no press, no Tab, no typing reaches it) */
+main.is-stale { filter: grayscale(1); }
+.is-held, main.is-stale :is(.btn, .row-open, .line-open, .cite, .tab, .seg > button, .name, .roll-word, .record-toggle) { opacity: var(--held); pointer-events: none; }
+
+main { display: block; min-height: 60vh; }
+main.shell { padding-top: 20px; }  /* main is a .shell too: its padding is written for both */
+
+/* ---------------------------------------------------------------- the foot
+   The line said on every page stands behind its ⓘ; the Keys button opens the keys card for a person who cannot
+   press ?; which copy this is, quiet, at the right. */
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: var(--s7) 0 40px; padding-top: var(--s4); border-top: var(--line) solid var(--hair); font-size: var(--f-micro); color: var(--text-3); }
+.foot-always { flex: 1 1 100%; max-width: 78ch; font-size: var(--f-small); }
+.foot .foot-keys, .foot .info-button-text { height: 38px; min-height: 38px; padding: 0 14px 0 11px; gap: var(--s2); border: var(--line) solid var(--hair); border-radius: var(--r-control); background: transparent; color: var(--text-2); font: var(--w-strong) var(--f-ui)/1 var(--sans); box-shadow: none; }
+.foot .foot-keys:hover, .foot .info-button-text:hover, .foot .info-button-text[aria-expanded="true"] { border-color: var(--hair-2); background: var(--bg-2); color: var(--text); }
+.foot .foot-keys .icon, .foot .info-button-text .icon { width: 16px; height: 16px; }
+.copy-line { margin-left: auto; font-size: var(--f-micro); color: var(--text-3); }
+.foot-bare { border-top: 0; margin-top: var(--s5); }
+.foot-bare .copy-line { margin-left: 0; }
+
+/* ====================================================================================== narrow windows (the frame)
+   Sign out is never pushed off the window (measured for four and five pages, 390 to 1600 px: reports5/b-skin.md):
+   first the gaps tighten, then Find a company shows its glass and key only, then the person is their round mark
+   alone, then the pages lose their drawings, and under 960 px the menu takes its own line. */
+.frame-in:has(.menu > a:nth-child(5)) { gap: var(--s5); }
+@media (max-width: 1500px) {
+  .frame-in:has(.menu > a:nth-child(5)) .find-open { min-width: 0; }
+  .frame-in:has(.menu > a:nth-child(5)) .find-open span { display: none; }
+  .frame-in:has(.menu > a:nth-child(5)) .find-open kbd { margin-left: 0; }
+}
+@media (max-width: 1320px) {
+  .frame-in { gap: var(--s5); }
+  .menu { gap: 2px; }
+  .menu a { padding: 0 11px; }
+  .menu a[aria-current="page"]::after { left: 11px; right: 11px; }
+  .frame-in:has(.menu > a:nth-child(5)) .who b { display: none; }
+}
+@media (max-width: 1200px) {
+  .find-open { min-width: 0; }
+  .find-open span { display: none; }
+  .find-open kbd { margin-left: 0; }
+  .frame-in:has(.menu > a:nth-child(5)) .menu a .icon { display: none; }
+}
+@media (max-width: 1080px) {
+  .frame .who b { display: none; }
+  .frame-in { gap: var(--s4); }
+  .frame-end { gap: var(--s2); }
+}
+@media (max-width: 960px) {
+  /* first line: the firm, Find a company (its glass only: a phone has no "/" key), the theme, the person and Sign
+     out; the menu takes its own line under it and scrolls sideways when it must */
+  .frame-in { flex-wrap: wrap; gap: 0 var(--s2); }
+  .wordmark { min-height: var(--frame-h); }
+  .menu { order: 3; width: 100%; padding: 0 var(--s5) 2px 0; overflow-x: auto; scroll-padding-right: var(--s5); min-height: 44px; gap: 0; border-top: var(--line) solid var(--header-line); scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--s5)), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - var(--s5)), transparent); }
+  .menu::-webkit-scrollbar { display: none; }
+  .menu a { padding: 0 var(--s3); font-size: var(--f-ui); }
+  .menu a:first-child { padding-left: 2px; }
+  .menu a .icon, .frame-in:has(.menu > a:nth-child(5)) .menu a .icon { display: block; width: 16px; height: 16px; }
+  .menu a[aria-current="page"]::after { left: var(--s3); right: var(--s3); }
+  .menu a:first-child[aria-current="page"]::after { left: 2px; }
+  .find-open kbd { display: none; }
+  .find-open .icon { display: block; }
+  .find-open { width: 38px; min-width: 38px; justify-content: center; padding: 0; }
+  .frame .who { gap: var(--s2); margin-left: 0; }
+}
+@media (max-width: 760px) {
+  .stopped-in { grid-template-columns: auto minmax(0, 1fr); }
+  .stopped-in .try { grid-column: 1 / -1; max-width: none; }
+  .frame-bare .wordmark span:not(.firm-mark) { display: none; }
+  .copy-line { margin-left: 0; flex: 1 1 100%; }
+}
+@media (max-width: 520px) {
+  .wordmark { gap: 10px; }
+  .wordmark b { font-size: 17px; }
+  main.shell { padding-top: var(--s3); }
+  /* a phone: the pages by their names alone, so that four fit in 390 px; a page past the edge fades out there and
+     is reached by sliding the line (or with Tab) */
+  .menu a .icon, .frame-in:has(.menu > a:nth-child(5)) .menu a .icon { display: none; }
+  .menu a { padding: 0 10px; }
+  .menu a[aria-current="page"]::after { left: 10px; right: 10px; }
+}
+@media print {
+  .frame, .foot, .skip, .busy-line, .stopped-bar, .stopped-as-of, .bar, .acts, .find-open { display: none !important; }
+  body, html { background: #fff; }
+  main.shell { padding-top: 0; }
+}

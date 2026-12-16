@@ -1,0 +1,8 @@
+product,series,sales_price
+Rack Server R1,R,1096
+Rack Server R2,R,3393
+Rack Server R4,R,5482
+Workstation W2,W,550
+Workstation W8,W,4821
+Storage Array S5,S,26768
+Thin Client T1,T,55

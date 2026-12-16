@@ -53,6 +53,16 @@
 #   - it is asked without a question mark (hedged): one of question_words sits before it ("spoke to anton
 #     did they give a verbal yes"). The openers still count only as the first words.
 # "What follows" is the rest of the sentence after a semicolon, or else the next sentence.
+# Since December 13, 2026 (the final test pass) a known phrase is also not counted when
+#   - it is taken back before it is named (denied): one of taken_back_before_words sits
+#     within denial_window words before the phrase ("They withdrew their verbal yes.", "they took back the
+#     verbal yes"). Until then a taking back was looked for only after the phrase;
+#   - the rest of its statement ends in "not this year", "no longer" and the like (only_a_no.endings):
+#     "They gave a verbal yes last year, not this year.";
+#   - the sentence before is only a doubt (hedged): no comma, at most next_sentence.condition_fragment_words
+#     words, and one of next_sentence's doubts or doubts_before within its first next_sentence.window words
+#     ("Not sure. They gave a verbal yes.", "They have not decided. They gave a verbal yes."), which is what
+#     Write back makes of typed words and a chosen outcome. Until then only a condition was looked for there.
 #
 # A note may come from a voice note, written by the browser's speech recogniser: lower case, no
 # apostrophes, no question mark, few commas. So the reader drops every apostrophe before it looks (a
@@ -183,6 +193,12 @@ only_a_no:
     - not really
     - not quite
     - not at all
+    - not this year
+    - not this time
+    - not now
+    - not any more
+    - not anymore
+    - no longer
 # Taken back later: anywhere after the phrase, or in what follows.
 taken_back_later:
   - changed their mind
@@ -256,6 +272,10 @@ more_doubt_words:
   - hopefully
   - unsure
   - unconfirmed
+  - rumour
+  - rumor
+  - rumoured
+  - rumored
   - not confirmed
   - not yet confirmed
   - cannot confirm
@@ -418,6 +438,25 @@ taken_back_words:
   - was over
   - ended
   - no longer
+# Taken back before the phrase is named: "They withdrew their verbal yes.", "they took back the verbal yes".
+# Looked for within denial_window words before the phrase. Its own list: "ended" and "is over" before a
+# phrase say nothing about it ("The meeting ended and they gave a verbal yes.").
+taken_back_before_words:
+  - withdrew
+  - withdrawn
+  - retracted
+  - rescinded
+  - reversed
+  - revoked
+  - took back
+  - taken back
+  - takes back
+  - taking back
+  - pulled
+  - walked back
+  - went back on
+  - gone back on
+  - lifted
 after_window: 3
 question_openers:
   - did they
@@ -498,6 +537,12 @@ next_sentence:
     - on condition
     - conditional
     - conditionally
+  # only for the sentence before: "They have not decided. They gave a verbal yes."
+  doubts_before:
+    - not decided
+    - undecided
+    - haven't decided
+    - hasn't decided
   # not "could", "might" or "may": "They said yes. Could start in January." still counts
   doubts:
     - maybe
@@ -517,6 +562,10 @@ next_sentence:
     - not yet confirmed
     - to be confirmed
     - tbc
+    - rumour
+    - rumor
+    - rumoured
+    - rumored
     - i think
     - we think
     - i doubt

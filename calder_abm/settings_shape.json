@@ -1423,6 +1423,9 @@
      "doubts": {
       "items": "text"
      },
+     "doubts_before": {
+      "items": "text"
+     },
      "window": "number"
     }
    },
@@ -1489,6 +1492,9 @@
       "items": "text"
      }
     }
+   },
+   "taken_back_before_words": {
+    "items": "text"
    },
    "taken_back_later": {
     "items": "text"

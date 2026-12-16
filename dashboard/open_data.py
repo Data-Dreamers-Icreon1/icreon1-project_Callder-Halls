@@ -285,7 +285,7 @@ def ai_state(cfg: dict | None = None) -> dict:
 
     model_id = (cfg["ai_reader"].get("reader_model") or "").strip()
     if not model_id:
-        return {"ready": False, "model": "", "why": "No AI model has been chosen yet. The comparison in docs/ai-model-decision.md picks one; then reader_model is set in config/ai_reader.yaml."}
+        return {"ready": False, "model": "", "why": "No AI model has been chosen yet. The comparison in the model comparison picks one; then reader_model is set in config/ai_reader.yaml."}
     from dashboard.ask import saved_only  # saved answers only (CALDER_AI_LIVE=off): no button, and the page says so
 
     if saved_only():

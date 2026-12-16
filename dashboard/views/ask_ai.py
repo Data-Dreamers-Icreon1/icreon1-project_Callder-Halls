@@ -2,7 +2,7 @@
 
 The asking itself is dashboard/ask.py, unchanged: the model gets one company's record with every name replaced, only
 after the person said yes where the cost is shown; code checks every answer, and a saved answer fits one record
-exactly (AGENTS.md rules 23 and 23a). The words are the Streamlit page's (app.py, _ask, _cited, _ask_result).
+exactly (RULES.md rules 23 and 23a). The words are the Streamlit page's (app.py, _ask, _cited, _ask_result).
 Nothing here calls a model, and no key is ever read or shown: the page is told only whether one is here.
 """
 
@@ -25,7 +25,7 @@ def hint() -> str:
 
 def saved_hint(conn, account_id: str, review: str, user: dict) -> str:
     """Where a saved answer can be seen, when this computer cannot ask a new question. Only the companies the
-    person reading may open are named (AGENTS.md rule 13): the saved answers are one file for everyone, so each is
+    person reading may open are named (RULES.md rule 13): the saved answers are one file for everyone, so each is
     kept only when access.may_open says this person opens that company on that answer's review date. A company seen
     through a cover carries its owner's name, as on every page."""
     from dashboard import access, ask

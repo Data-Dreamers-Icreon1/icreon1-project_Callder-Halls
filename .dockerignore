@@ -1,0 +1,22 @@
+# Never in the image: keys, a person's own files, built lists, local set-ups and Git's history.
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.git
+.venv
+web/node_modules
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.DS_Store
+data/*.db
+data/test_results.json
+supplied/
+folders/
+record/
+my-notes/
+practice/out/
+Calder-Hollis-prototype.zip
+VERSION

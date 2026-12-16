@@ -1,0 +1,28 @@
+{
+  "name": "calder-hollis-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The prototype's pages in React. The rules, the data and the words stay in Python (server/, dashboard/views/).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check && vite build",
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@fontsource/source-sans-3": "^5.1.0",
+    "@fontsource/source-serif-4": "^5.1.0",
+    "@tanstack/react-query": "^5.108.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router": "^7.18.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

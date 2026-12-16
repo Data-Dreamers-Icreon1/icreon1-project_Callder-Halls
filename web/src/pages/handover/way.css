@@ -1,0 +1,59 @@
+/* "How <leader> works" in look B (pages/handover/Way.tsx): on the handover page and on a company's proof tab "Way of
+   working". One statement a line with its label in front: On the record in a plain frame, Inferred dashed, Not known
+   dotted and quieter (the word is always there: a line's kind is never said by the frame alone). A part of the way
+   is a tile of short lines; a cell that rests on too few sales stands quieter in a dotted frame (Python's key). */
+.way-line { display: grid; grid-template-columns: 8.4em minmax(0, 1fr); column-gap: var(--s3); align-items: baseline; margin: 0; padding: 8px 0; border-top: var(--line) solid var(--hair); font-size: var(--f-ui); line-height: 1.5; color: var(--text); max-width: none; }
+.way-line > span:last-child { max-width: var(--measure); }
+.way-kind { justify-self: start; padding: 1px 8px; border: var(--line) solid var(--hair-2); border-radius: 6px; font: var(--w-heavy) var(--f-micro)/1.45 var(--sans); color: var(--text-2); white-space: nowrap; }
+.way-line[data-kind="Inferred"] .way-kind { border-style: dashed; border-color: var(--text-3); color: var(--text); }
+.way-line[data-kind="Unknown"] .way-kind { border-style: dotted; border-color: var(--text-3); color: var(--text-3); }
+.way-line[data-kind="Unknown"] > span:last-child { color: var(--text-2); }
+
+/* a part of the way: a tile, its title in small capitals with its ⓘ at the right */
+.way-section { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s3); padding: 16px 18px 12px; border: var(--line) solid var(--hair); border-radius: var(--r-big); background: var(--bg-3); }
+.way-section > :not(.way-h):not(.info-tip) { grid-column: 1 / -1; }
+.way-h { margin: 0; font: var(--w-heavy) var(--f-small)/1.3 var(--sans); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--text-2); }
+.way-section > .info-tip .info-note { max-width: min(48ch, 80vw); }
+.way-tip-line { display: block; }
+.way-tip-line + .way-tip-line, .way-section > .info-tip .way-line + .way-tip-line { margin-top: var(--s2); }
+.way-section > .info-tip .way-line { padding: 4px 0; border-top: 0; }
+.way-section > .way-line { padding: 6px 0; line-height: 1.4; }
+.way-section > .way-line:first-of-type, .way-section > .way-scroll + .way-line { border-top: var(--line) solid var(--hair); }
+.way-figures { display: flex; flex-wrap: wrap; gap: var(--s4) 44px; padding: var(--s2) 0 var(--s2); }
+.way-section-figures { padding-bottom: 18px; background: var(--dot-grid), var(--bg-3); }
+
+/* the short lines: the measure, the leader's figure strong, the practice's quieter */
+.way-scroll { overflow-x: auto; }
+.way-table { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: var(--f-ui); line-height: 1.4; }
+.way-table caption { padding: var(--s3) 0 var(--s1); text-align: left; font: var(--w-heavy) var(--f-small)/1.3 var(--sans); color: var(--text-2); }
+.way-table thead th { padding: 0 var(--s3) 6px 0; border-bottom: var(--line) solid var(--hair-2); font: var(--w-heavy) var(--f-micro)/1.3 var(--sans); letter-spacing: 0.04em; color: var(--text-3); text-align: left; vertical-align: bottom; }
+.way-table thead th:nth-child(2) { color: var(--text); }
+.way-table tbody th { width: 38%; padding: 8px var(--s3) 8px 0; border-bottom: var(--line) solid var(--hair); font-weight: var(--w-regular); text-align: left; vertical-align: top; color: var(--text-2); }
+.way-table tbody td { padding: 8px var(--s3) 8px 0; border-bottom: var(--line) solid var(--hair); vertical-align: top; font-variant-numeric: var(--figures); color: var(--text-2); }
+.way-table tbody td:nth-of-type(1) { font-weight: var(--w-strong); color: var(--text); }
+.way-table tbody tr:last-child > * { border-bottom: 0; }
+.way-few { display: inline-block; padding: 0 7px; border: var(--line) dotted var(--text-3); border-radius: 6px; font-weight: var(--w-regular); color: var(--text-3); }
+.way-table tbody td:nth-of-type(1) .way-few { font-weight: var(--w-regular); color: var(--text-3); }
+.way-empty { margin: var(--s2) 0 0; font-size: var(--f-ui); color: var(--text-2); }
+.way-empty b { color: var(--text); }
+.way-note { margin: var(--s2) 0 0; max-width: var(--measure); font-size: var(--f-small); line-height: 1.5; color: var(--text-3); }
+
+/* a finished sale: what the forecast said at each look */
+.way-look { margin: var(--s2) 0; padding-left: var(--s3); border-left: 2px solid var(--hair-2); }
+.way-look-head { margin: var(--s3) 0 2px; font: var(--w-heavy) var(--f-small)/1.35 var(--sans); color: var(--text-2); }
+.way-moved { margin: 2px 0 var(--s2); padding-left: 1.2em; font-size: var(--f-ui); color: var(--text); }
+.way-moved .quiet { color: var(--text-3); }
+@media (max-width: 620px) {
+  .way-line { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  .way-section { padding: 14px 14px 10px; }
+  .way-figures { gap: var(--s3) 22px; }
+  .way-figures .big-n { font-size: var(--f-fig-s); }
+  /* a short line on a phone: the measure over the leader's figure and the practice's, side by side */
+  .way-table, .way-table thead, .way-table tbody { display: block; }
+  .way-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s3); }
+  .way-table tr > :first-child { grid-column: 1 / -1; }
+  .way-table thead td:first-child { display: none; }
+  .way-table thead th:first-child { padding-bottom: 2px; border-bottom: 0; }
+  .way-table tbody th { width: auto; padding: 8px 0 2px; border-bottom: 0; color: var(--text); font-weight: var(--w-strong); }
+  .way-table tbody td { padding-top: 2px; }
+}

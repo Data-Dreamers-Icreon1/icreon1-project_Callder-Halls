@@ -1,0 +1,66 @@
+/* ======================================================================================== FILE: motion.css
+   Look B's movement (dir-b.md): the cubes settle (600 ms, by group) and shuffle when a week is added, the changed dot
+   breathes on a 2.4 s cycle, a drawer slides in over 350 ms. All of it stops for a person who asked for less
+   movement. design-motion's rules, kept: one slot; the old list stays readable; nothing drawn before Python said it; a change
+   is marked where it is, with its word (the mark stays until the next action: .is-changed); every movement has a
+   still version. */
+@keyframes run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes sheen { from { translate: -100% 0; } to { translate: 250% 0; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes swap-in { from { opacity: 0; translate: 0 var(--d-nudge); } }
+@keyframes late { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes target-ring { 0%, 40% { outline: 3px solid var(--focus-ring); outline-offset: -3px; } 100% { outline: 3px solid transparent; outline-offset: -3px; } }
+@keyframes unit-on { from { opacity: 0; scale: 0.7; } }
+/* look B: a cube rises into its place; the violet dot of a change breathes; a drawer slides its last 40 px */
+@keyframes settle { from { translate: 0 var(--d-settle); opacity: 0; } }
+@keyframes breathe { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--need-changed) 8%, transparent); } }
+@keyframes drawer-in { from { translate: var(--d-drawer) 0; opacity: 0; } }
+@keyframes scrim-in { from { opacity: 0; } }
+
+/* the cubes settle the first time a strip is drawn in a visit, group by group (ui/CubeStrip.tsx sets .cubes-settle;
+   when the answer changes they travel instead: Web Animations, 600 ms) */
+.cubes-settle .cube { animation: settle var(--t-fill) var(--e-deck) both; }
+.cubes-settle .cube-group:nth-child(2) .cube { animation-delay: 50ms; }
+.cubes-settle .cube-group:nth-child(3) .cube { animation-delay: 100ms; }
+.cubes-settle .cube-group:nth-child(4) .cube { animation-delay: 150ms; }
+.cubes-settle .cube-group:nth-child(n + 5) .cube { animation-delay: 200ms; }
+
+/* the row the person came back to from a company: a ring for 1.2 s, so the eye lands */
+.is-back { animation: target-ring 1200ms linear; }
+
+/* a part opens downward (240 ms), what is under it glides; closing is quicker (160 ms). ui/Reveal.tsx */
+.reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-swap) var(--e-out); }
+.reveal.is-open { grid-template-rows: 1fr; transition: grid-template-rows var(--t-open) var(--e-in); }
+.reveal > .reveal-in { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s linear var(--t-swap); }
+.reveal.is-open > .reveal-in { visibility: visible; transition: visibility 0s; }
+.reveal > .reveal-in > * { opacity: 0; translate: 0 calc(-1 * var(--d-step)); transition: opacity var(--t-swap) var(--e-out), translate var(--t-swap) var(--e-out); }
+.reveal.is-open > .reveal-in > * { opacity: 1; translate: 0 0; transition: opacity var(--t-open) var(--e-in) 60ms, translate var(--t-open) var(--e-in) 60ms; }
+/* folds open the same way where the browser can do it; elsewhere at once */
+@supports selector(::details-content) {
+  .fold { interpolate-size: allow-keywords; }
+  .fold::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size var(--t-swap) var(--e-out), opacity var(--t-swap) linear, content-visibility var(--t-swap) allow-discrete; }
+  .fold[open]::details-content { block-size: auto; opacity: 1; transition: block-size var(--t-open) var(--e-in), opacity var(--t-open) linear, content-visibility var(--t-open) allow-discrete; }
+}
+/* a box over the page: the page behind dims in 160 ms, the box settles 8 px */
+dialog.box, dialog.find { opacity: 0; translate: 0 var(--d-step); transition: opacity var(--t-swap) var(--e-out), translate var(--t-swap) var(--e-out), overlay var(--t-swap) allow-discrete, display var(--t-swap) allow-discrete; }
+dialog.box[open], dialog.find[open] { opacity: 1; translate: 0 0; transition: opacity var(--t-open) var(--e-in), translate var(--t-open) var(--e-in), overlay var(--t-open) allow-discrete, display var(--t-open) allow-discrete; }
+@starting-style { dialog.box[open], dialog.find[open] { opacity: 0; translate: 0 var(--d-step); } }
+dialog.box::backdrop, dialog.find::backdrop { animation: scrim-in var(--t-swap) linear backwards; }
+.tab-panel > * { animation: swap-in var(--t-swap) var(--e-in) backwards; }
+/* a picture draws itself once in a visit; the sentence beside it is whole from the first frame */
+.fill-once .tenth.is-on, .fill-once .thirty i.is-signed { animation: unit-on var(--t-open) var(--e-in) backwards; animation-delay: calc(var(--i, 0) * 60ms + 160ms); }
+/* the roll: when the review date changes, a mark travels to its new group (ui/pictures/Roll.tsx, Web Animations,
+   duration var(--t-move)); nothing travels for a person who asked for less movement */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+  .btn[aria-busy="true"]::after { animation: none; width: 100%; opacity: 0.3; }
+  .busy-track > i.is-now::after, .busy-line > i.is-now::after { animation: none; width: 100%; background: repeating-linear-gradient(135deg, var(--green) 0 4px, transparent 4px 8px); }
+  .waiting-line i { animation: none; }
+  .receipt-body, .tab-panel > * { animation: none; }
+  .is-back { animation-timing-function: step-end; }
+  .fill-once .tenth.is-on, .fill-once .thirty i.is-signed { animation: none; }
+  /* nothing travels and nothing loops: the cubes are in place, the dot is still, a drawer is there at once */
+  .cubes-settle .cube, .cube-dot, .drawer, .drawer-scrim, .stopped-in, .line-reason, dialog.box::backdrop, dialog.find::backdrop { animation: none; }
+  a.cube:hover, a.cube:focus-visible { translate: none; }
+}

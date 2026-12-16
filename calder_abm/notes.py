@@ -184,6 +184,7 @@ def guard_settings(cfg: dict) -> dict:
         "doubt_after": words("doubt_after_words"),
         "plan": words("plan_words"),
         "taken_back": words("taken_back_words"),
+        "taken_back_before": words("taken_back_before_words"),
         "taken_back_later": words("taken_back_later"),
         "after_window": int(settings.get("after_window") or 3),
         "question_openers": words("question_openers"),
@@ -199,6 +200,7 @@ def guard_settings(cfg: dict) -> dict:
         "next_window": int(nxt.get("window") or 3),
         "next_condition": words("conditions", nxt),
         "next_doubt": words("doubts", nxt),
+        "doubt_before_it": words("doubts", nxt) + words("doubts_before", nxt),
         "next_denial": words("denials", nxt),
         "fragment_words": int(nxt.get("condition_fragment_words") or 8),
         "signal_of": {_plain(str(row["phrase"])): str(row["signal"]) for row in settings.get("phrases") or []},
@@ -219,8 +221,9 @@ def held_back(sentence: str, phrase: str, guard: dict, following: str = "", prev
                                the phrase ("spoke to anton did they give a verbal yes")
     _doubts       hedged       a doubt word anywhere in the sentence
     _denies       denied       a denial before the phrase ("didnt", "far from"; further back in its own
-                               clause: "they have not yet given us a verbal yes"), "nobody" in its clause, a
-                               denial or a taking back right after it, or another party after it
+                               clause: "they have not yet given us a verbal yes"), a taking back before it
+                               ("They withdrew their verbal yes."), "nobody" in its clause, a denial or a
+                               taking back right after it, or another party after it
     _is_about_something_else
                   denied       a yes to something else ("They said yes to a second meeting.")
     _ends_in_a_no denied       the rest of the statement, or what follows, is only a no ("Verbal yes - no.")
@@ -234,7 +237,7 @@ def held_back(sentence: str, phrase: str, guard: dict, following: str = "", prev
                   hedged       the future, a hope, a plan or a belief ("Still waiting for a verbal yes.")
     _next_holds_it_back
                   the next sentence opens with a condition, a doubt or a denial, or the sentence before
-                  is only a condition
+                  is only a condition or only a doubt ("Not sure. They gave a verbal yes.")
     """
     view = _view(sentence, phrase, guard, following, previous)
     if view is None:
@@ -299,6 +302,8 @@ def _doubts(view: dict, guard: dict) -> str:
 def _denies(view: dict, guard: dict) -> str:
     near = _words(_ASIDE.sub(" ", view["before"]))[-guard["window"] :]
     if any(word in guard["denial_plain"] for word in near) or _has_any(" ".join(near), guard["denial_cues"]):
+        return "denied"
+    if _has_any(" ".join(near), guard["taken_back_before"]):
         return "denied"
     own = _words(view["own"])[-guard["own_window"] :] if guard["own_window"] else []
     if any(word in guard["denial_plain"] for word in own) or _has_any(" ".join(own), guard["denial_cues"]):
@@ -367,7 +372,9 @@ def _next_holds_it_back(view: dict, guard: dict) -> str:
         return "hedged"
     if _opens_with(nxt, guard["next_denial"], guard["next_window"]):
         return "denied"
-    return "conditional" if _condition_only(view["previous"], guard) else ""
+    if _condition_only(view["previous"], guard):
+        return "conditional"
+    return "hedged" if _doubt_only(view["previous"], guard) else ""
 
 
 _CHECKS = (
@@ -442,3 +449,10 @@ def _condition_only(previous: str, guard: dict) -> bool:
     if not previous or "," in previous or previous.rstrip().endswith("?"):
         return False
     return len(_words(previous)) <= guard["fragment_words"] and _opens_with(previous, guard["next_condition"], 2)
+
+
+def _doubt_only(previous: str, guard: dict) -> bool:
+    """The sentence before is only a doubt, as "Not sure." before "They gave a verbal yes."."""
+    if not previous or "," in previous or previous.rstrip().endswith("?"):
+        return False
+    return len(_words(previous)) <= guard["fragment_words"] and _opens_with(previous, guard["doubt_before_it"], guard["next_window"])

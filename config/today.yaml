@@ -93,7 +93,7 @@ partners_words:
 # screening of Add new data. A company name in the file that is not exactly a name on the list but is read as one
 # (dashboard/book.py, calder_abm/identity.py): one sentence for each name, {file_name} as the file writes it and
 # {list_name} as the list does. The rows about companies the person does not look after: a count, never a name
-# (AGENTS.md rule 13). They are added all the same (rule 26).
+# (RULES.md rule 13). They are added all the same (rule 26).
 added_words:
   read_as: "'{file_name}' in this file was read as {list_name}."
   read_as_probable: "'{file_name}' in this file was read as {list_name}, marked probable: it moves no stage."

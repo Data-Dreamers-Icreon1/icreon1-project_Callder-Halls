@@ -1,0 +1,12 @@
+/* A program's verdict (web/src/pages/marketing/Verdict.tsx; Marketing and Overview, look B; b-mgmt, November 30,
+   2026): a drawing and Python's word in a small frame washed with the verdict's colour. The colour comes from Python's
+   key (data-verdict), never from the word; the word is always there. Increase is said in the colour of a thing done,
+   Reduce in the colour of a thing to look at, Stop in the colour of a problem, Continue in plain ink, and Insufficient
+   evidence in a dashed frame, as an inference is drawn. Tokens only. */
+.verdict { --v: var(--text-2); display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 7px; border: var(--line) solid color-mix(in srgb, var(--v) 40%, transparent); border-radius: var(--r-chip); background: color-mix(in srgb, var(--v) 12%, transparent); font: var(--w-strong) var(--f-small)/1.3 var(--sans); color: var(--v); white-space: nowrap; }
+.verdict .icon { flex: none; width: 16px; height: 16px; }
+.verdict[data-verdict="increase"] { --v: var(--good); }
+.verdict[data-verdict="continue"] { --v: var(--text); }
+.verdict[data-verdict="reduce"] { --v: var(--warn); }
+.verdict[data-verdict="stop"] { --v: var(--bad); }
+.verdict[data-verdict="insufficient"] { --v: var(--text-2); border-style: dashed; border-color: var(--text-3); background: none; }

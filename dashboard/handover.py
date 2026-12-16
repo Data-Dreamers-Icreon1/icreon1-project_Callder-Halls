@@ -5,7 +5,7 @@ It holds only what the Today page and each company's page already show on the ch
 page's order (its headings Act, Push, Verify, Revive, then Hold; dashboard/views/monday.py): for each company the
 labels, the next step, who to call and why, at most three questions to confirm, the decision makers, the last two
 client messages with their tone, and the newest note written here. Signed and Closed lost companies are left out.
-Like the call sheet (dashboard/call_sheet.py, AGENTS.md rule 19) it calls no model, shows no rule code or score,
+Like the call sheet (dashboard/call_sheet.py, RULES.md rule 19) it calls no model, shows no rule code or score,
 adds no judgement and orders nothing itself. Text from a file is escaped (rule 16).
 """
 

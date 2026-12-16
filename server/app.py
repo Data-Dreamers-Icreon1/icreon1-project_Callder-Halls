@@ -1153,7 +1153,7 @@ def create_app(folder: Path | None = None, watch: bool = False) -> FastAPI:
 
     # -- My notes (ui-mynotes): a person's own notes on one of their own companies, and "Tidy with AI". Every address
     #    asks first, as every address of a company does, whether the person may open the company on the date; the
-    #    notes come only from that person's own file (dashboard/my_notes.py). No rule reads them (AGENTS.md rule 38).
+    #    notes come only from that person's own file (dashboard/my_notes.py). No rule reads them (RULES.md rule 38).
 
     def my_company(conn, user: dict, account_id: str, review: str | None) -> tuple[dict, str]:
         on = review_on(conn, review or None)

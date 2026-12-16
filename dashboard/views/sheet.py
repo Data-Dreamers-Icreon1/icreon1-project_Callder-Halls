@@ -2,7 +2,7 @@
 
 It holds what the sheet that prints holds and nothing else (dashboard/call_sheet.py, content: the step, the person,
 the reason, the records behind the step, the questions to confirm, the decision makers, the last messages with their
-tone; on the person's own sheet their My notes; AGENTS.md rules 19 and 40), in the same words, and beside each title
+tone; on the person's own sheet their My notes; RULES.md rules 19 and 40), in the same words, and beside each title
 and line the same thing in a few words (config/today.yaml, deck > sheet). It calls no model, shows no rule code or
 score, and adds no judgement. The sheet that prints stays as it is: `href` opens it and `download_href` saves it.
 tests/test_call_sheet.py holds the two side by side.

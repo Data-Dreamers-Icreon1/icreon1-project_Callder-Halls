@@ -238,7 +238,7 @@ def activity_outcome(intake: dict, source_file: str, hint, written) -> str:
 def _closed_without_a_day(row: dict, attrs: dict) -> bool:
     """A deal written as won or lost in an export that has only the day the record was last changed (intake >
     stage_date). Nothing in the file says when it was won or lost, so it is a claim: it makes no signing and no
-    loss, counts for no stage and moves none (AGENTS.md rules 2 and 5)."""
+    loss, counts for no stage and moves none (RULES.md rules 2 and 5)."""
     hint = (row.get("signal_hint") or "").strip()
     return row["record_type"] == "opportunity" and bool(attrs.get("date_basis")) and (hint == "signed" or hint in LOSS_HINTS)
 

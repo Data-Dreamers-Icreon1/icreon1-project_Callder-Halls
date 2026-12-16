@@ -1,0 +1,11 @@
+Deal ID,Deal name,Company name,Associated company ID,Pipeline,Deal stage,Amount,Currency,Last modified date,Expected close date
+D-4001,AI assurance review,Brightspan Utilities,C-2001,New business,presentationscheduled,310000,USD,2026-11-17,2027-02-15
+D-4002,Controls readiness,Drumlin Foods,C-2002,New business,contractsent,280000,USD,2026-11-18,2027-01-20
+D-4003,AI assurance review,Bramble Pay Ltd,C-2003,New business,qualifiedtobuy,150000,USD,2026-11-16,2027-03-01
+D-4004,Model risk controls,Nimblepath Software,C-2004,New business,decisionmakerboughtin,260000,USD,2026-11-19,2027-01-31
+D-4005,AI assurance review,Blue Gate Retail,C-2005,New business,appointmentscheduled,,USD,2026-11-17,2027-04-01
+D-4006,AI assurance review,Sable Harbor Bank,C-2007,New business,closedlost,300000,USD,2026-11-18,2026-11-18
+D-4007,Controls readiness,Keswick Retail Group,C-2008,New business,closedwon,340000,USD,2026-11-19,2026-11-19
+D-4008,AI assurance review,Harrow Vale Mills,C-8888,New business,qualifiedtobuy,200000,USD,2026-11-17,2027-03-15
+D-4009,AI assurance review,Oak Line Bank,C-2006,New business,Legal review,180000,USD,2026-11-18,2027-02-01
+D-4010,Second phase,Drumlin Foods,,New business,qualifiedtobuy,90000,USD,2026-11-19,2027-05-01

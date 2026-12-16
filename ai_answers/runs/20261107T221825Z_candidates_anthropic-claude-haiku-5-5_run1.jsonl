@@ -1,0 +1,1 @@
+{"note_id": "NOTE-00006", "model": "anthropic:claude-haiku-5-5", "run": 1, "stopped": "error: AuthenticationError: Error code: 401 - {'type': 'error', 'error': {'type': 'authentication_error', 'message': 'invalid x-api-key'}, 'request_id': 'req_011CgpLsnJRAGRb6NJQMunDi'}", "created_at": "2026-11-07T22:18:26Z"}

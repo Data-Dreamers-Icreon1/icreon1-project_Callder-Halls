@@ -4,7 +4,7 @@
 # (calder_abm/db.py, _NOT_IN_BUILD), so a change here rebuilds nothing.
 #
 # It reads only the records of the companies the person may open on the review date (dashboard/access.py), and only
-# records that had happened and had arrived by that date (AGENTS.md rules 5 and 13). It decides nothing.
+# records that had happened and had arrived by that date (RULES.md rules 5 and 13). It decides nothing.
 
 most: 50          # at most this many records on the page /search
 most_top: 5       # at most this many in "Find a company" (the palette), with "See all" under them

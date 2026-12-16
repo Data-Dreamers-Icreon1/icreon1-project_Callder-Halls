@@ -5,7 +5,7 @@ that accurate?": he sees the words before anything is saved, and corrects them).
 The tool hears nothing itself. The browser's own speech recognition turns the speech into text (in Chrome and Edge
 the sound goes to Google's or Microsoft's speech service over the internet, in Safari to Apple's), and the page says
 so before it listens for the first time. The words go into the note box as typed words would; only "Save the note"
-saves them, and the rules read the note as they read any other (AGENTS.md rules 15 and 22). Nothing here calls a
+saves them, and the rules read the note as they read any other (RULES.md rules 15 and 22). Nothing here calls a
 model, reads a record or decides anything, and no sound or word reaches the service before the note is saved.
 
 Every word is in config/voice.yaml, which is not part of the build stamp. CALDER_VOICE=off (in the environment or as

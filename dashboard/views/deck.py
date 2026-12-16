@@ -1,7 +1,7 @@
 """Small helps for look B, "Command deck" (the owner's choice of November 30, 2026): a key for each word a page
 colours, a figure as a number with its short label, and a company's heartbeat line.
 
-Python decides, React draws (AGENTS.md rule 31): the page picks a colour by a key sent here, never by reading a word,
+Python decides, React draws (RULES.md rule 31): the page picks a colour by a key sent here, never by reading a word,
 and draws the line from the days sent here, never from a count of its own. Nothing here decides anything: every key
 names a word the rules or Today already wrote, and every number is one another page says. The short words are in
 config/today.yaml (deck).
@@ -12,7 +12,7 @@ from __future__ import annotations
 from calder_abm.config_loader import load_all
 from calder_abm.util import days_between
 
-# A stage's key, for its colour and its place on a strip (the internal names stay as they are: AGENTS.md, Stages).
+# A stage's key, for its colour and its place on a strip (the internal names stay as they are: RULES.md, Stages).
 STAGE_KEYS = {
     "Target": "target",
     "Aware": "aware",

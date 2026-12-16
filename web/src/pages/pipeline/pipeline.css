@@ -1,0 +1,208 @@
+/* Pipeline in look B (web/src/pages/pipeline/index.tsx). Token names only; nothing here names a colour, and no rule
+   starts with a theme: the light twin is the tokens' own. Every part a line draws is placed by its column's key. */
+
+.pl { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding-bottom: var(--s7); }
+.pl[aria-busy="true"] .pl-pane { opacity: 0.6; transition: opacity var(--t-open) linear 150ms; }
+
+/* ---------------------------------------------------------------- the deck: the date, the views, the stages */
+/* the page's main heading (Python's title) leads the deck's first line, before the review date */
+.pl-title { margin: 0 var(--s3) 0 0; font: var(--w-heavy) var(--f-h3)/1.2 var(--sans); letter-spacing: -0.01em; color: var(--text); }
+.pl > .pl-title { margin: var(--s2) 0 0; font-size: var(--f-h2); }
+.pl-deck .deck-body { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--s6); }
+.pl-deck .deck-hero { flex-direction: row; }
+.pl-deck .deck-main { padding: 0 0 2px var(--s6); border-left: var(--line) solid var(--hair); }
+.pl-deck .deck-end { flex-wrap: nowrap; }
+
+/* the three views as big figures: the one shown is underlined in the accent, the others quieter */
+.pl-views { display: flex; align-items: flex-end; gap: var(--s6); }
+.pl-view { position: relative; display: block; padding: 0 2px var(--s3); border: 0; border-radius: var(--r-chip); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pl-view::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 0; height: 3px; border-radius: 2px; background: transparent; transition: background-color var(--t-swap) linear; }
+.pl-view .big-num { color: var(--text-2); }
+.pl-view .big-short { color: var(--text-3); }
+.pl-view .big-figure[data-kind] .big-num { color: var(--ci); }
+.pl-view:hover .big-short { color: var(--text); }
+.pl-view:hover::after { background: var(--hair-2); }
+.pl-view[aria-pressed="true"] .big-num { color: var(--text); }
+.pl-view[aria-pressed="true"] .big-figure[data-kind] .big-num { color: var(--ci); }
+.pl-view[aria-pressed="true"] .big-short { color: var(--text); font-weight: var(--w-strong); }
+.pl-view[aria-pressed="true"]::after { background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+.pl-view:focus-visible { outline: var(--focus); outline-offset: 4px; }
+
+/* the stages as a strip of chevrons, each with its count over it; Stalled and Closed lost apart, as plain chips */
+.pl-stages { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s5); min-width: 0; }
+.pl-stage-strip { display: grid; flex: 1 1 min-content; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.pl-stage-aside { display: flex; flex: none; gap: var(--s4); margin: 0; padding: 0 0 0 var(--s5); border-left: var(--line) solid var(--hair); list-style: none; }
+.pl-sg { --notch: 12px; display: grid; gap: var(--s2); min-width: 0; }
+.pl-sg-n { padding-left: calc(var(--notch) + 6px); font: var(--w-light) var(--f-fig-s)/1 var(--sans); font-variant-numeric: var(--figures); letter-spacing: -0.01em; color: var(--text); }
+.pl-stage-strip > .pl-sg:first-child .pl-sg-n { padding-left: 12px; }
+.pl-sg-shape { display: flex; align-items: center; height: 34px; padding: 0 calc(var(--notch) + 8px) 0 calc(var(--notch) + 6px); background: var(--bg-4); color: var(--text-2); font: var(--w-strong) var(--f-small)/1.1 var(--sans); white-space: nowrap; clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%, var(--notch) 50%); }
+.pl-stage-strip > .pl-sg:first-child .pl-sg-shape { padding-left: 12px; border-radius: 9px 0 0 9px; clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%); }
+.pl-sg[data-stage="discovery"] .pl-sg-shape, .pl-sg[data-stage="proposal"] .pl-sg-shape { background: var(--accent-wash); color: var(--text); }
+.pl-sg[data-stage="verbal"] .pl-sg-shape { background: var(--accent-wash); color: var(--accent-ink); box-shadow: inset 0 -2px 0 var(--accent); }
+.pl-sg[data-stage="signed"] .pl-sg-shape { background: var(--accent-lit); color: var(--on-accent); }
+.pl-stage-aside .pl-sg-n { padding-left: 2px; color: var(--text-2); }
+.pl-stage-aside .pl-sg-shape { height: 28px; padding: 0 var(--s3); border-radius: var(--r-chip); background: none; box-shadow: inset 0 0 0 var(--line) var(--hair-2); clip-path: none; color: var(--text-3); }
+/* the chevrons are buttons (December 1, 2026): pressed, the table shows that stage's companies; the stage of the line
+   pointed at in the table is lit. The button takes the whole chevron and its count, and looks as the strip did. */
+.pl-sg-press { display: grid; gap: var(--s2); min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pl-sg-press:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 3px; border-radius: 6px; }
+.pl-sg-press:hover .pl-sg-shape { filter: brightness(1.12); }
+.pl-sg[data-on] .pl-sg-shape, .pl-sg[data-hot] .pl-sg-shape { box-shadow: inset 0 0 0 2px var(--accent); }
+.pl-sg[data-on] .pl-sg-n { color: var(--accent-ink, var(--accent)); }
+.pl-stage-aside .pl-sg[data-on] .pl-sg-shape, .pl-stage-aside .pl-sg[data-hot] .pl-sg-shape { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
+.pl-stage-on { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s3); margin: var(--s3) 0 0; font: var(--w-strong) var(--f-body)/1.3 var(--sans); color: var(--text); }
+
+/* the owner (management) and the name search, at the deck's right */
+.pl-find, .pl-pick { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s3); border: var(--line) solid var(--edge); border-radius: var(--r-control); background: var(--field); color: var(--text-3); }
+.pl-find:focus-within, .pl-pick:focus-within { outline: var(--focus); outline-offset: 1px; border-color: var(--accent-ink); }
+.pl-find .icon, .pl-pick .icon { flex: none; width: 18px; height: 18px; }
+.pl-find .input { width: 220px; min-height: 38px; padding: 0; border: 0; background: transparent; color: var(--text); font-size: var(--f-ui); }
+.pl-find .input:focus-visible, .pl-pick select:focus-visible { outline: none; }
+.pl-pick select { min-height: 38px; max-width: 220px; padding: 0 var(--s1); border: 0; background: transparent; color: var(--text); font: var(--w-medium) var(--f-ui)/1.2 var(--sans); }
+.pl-checks { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); padding: 0 var(--s1); color: var(--text-2); font-size: var(--f-ui); }
+
+@container deck (max-width: 1240px) {
+  .pl-deck .deck-body { gap: var(--s5); }
+  .pl-deck .deck-main { padding-left: var(--s5); }
+  .pl-views { gap: var(--s4); }
+  .pl-stages { gap: var(--s4); }
+  .pl-stage-aside { gap: var(--s3); padding-left: var(--s4); }
+  /* every stage of the firm (management: eight) beside Stalled and Closed lost: tighter chevrons */
+  .pl-sg { --notch: 9px; }
+  .pl-sg-shape { padding: 0 calc(var(--notch) + 5px) 0 calc(var(--notch) + 4px); }
+}
+@container deck (max-width: 1080px) {
+  .pl-deck .deck-body { grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+  .pl-deck .deck-main { grid-column: 1; grid-row: auto; padding: var(--s4) 0 0; border-left: 0; border-top: var(--line) solid var(--hair); }
+}
+@container deck (max-width: 760px) {
+  .pl-deck .deck-end { flex-wrap: wrap; width: 100%; margin-left: 0; }
+  .pl-find { flex: 1 1 200px; }
+  .pl-find .input { width: 100%; min-width: 0; }
+  .pl-stages { flex-direction: column; align-items: stretch; }
+  .pl-stage-strip { display: flex; flex-wrap: wrap; gap: var(--s3) 2px; }
+  .pl-sg { --notch: 10px; flex: 0 1 auto; }
+  .pl-stage-aside { padding: var(--s3) 0 0; border-left: 0; border-top: var(--line) solid var(--hair); }
+}
+@container deck (max-width: 520px) {
+  .pl-views { gap: var(--s4); }
+  .pl-views .big-n { font-size: 40px; }
+  .pl-sg-n { font-size: 24px; }
+}
+
+/* ---------------------------------------------------------------- the table: one line a company
+   Python's columns in Python's order, each placed by its key. The Next step's track is the widest at every count of
+   columns (N26: at 1280 px a step took four or five lines beside two nearly empty columns); a step takes two lines at
+   most where the table is as wide as the page. Every column is on the page and nothing scrolls sideways. */
+.pl-pane { border: var(--line) solid var(--hair); border-radius: var(--r-big); background: var(--bg-2); box-shadow: var(--shadow); container: pl / inline-size; }
+.pl-table {
+  /* company, stage, needs, points, trend over confidence (one track: two lines), tone, days quiet, fee, next step, open */
+  --pl-cols: minmax(170px, 1.2fr) 104px 80px 60px 118px 104px 144px 78px minmax(260px, 2.6fr) 28px;
+  --pl-gap: 12px;
+}
+.pl-table[data-extra="1"] { --pl-cols: minmax(150px, 1.1fr) 100px 78px 56px 112px 96px 128px 76px minmax(230px, 2.4fr) minmax(96px, 0.9fr) 28px; }
+.pl-table[data-extra="2"] { --pl-cols: minmax(140px, 1fr) 98px 76px 54px 108px 90px 112px 74px minmax(210px, 2.2fr) minmax(90px, 0.8fr) minmax(90px, 0.8fr) 28px; }
+.pl-row { position: relative; display: grid; grid-template-columns: var(--pl-cols); grid-template-rows: auto auto; align-items: center; gap: 0 var(--pl-gap); padding: 0 14px 0 22px; }
+/* every cell takes both rows of the line but the trend (the first) and the confidence (the second), in one column */
+.pl-row > .pl-c { grid-row: 1 / span 2; }
+.pl-row > .pl-trend { grid-column: 5; grid-row: 1; align-self: end; padding-bottom: 3px; }
+.pl-row > .pl-confidence { grid-column: 5; grid-row: 2; align-self: start; padding-top: 3px; }
+.pl-c { min-width: 0; padding: 12px 0; overflow-wrap: break-word; }
+.pl-head { min-height: 44px; border-bottom: var(--line) solid var(--hair-2); }
+.pl-head > .pl-c { display: flex; align-items: center; gap: 2px; padding: 12px 0; font: var(--w-heavy) 12px/1.25 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.pl-head .info-tip { text-transform: none; letter-spacing: 0; font-weight: var(--w-regular); }
+.pl-head > .pl-points, .pl-head > .pl-quiet, .pl-head > .pl-fee { justify-content: flex-end; }
+.pl-head > .pl-trend { padding: 12px 0 1px; }
+.pl-head > .pl-confidence { padding: 1px 0 12px; }
+.pl-line { min-height: 64px; transition: background-color var(--t-swap) linear; }
+.pl-line + .pl-line { border-top: var(--line) solid var(--hair); }
+.pl-line:hover { background: var(--row-hover); }
+.pl-line:focus-within { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.pl-line::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 3px 3px 0; background: var(--c); box-shadow: 0 0 12px var(--c-glow); pointer-events: none; }
+.pl-line.is-back { animation: target-ring 1200ms linear; }
+
+.pl-line > .pl-company { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.pl-name { font: var(--w-strong) var(--f-body)/1.25 var(--sans); color: var(--text); }
+.pl-line .move-chip { max-width: 100%; white-space: nowrap; font-size: 12.5px; }
+
+
+.pl-line > .pl-need { font-size: var(--f-small); }
+.pl-line > .pl-need .mark { width: 16px; height: 16px; }
+.pl-line > .pl-points { text-align: right; }
+.pl-pts { display: inline-grid; justify-items: end; gap: 6px; }
+.pl-pts-n { font: var(--w-light) 22px/1 var(--sans); font-variant-numeric: var(--figures); letter-spacing: -0.01em; color: var(--text); }
+.pl-pts-bar { display: block; width: 40px; height: 3px; border-radius: 2px; background: var(--hair-2); overflow: hidden; }
+.pl-pts-bar i { display: block; height: 3px; border-radius: 2px; background: var(--text-3); }
+.pl-tr, .pl-cf { display: inline-flex; align-items: center; gap: 6px; font-size: var(--f-small); line-height: 1.25; color: var(--text-2); }
+.pl-glyph { flex: none; font-size: 11px; color: var(--text-3); }
+.pl-tr[data-trend="up"] .pl-glyph { color: var(--good); }
+.pl-tr[data-trend="down"] .pl-glyph { color: var(--bad); }
+.pl-cf .icon { flex: none; width: 16px; height: 16px; color: var(--text-2); }
+.pl-line > .pl-tone { font-size: var(--f-small); line-height: 1.3; color: var(--text-2); }
+.pl-line > .pl-quiet { display: flex; justify-content: flex-end; }
+.pl-qt { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); width: 100%; }
+.pl-pulse { flex: 1 1 auto; min-width: 0; max-width: 104px; }
+.pl-pulse .pulse { width: 100%; height: auto; }
+.pl-qt-n { flex: none; min-width: 30px; text-align: right; font: var(--w-strong) var(--f-row)/1 var(--sans); font-variant-numeric: var(--figures); color: var(--text); }
+.pl-qt.is-long .pl-qt-n { color: var(--bad); }
+.pl-qt-word { display: block; text-align: right; font-size: var(--f-small); color: var(--text-3); }
+.pl-line > .pl-fee { text-align: right; font-size: var(--f-ui); font-variant-numeric: var(--figures); color: var(--text-2); white-space: nowrap; }
+.pl-st { display: block; font: var(--w-medium) var(--f-ui)/1.35 var(--sans); color: var(--text); }
+.pl-line[data-kind="act"] .pl-st { font-weight: var(--w-strong); }
+.pl-line > :is(.pl-owner, .pl-files) { font-size: var(--f-small); color: var(--text-2); }
+.pl-line > .pl-go { display: flex; justify-content: flex-end; }
+
+/* the whole line opens the company: the Open at the right edge is the line's one control, its hit area the line */
+.pl-open { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--text-3); }
+.pl-open .icon { width: 18px; height: 18px; }
+.pl-open::after { content: ""; position: absolute; inset: 0; }
+.pl-line:hover .pl-open { color: var(--text); background: var(--bg-4); }
+.pl-open:focus-visible { outline: var(--focus); outline-offset: 1px; color: var(--text); }
+.pl-line .info-tip { position: relative; z-index: 1; }
+
+.pl-shown { margin: 0; padding: var(--s3) 22px var(--s4); border-top: var(--line) solid var(--hair); font-size: var(--f-micro); color: var(--text-3); }
+
+/* a table narrower than the page (1280 px): the heartbeat shorter, the tone and the trend narrower */
+@container pl (max-width: 1300px) {
+  .pl-table { --pl-cols: minmax(166px, 1.1fr) 98px 76px 56px 108px 90px 116px 74px minmax(230px, 2.6fr) 28px; --pl-gap: 10px; }
+  .pl-table[data-extra="1"] { --pl-cols: minmax(140px, 1fr) 98px 76px 52px 104px 86px 96px 72px minmax(200px, 2.2fr) minmax(90px, 0.8fr) 28px; }
+  .pl-table[data-extra="2"] { --pl-cols: minmax(130px, 1fr) 96px 74px 50px 100px 80px 92px 72px minmax(180px, 2fr) minmax(84px, 0.8fr) minmax(84px, 0.8fr) 28px; }
+  .pl-row { padding-left: 20px; padding-right: 10px; }
+  /* a narrow company column (management's extra columns): the move tag takes two lines, never cut */
+  .pl-table[data-extra] .pl-line .move-chip { flex-wrap: wrap; white-space: normal; }
+  .pl-pulse { max-width: 70px; }
+}
+/* a narrow table (a tablet, 200% zoom, a phone): each line a card. Its name and Open, its step as wide as the card,
+   then the other columns as small figures, each under its own heading (Python's), three or four to a row */
+@container pl (max-width: 1100px) {
+  /* the headings are over each figure of a card; the head keeps only the columns that have a help, as a line of
+     their names, so every help can still be reached */
+  .pl-row.pl-head { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); min-height: 0; padding: var(--s2) var(--s4) var(--s2) 22px; }
+  .pl-head > .pl-c { display: none; padding: 4px 0; }
+  .pl-head > .pl-c:has(.info-tip) { display: flex; }
+  .pl-row.pl-line { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3) var(--s4); padding: var(--s4) var(--s4) 18px 22px; }
+  .pl-line > .pl-c, .pl-line > .pl-trend, .pl-line > .pl-confidence { grid-column: auto; grid-row: auto; align-self: start; padding: 0; }
+  .pl-line > .pl-company { grid-column: 1 / 4; grid-row: 1; }
+  .pl-line > .pl-go { grid-column: 4; grid-row: 1; align-self: start; }
+  .pl-line > .pl-step { grid-column: 1 / -1; grid-row: 2; }
+  .pl-line > .pl-c[data-l]::before { content: attr(data-l); display: block; margin-bottom: 5px; font: var(--w-heavy) 11.5px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); text-align: left; }
+  .pl-line > :is(.pl-points, .pl-quiet, .pl-fee) { text-align: left; }
+  .pl-line > .pl-quiet { display: block; }
+  .pl-pts { justify-items: start; }
+  .pl-qt { justify-content: flex-start; }
+  .pl-qt-word { text-align: left; }
+  .pl-pulse { max-width: 96px; }
+  .pl-st { font-size: var(--f-body); }
+  .pl-line::before { top: var(--s4); bottom: var(--s4); }
+}
+@container pl (max-width: 700px) {
+  .pl-row.pl-line { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pl-line > .pl-company { grid-column: 1 / 3; }
+  .pl-line > .pl-go { grid-column: 3; justify-self: end; }
+}
+@container pl (max-width: 420px) {
+  .pl-row.pl-line { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 14px 16px 20px; }
+  .pl-line > .pl-company { grid-column: 1; }
+  .pl-line > .pl-go { grid-column: 2; }
+  .pl-shown { padding-left: 20px; }
+}
