@@ -20,6 +20,7 @@ Team Data Dreamers (Prithvi Gali and Nafeisha), CDA 650, Fall 2026. Industry par
 | Understand the whole project | `materials/Project Handbook.pdf` (the project book: the problem, the data, every experiment, the steps to replicate) |
 | See it without running it | `materials/Prototype demo - video.mp4` (nine minutes) |
 | See the final slides | `materials/Final presentation - slides.pdf` |
+| Hear what we learned in the course | `materials/Course reflection - video.mp4` (five minutes) |
 | Run it | The next section |
 | Change the code | `RULES.md`, then section 11 of the handbook |
 
@@ -86,7 +87,7 @@ Run these from this folder with the project's Python (`.venv/bin/python` after `
 | `ai_answers/` | Saved AI answers, so the demo needs no key |
 | `tests/` | The automated tests; `tests/browser/` plays the pages in a real browser |
 | `docs/` | The demo script, Docker, the forecast, and `docs/reference.md` (every part in detail) |
-| `materials/` | The handbook, the slides and the demo video |
+| `materials/` | The handbook, the slides, the demo video and the course reflection video |
 | `RULES.md` | The rules the code must keep |
 | `PIPELINE.md` | The pipeline, step by step |
 
