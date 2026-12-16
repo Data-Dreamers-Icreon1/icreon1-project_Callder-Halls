@@ -10,6 +10,10 @@ WHO = "Who are you?"
 PASSCODE = "Passcode"
 BUTTON = "Sign in"
 NO_MATCH = "That passcode does not match. Nothing was opened."
+# Said beside the passcode while it is typed: the page knows the key's state, the words are these.
+CAPS = "Caps Lock is on."
+SPACE = "The passcode ends with a space."
+BUSY = "Signing in…"
 # Beside the form when one person is offered: the four answers the tool gives for each company.
 FOUR_LEAD = "For each of your companies, every week:"
 FOUR = ("Who do I call?", "What do I do next?", "Why?", "What do we still not know?")
@@ -39,6 +43,9 @@ def screen() -> dict:
         "people": [{"id": user["id"], "name": user.get("name") or "", "role": access.role_label(user)} for user in people],
         "four": {"lead": FOUR_LEAD, "questions": list(FOUR), "foot": FOUR_FOOT} if len(people) == 1 else None,
         "note": note(people),
+        "caps": CAPS,
+        "space": SPACE,
+        "busy": BUSY,
     }
 
 
@@ -47,4 +54,18 @@ def check(user_id: str | None, passcode: str | None) -> dict | None:
     A person who is not offered cannot sign in, whatever the passcode."""
     if user_id not in {user["id"] for user in access.offered()}:
         return None
-    return access.check(user_id, passcode)
+    user = access.check(user_id, passcode)
+    if user:
+        # the record of what was done names the person and never the passcode (dashboard/record.py)
+        from dashboard import record
+
+        record.add(user, record.SIGNED_IN)
+    return user
+
+
+def left(user: dict | None) -> None:
+    """The person pressed Sign out: one row in the record of what was done. Both dashboards call this."""
+    if user:
+        from dashboard import record
+
+        record.add(user, record.SIGNED_OUT)

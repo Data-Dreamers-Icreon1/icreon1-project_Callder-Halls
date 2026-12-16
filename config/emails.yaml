@@ -1,0 +1,219 @@
+# The emails a company's page writes for the people of its step, ready to send from the person's own email app
+# (dashboard/views/contact.py; asked by Prithvi on November 28, 2026). Words only: the pages read this file and the
+# build does not (calder_abm/db.py, _NOT_IN_BUILD), so a change here rebuilds nothing. Nothing is sent from the tool.
+#
+# One subject and one body for each step of config/action_playbook.yaml, by the step's id. A template may name only:
+#   {first_name}  the first name of the person written to
+#   {company}     the company's name
+#   {sender}      the name of the person signed in
+#   {firm}        the firm's name
+#   and the facts the step's own reason uses: the placeholders of its template in config/action_playbook.yaml,
+#   written as the reason writes them (a date as November 27, 2026).
+# So an email says what its step says and never invents a fact. A template that names anything else is refused with
+# this file and its place, and an email whose fact is not on file is not written. Every sentence must be true for
+# any decision maker at the company: the email may go to another one than the person the step names.
+
+# The steps whose channel (config/action_playbook.yaml, channel) reaches the client offer an email, and a meeting step
+# also an invitation. A step done inside the firm (Internal), or with nothing to send (no channel), offers none: its
+# template below is kept ready for the day its channel changes.
+channels:
+  email: [Email, Call, Meeting]
+  invite: [Meeting]
+
+words:
+  # the button beside the person, and the heading of the email it opens
+  email: "Email {name}"
+  # the few words drawn on the two buttons beside the person, whose name stands right there; the button's whole name
+  # ("Email Jordan Hale") is still what a screen reader says and what shows when it is pointed at (December 5, 2026)
+  email_short: "Email"
+  invite_short: "Invite"
+  title: "Email to {name}"
+  # the button when the step names no one who can be written to, but another decision maker can be
+  someone: "Email a decision maker"
+  # a person in the list of whom to write to
+  choice: "{name}, {role}"
+  to: "To"
+  subject: "Subject"
+  body: "The email"
+  open: "Open in my email"
+  copy: "Copy the email"
+  # "Copy the email" copies the text of the email only (what a person pastes into the body of a new email); the
+  # address and the subject stay in their boxes
+  copied: "The text of the email was copied. The address and the subject are in the boxes above."
+  copy_failed: "This browser did not let the page copy. Select the email and copy it yourself."
+  close: "Close"
+  line: "Nothing is sent from here: your own email app sends it."
+  # another person is chosen in "To" after the email was changed: the changed words are kept, and one press writes
+  # the email again for the person chosen
+  kept: "What you typed was kept. Only the greeting and the address changed."
+  again: "Write it again for {name}"
+  # why a person gets no email (the page says it beside them)
+  left: "Left the company on {date}."
+  stale: "The CRM marks this contact as out of date."
+  no_address: "No email address is on file."
+  two_addresses: "More than one email address is on file, so none is used."
+  probable: "Only a probable match links this contact to {company}, so the address is not used."
+  bad_address: "The email address on file cannot be used."
+  missing_fact: "A date this email needs is not on file, so no email is written."
+  # a step by phone whose only button is an email: no export the tool reads carries a phone number, so none can be
+  # offered to call; the page says so beside the button
+  no_phone: "No phone number is on file, so there is no call button."
+  # an earlier review date: its step is not today's, so no email is written for it
+  elsewhere: "Emails are written on the last review date, {date}."
+  invite: "Invite {name} to a meeting"
+  # the invitation's address asked for a person or a date it does not offer one for
+  no_invite: "There is no meeting to invite this person to on this date."
+
+# A step whose channel is Meeting also offers a calendar file (GET /api/accounts/<id>/invite.ics): the step's subject
+# as its title, the person as its attendee, and a proposed time the person moves in their calendar.
+invite:
+  # the next working day (Monday to Friday) after the later of the review date and the date on the computer (never a
+  # day already past), at this time on the person's own clock
+  start: "10:00"
+  minutes: 30
+  proposal: "Proposed time: {when}. This time is only a proposal: move it in your calendar to one that suits."
+  file: "Meeting {company} {name}"
+
+closing: |
+  Kind regards,
+  {sender}
+  {firm}
+
+steps:
+  A1:
+    subject: "Checking in from {firm}"
+    body: |
+      Dear {first_name},
+
+      I hope our work with {company} is going well. If there is anything you need from us, or anything we could do better, please let me know.
+  A2:
+    subject: "Thank you from {firm}"
+    body: |
+      Dear {first_name},
+
+      Thank you for considering {firm}, and for the time you and your colleagues gave us. We are sorry not to be working together this time.
+
+      I would be glad to stay in touch, and I hope our paths cross again.
+  A3:
+    subject: "{company}: advisory work"
+    body: |
+      Dear {first_name},
+
+      I wanted to let you know that, because we are {company}'s auditor, the independence rules we follow do not allow us to take on advisory work of this kind.
+
+      I am sorry we cannot help with it, and I am happy to talk it through if that would be useful.
+  A4:
+    subject: "{company}: our next conversation"
+    body: |
+      Dear {first_name},
+
+      Thank you for your patience. We have an internal check to complete before we meet again, and I will be in touch as soon as it is done.
+  A5:
+    subject: "{company}: a walkthrough of the terms"
+    body: |
+      Dear {first_name},
+
+      We sent our proposal on {proposal_date}, and I understand your legal team was still reviewing the terms on {legal_date}.
+
+      Would a short walkthrough of the terms help? I would be glad to go through them with you and answer any questions. Let me know a time that suits you.
+  A6:
+    subject: "{company}: a quick call"
+    body: |
+      Dear {first_name},
+
+      We were glad to hear on {verbal_date} that {company} would like to go ahead. I would like to make sure nothing is standing in the way of the next step.
+
+      Could we speak by phone in the next few days? Let me know a time that suits you.
+  A7:
+    subject: "{company}: the second quote"
+    body: |
+      Dear {first_name},
+
+      As the fee of {fee_text} is above $250,000, I understand a second quote is needed before the work can go ahead. Could you let me know where that stands, and whether you need anything more from us?
+  A8:
+    subject: "{company}: next steps"
+    body: |
+      Dear {first_name},
+
+      We were glad to hear on {verbal_date} that {company} would like to go ahead. Before we send the engagement letter, we are completing our client acceptance steps.
+
+      I will send the letter as soon as they are done.
+  A9:
+    subject: "{company}: the engagement letter to sign"
+    body: |
+      Dear {first_name},
+
+      We were glad to hear on {verbal_date} that {company} would like to go ahead.
+
+      I attach the engagement letter for signature. If you would like to go through any part of it first, I would be happy to.
+    # said beside the buttons: the tool attaches nothing
+    remember: "Attach the engagement letter in your email app before you send it."
+  A10:
+    subject: "{company}: the engagement letter"
+    body: |
+      Dear {first_name},
+
+      We were glad to hear on {verbal_date} that {company} would like to go ahead. I understand the paperwork has been held up since {warning_date}.
+
+      Is there anything we can do to help it along? A short call might be the quickest way.
+  A11:
+    subject: "{company}: staying in touch"
+    body: |
+      Dear {first_name},
+
+      I would like to make sure we are in touch with the right people at {company}. Could you tell me who now looks after finance and legal matters, or introduce me to them?
+  A12:
+    subject: "{company}: a short call?"
+    body: |
+      Dear {first_name},
+
+      It has been a while since we last spoke. Would you have time for a short call in the next week or two?
+
+      If the timing is not right, just let me know and I will not chase.
+  # no decision maker is on the record yet: the email goes to one on the contacts export who has not taken part
+  A13:
+    subject: "{company}: your view on the work"
+    body: |
+      Dear {first_name},
+
+      We have been in conversation with colleagues of yours at {company}, and I would value your view as the work takes shape.
+
+      Would you have time for a short conversation? Or, if someone else would lead the decision on your side, I would be glad to know who.
+  A14:
+    subject: "{company}: where things stand"
+    body: |
+      Dear {first_name},
+
+      I would like to make sure I understand where things stand on your side. Could you let me know how you see the next steps, and whether a short call would help?
+  A15:
+    subject: "{company}: our proposal"
+    body: |
+      Dear {first_name},
+
+      I am following up on our proposal. Are there any questions I can answer, or would a short call help as you decide?
+  A16:
+    subject: "{company}: our next conversation"
+    body: |
+      Dear {first_name},
+
+      Following our meeting with your team on {last_meeting_date}, I would like to keep the conversation going. Could we book a short meeting to talk through what we have heard and the next steps?
+  A17:
+    subject: "{company}: a first meeting"
+    body: |
+      Dear {first_name},
+
+      Thank you for {company}'s interest in our work. I would like to suggest a first meeting, to understand your priorities and where we might help.
+
+      Would you have time in the next few weeks? Let me know what suits you.
+  A18:
+    subject: "An invitation from {firm}"
+    body: |
+      Dear {first_name},
+
+      Thank you for {company}'s interest in our work. I would be glad to invite you to a short conversation about how we help with AI assurance and controls, at a time that suits you.
+  A19:
+    subject: "Keeping in touch"
+    body: |
+      Dear {first_name},
+
+      I hope all is well at {company}. I wanted to stay in touch, and to say that I would be glad to help if anything comes up where {firm} could be useful.

@@ -13,6 +13,7 @@ are counts and name no company of another leader. Nobody else sees the page.
 from __future__ import annotations
 
 import calendar
+import re
 from collections import Counter
 from datetime import date
 from operator import itemgetter
@@ -20,6 +21,8 @@ from operator import itemgetter
 from calder_abm.config_loader import load_all
 from calder_abm.text import COPY, stage_label
 from dashboard import access, book, spend, ui
+from dashboard.views.words import covering_lines, name_list, theirs, with_owner
+from dashboard.views.words import whose as seen_through_cover
 from dashboard.queries import (
     marketing,
     marketing_measures,
@@ -109,7 +112,11 @@ def _when(conn, account_id: str, stage: str, before: str, review: str, between: 
     record (it is time passing), so it is always the review date that first showed it."""
     history = stage_history(conn, account_id, review)
     if stage != "Stalled" and history and history[-1]["stage"] == stage and before < history[-1]["occurred_at"][:10] <= review:
-        return f"on {_day(history[-1]['occurred_at'], review)}"
+        # a company that reached the stage, went quiet and came back did not come to it on the record's day: a review
+        # date after that day shows it elsewhere, so it is dated like going quiet, by the review date that shows it back
+        reached = history[-1]["occurred_at"][:10]
+        if not any(day >= reached and between[day].get(account_id) not in (None, stage) for day in between):
+            return f"on {_day(history[-1]['occurred_at'], review)}"
     first = review
     for day in sorted(between, reverse=True):
         if between[day].get(account_id) != stage:
@@ -186,13 +193,18 @@ def _is_are(n: int, one: str, many: str) -> str:
     return f"{n} {one}" if n == 1 else f"{n} {many}"
 
 
+def _long_days() -> int:
+    """The longer of the two periods the Marketing page counts (windows in config/marketing_measures.yaml): 330 days."""
+    return max(int(days) for days in load_all()["marketing_measures"]["windows"])
+
+
 def _programs(conn, review: str) -> list[dict]:
     """One row per program, largest budget first: the numbers the Marketing page already shows."""
     progress = program_progress(conn, review)
     recent = {
         row["scope"]: int(row["value_num"] or 0)
         for row in marketing_measures(conn, review)
-        if row["measure_key"] == "companies_touched" and row["window_days"] == 330
+        if row["measure_key"] == "companies_touched" and row["window_days"] == _long_days()
     }
     out = []
     for program in sorted(marketing(conn, review), key=lambda p: (-(p["spend"] or 0), p["program_name"])):
@@ -211,19 +223,21 @@ def _programs(conn, review: str) -> list[dict]:
     return out
 
 
-def _unknown(conn, rows: list[dict], whole: bool, programs: list[dict]) -> list[str]:
-    """What is still not known, in words. Each line is a count another page shows; a count of zero is left out."""
+def _unknown(conn, rows: list[dict], whole: bool, programs: list[dict], owners: dict[str, str] | None = None) -> list[str]:
+    """What is still not known, in words. Each line is a count another page shows; a count of zero is left out.
+    owners: whose company each one seen through a cover is, said after its name."""
     from calder_abm.intake import after_last_review
 
+    owners = owners or {}
     yours = "" if whole else "of your "
     lines = []
-    find = sorted(row["account_name"] for row in rows if row["attention"] == "Find out")
+    find = sorted(with_owner(row["account_name"], owners.get(row["account_id"], "")) for row in rows if row["attention"] == "Find out")
     if find:
         lines.append(
             f"{_is_are(len(find), f'{yours}company has', f'{yours}companies have')} a question to answer before more time is spent on "
             f"{'it' if len(find) == 1 else 'them'}: {_names(find)}."
         )
-    thin = sorted(row["account_name"] for row in rows if row["confidence"] == "Low")
+    thin = sorted(with_owner(row["account_name"], owners.get(row["account_id"], "")) for row in rows if row["confidence"] == "Low")
     if thin:
         lines.append(
             f"For {_is_are(len(thin), f'{yours}company', f'{yours}companies')} the records are too thin to be sure of the stage (low confidence): {_names(thin)}."
@@ -245,7 +259,8 @@ def _unknown(conn, rows: list[dict], whole: bool, programs: list[dict]) -> list[
         lines.append(f"Too few companies to judge {_is_are(len(unsure), 'program', 'programs')}: {_names(unsure, 12)}.")
     silent = [program["name"] for program in programs if program["recent"] == 0]
     if silent:
-        lines.append(f"{_is_are(len(silent), 'program', 'programs')} touched no company in the last 330 days: {_names(silent, 12)}.")
+        words = load_all()["today"]["partners_words"]
+        lines.append(words["silent_one" if len(silent) == 1 else "silent_many"].format(count=len(silent), days=_long_days(), names=_names(silent, 12)))
     notes = sum(row["n"] for row in quality(conn)[0]) if whole else 0
     if notes:
         lines.append(f"The files held {_is_are(notes, 'problem', 'problems')} that the tool wrote down and did not repair. They are listed on Data health.")
@@ -264,14 +279,17 @@ def build(conn, dates: list[str], review: str, user: dict, info: dict | None = N
     whole = access.scope(user) == "all"
     practice = access.sees_practice(user)
     everyone = pipeline_rows(conn, review)
-    rows = access.visible(user, everyone)
+    rows = access.visible(user, everyone, review)
+    # while the person covers for a leader on this review date: whose each of those companies is
+    owners = seen_through_cover(user, rows, review)
     start = period_start(dates, review, period)
     if start["kind"] == "launch":
         then = _at_launch(rows)
         # a record of the launch day itself counts as inside the period
         before = date.fromordinal(date.fromisoformat(start["date"]).toordinal() - 1).isoformat()
     else:
-        then = {row["account_id"]: row for row in access.visible(user, pipeline_rows(conn, start["date"]))}
+        # the same companies at the start of the period: a cover is read on the date the page shows, not that one
+        then = {row["account_id"]: row for row in access.visible(user, pipeline_rows(conn, start["date"]), review)}
         before = start["date"]
     now_counts = Counter(row["stage"] for row in rows)
     then_counts = Counter(row["stage"] for row in then.values())
@@ -283,7 +301,7 @@ def build(conn, dates: list[str], review: str, user: dict, info: dict | None = N
     # the companies behind each count, by name: the stage and the next step are the Pipeline page's own
     at_stage = {
         stage: [
-            {"account_id": row["account_id"], "name": row["account_name"], "label": row["label"], "step": row["title"] or "No step was chosen.", "who": row["who"] or ""}
+            {"account_id": row["account_id"], "name": with_owner(row["account_name"], owners.get(row["account_id"], "")), "label": row["label"], "step": row["title"] or "No step was chosen.", "who": row["who"] or ""}
             for row in sorted(rows, key=itemgetter("account_name"))
             if row["stage"] == stage
         ]
@@ -303,7 +321,12 @@ def build(conn, dates: list[str], review: str, user: dict, info: dict | None = N
         aside = f"The goal: {the_goal}"
     else:
         whose = f"{user['name']}'s {_is_are(len(rows), 'company', 'companies')}"
+        if owners:
+            # covering for a leader on this date: their companies are on the page too, and the page says so
+            whose = f"{user['name']}'s {_is_are(len(rows) - len(owners), 'company', 'companies')} and {name_list(theirs(rows, owners))}"
         headline = f"{signed} of your {_is_are(len(rows), 'company is', 'companies are')} signed."
+        if owners:
+            headline = f"{signed} of the {_is_are(len(rows), 'company', 'companies')} you look after {'is' if len(rows) == 1 else 'are'} signed."
         if practice:
             # the one count of the whole practice an account leader is given: the Overview's signed companies
             all_signed = sum(1 for row in everyone if row["stage"] == "Signed Agreement")
@@ -311,9 +334,11 @@ def build(conn, dates: list[str], review: str, user: dict, info: dict | None = N
         else:
             aside = "These are your companies only. The whole practice, with the marketing programs, is on management's page."
     forward, other = _moves(conn, rows, then, before, review, from_launch=start["kind"] == "launch")
+    for item in forward + other:
+        item["name"] = with_owner(item["name"], owners.get(item["account_id"], ""))
     signed_in = [item for item in forward if item["to"] == "Signed Agreement"]
     forward = [item for item in forward if item["to"] != "Signed Agreement"]
-    fresh = sorted(row["account_name"] for row in rows if row["account_id"] not in then)
+    fresh = sorted(with_owner(row["account_name"], owners.get(row["account_id"], "")) for row in rows if row["account_id"] not in then)
     programs = _programs(conn, review) if practice else []
     today = (info or {}).get("today") or {}
     return {
@@ -339,7 +364,9 @@ def build(conn, dates: list[str], review: str, user: dict, info: dict | None = N
         "spend": spend.for_companies(conn, review, rows) if practice else None,
         "programs_title": "What the marketing programs did" + ("" if whole else ", for the whole practice"),
         "association": (COPY["association"] + " " + COUNTED) if programs else "",
-        "unknown": _unknown(conn, rows, whole, programs),
+        "unknown": _unknown(conn, rows, whole, programs, owners),
+        # "Covering for Daniel Reyes until December 14, 2026", while the person covers for a leader on this date
+        "cover": covering_lines(user, review, rows),
     }
 
 
@@ -348,12 +375,12 @@ def touched(conn, review: str, user: dict, program_id: str) -> dict:
     for the program that had happened and arrived by the review date. An account leader is given the names
     of their own companies only, and the count of the rest.
     {"total": n, "mine": [{"account_id", "name", "label", "first", "last", "touches"}], "others": n}"""
-    names = {row["account_name"]: row for row in access.visible(user, pipeline_rows(conn, review))}
+    names = {row["account_name"]: row for row in access.visible(user, pipeline_rows(conn, review), review)}
     found = program_touches(conn, program_id, review, None)
     mine = [
         {
             "account_id": names[item["account_name"]]["account_id"],
-            "name": item["account_name"],
+            "name": with_owner(item["account_name"], access.covered_owner(user, names[item["account_name"]], review)),
             "label": stage_label(item["stage"]) if item["stage"] else "",
             "first": item["first_touch"],
             "last": item["last_touch"],
@@ -385,6 +412,29 @@ def _table(head: list[str], rows: list[list[str]]) -> list[str]:
     return [line(head), "| " + " | ".join("-" * width for width in widths) + " |", *[line(row) for row in rows]]
 
 
+# Text from a file is data (AGENTS.md rule 16), in the sheet too: a company's or a program's name is written so that a
+# Markdown viewer shows it as the letters it is. "<", ">" and a ready-made entity are written as entities, the signs
+# Markdown reads (a backslash, a backtick, square brackets, the table's "|") get a backslash, and a line break in a
+# name is a space. A name that begins with "=", "+", "-" or "@" gets an apostrophe in front, as in the record's CSV
+# (dashboard/record.py), because the table can be pasted into a spreadsheet, which would work it out as a formula.
+_ENTITY = re.compile(r"&(?=#?\w+;)")
+_SIGNS = re.compile(r"([\\`\[\]|])")
+FORMULA_STARTS = ("=", "+", "-", "@")
+
+
+def plain(text) -> str:
+    """Words that hold text from a file (a sentence with a company's name in it), safe inside the sheet."""
+    words = " ".join(str(text if text is not None else "").split())
+    words = _SIGNS.sub(r"\\\1", words)
+    return _ENTITY.sub("&amp;", words).replace("<", "&lt;").replace(">", "&gt;")
+
+
+def plain_name(text) -> str:
+    """A name from a file where it starts a table cell or a line of the sheet."""
+    words = plain(text)
+    return "'" + words if words.startswith(FORMULA_STARTS) else words
+
+
 def markdown(page: dict) -> str:
     """The page as one sheet of Markdown for the meeting: the same words and the same numbers."""
     review, period = page["review"], page["period"]
@@ -394,6 +444,7 @@ def markdown(page: dict) -> str:
         "",
         f"As of {ui.long_date(review)}. {page['whose']}. {period['label']}.",
         "",
+        *[line for cover in page.get("cover") or [] for line in (cover + ".", "")],
         f"**{page['headline']} {page['more']}**",
         "",
         page["aside"],
@@ -404,25 +455,25 @@ def markdown(page: dict) -> str:
     out += _table(["Stage", "Companies", f"Change {period['words']}"], [[row["label"], row["n"], change_words(row["change"])] for row in page["stages"]])
     out += ["", period["note"]]
     out += ["", f"## Signed {period['words']}", ""]
-    out += [f"- {item['name']} {item['text']}" for item in page["signed_in"]] or [f"- No company signed {period['words']}."]
+    out += [f"- {plain_name(item['name'])} {plain(item['text'])}" for item in page["signed_in"]] or [f"- No company signed {period['words']}."]
     out += ["", f"## What else changed {period['words']}", "", "Moved forward:", ""]
-    out += [f"- {item['name']} {item['text']}" for item in page["forward"]] or ["- No other company moved forward."]
+    out += [f"- {plain_name(item['name'])} {plain(item['text'])}" for item in page["forward"]] or ["- No other company moved forward."]
     out += ["", "Went quiet, moved back or closed:", ""]
-    out += [f"- {item['name']} {item['text']}" for item in page["other"]] or ["- No company went quiet, moved back or closed."]
+    out += [f"- {plain_name(item['name'])} {plain(item['text'])}" for item in page["other"]] or ["- No company went quiet, moved back or closed."]
     if page["programs"]:
         out += ["", f"## {page['programs_title']}", ""]
         out += _table(
             ["Program", "Budget", "Companies it touched", "Of those, moved forward", "Verdict"],
-            [[p["name"], money(p["budget"]), _shown(p["touched"]), _shown(p["moved"]), p["verdict"]] for p in page["programs"]],
+            [[plain_name(p["name"]), money(p["budget"]), _shown(p["touched"]), _shown(p["moved"]), p["verdict"]] for p in page["programs"]],
         )
         out += ["", page["association"]]
     if page.get("spend"):
         shared = page["spend"]
         out += ["", f"## {shared['title']} ({shared['tag'].lower()})", "", shared["line"], ""]
-        out += _table(shared["head"], [[line["name"], line["label"], line["programs"], line["share"]] for line in shared["rows"]])
+        out += _table(shared["head"], [[plain_name(line["name"]), line["label"], line["programs"], line["share"]] for line in shared["rows"]])
         out += ["", *shared["notes"]]
     out += ["", "## What we still do not know", ""]
-    out += [f"- {line}" for line in page["unknown"]] or ["- Nothing is waiting on this date."]
+    out += [f"- {plain(line)}" for line in page["unknown"]] or ["- Nothing is waiting on this date."]
     out += ["", "These are counts of what has happened, read from the records on file. Demonstration with synthetic data.", ""]
     return "\n".join(out)
 

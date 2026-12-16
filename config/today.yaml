@@ -14,6 +14,13 @@ follow_added_files: true
 # Only the newest days_kept of those days are built; the demonstration's own dates are always built.
 days_kept: 7
 
+# The look of the React pages (look B, "Command deck": web/src/styles/tokens.css): a dark deck, and a light twin
+# for a projector. theme is what a browser shows until its person chooses with the switch at the top of every page:
+# dark or light. The choice is then kept in that browser. Before a class on a projector, write light here and start
+# again: every browser that has not chosen opens in the light twin.
+look:
+  theme: dark
+
 # Today, the card "What changed, day by day": the newest days_shown days that have records about the
 # account leader's companies, looking back look_back_days from the review date. At most max_lines_per_day
 # records are listed for one day; the rest are counted.
@@ -43,16 +50,213 @@ my_monday:
     rest: Hold
   last_call_line: "The company reached a live stage and then went quiet. One call, then stop."
   # One colour for each heading, its count on the first tile and its cards. The word always stays beside
-  # the colour. Six-digit hex only; anything else falls back to grey.
+  # the colour. Six-digit hex only; anything else falls back to grey. The React pages draw the same six
+  # pencils from web/src/styles/tokens.css (--mark-act to --mark-rest); tests/test_look.py holds the two
+  # files equal, so change both together.
   colours:
-    act: "#123450"
-    push: "#1e7a4a"
-    find: "#a6650f"
-    last_call: "#9a4a36"
-    changed: "#6a4aa5"
-    rest: "#6b7482"
+    act: "#0e4a39"
+    push: "#1f5fa0"
+    find: "#8c5a0a"
+    last_call: "#a2402b"
+    changed: "#6b46a8"
+    rest: "#5c6962"
+
+# A company's row of labels (its page, Today's side panel, the call sheet). The stage and the trend are two answers
+# of the rules, and one word, Stalled, is both a stage and a trend: side by side they read "Stalled · Stalled". When
+# the trend's word is the stage's own word, the trend is written this way ({trend} in small letters), so the two read
+# as two things. Every other trend keeps its bare word.
+labels:
+  trend_same_as_stage: "Trend: {trend}"
+  # What is not known and is not a question ("Reporting lines inside this company are not on the file."): the small
+  # heading over those sentences, under the questions to confirm, on the company's page and on the call sheet.
+  also_not_known: "Also not known"
+
+# Start again, folded at the foot of Today: what it takes off the list and what it leaves. It takes every added file
+# and every note written back on a company's page (Write back). It does not take a person's own notes ("My notes",
+# config/my_notes.yaml): they are private, not on the list, and no rule reads them, so they stay (the owner's default
+# of November 28, 2026). "My notes" is that box's title (words > title in config/my_notes.yaml; a test holds the two
+# together). The sentence must say what happens: change both together.
+start_again:
+  takes: "Starting again takes every added file and every note written back on a company's page off the list."
+  keeps: "Your own notes (My notes) stay on their companies."
+  opens: "The demonstration list opens again."
+  untouched: "The demonstration list is not touched."
+
+# For the partners, "What is still not known": the programs that touched no company lately. {days} is the longer of
+# the two periods the Marketing page counts (windows in config/marketing_measures.yaml), read from that setting and
+# never written here, and the sentence says so: a number with no reason reads as chosen by the page.
+partners_words:
+  silent_one: "1 program touched no company in the last {days} days, the longer of the two periods the Marketing page counts (set in the settings): {names}."
+  silent_many: "{count} programs touched no company in the last {days} days, the longer of the two periods the Marketing page counts (set in the settings): {names}."
+
+# Said after a file was added (Today: "... was added: 2 tables read, 2 rows used.") and, before it is added, on the
+# screening of Add new data. A company name in the file that is not exactly a name on the list but is read as one
+# (dashboard/book.py, calder_abm/identity.py): one sentence for each name, {file_name} as the file writes it and
+# {list_name} as the list does. The rows about companies the person does not look after: a count, never a name
+# (AGENTS.md rule 13). They are added all the same (rule 26).
+added_words:
+  read_as: "'{file_name}' in this file was read as {list_name}."
+  read_as_probable: "'{file_name}' in this file was read as {list_name}, marked probable: it moves no stage."
+  will_read_as: "'{file_name}' in this file will be read as {list_name}."
+  will_read_as_probable: "'{file_name}' in this file will be read as {list_name}, marked probable: it moves no stage."
+  not_yours_one: "1 row was about a company that is not yours. It was added."
+  not_yours_many: "{rows} rows were about companies that are not yours. They were added."
+  will_not_yours_one: "1 row is about a company that is not yours. It will be added."
+  will_not_yours_many: "{rows} rows are about companies that are not yours. They will be added."
+  # Names in the person's own file that are on no company on the list. The rules make a company off the list from
+  # these kinds of record (off_list_record_types in config/scenario.yaml); a name that is close to a listed one but
+  # not close enough is linked to no company (review_min in config/scenario.yaml). Said before and after the add.
+  will_off_list: "{names} {is_are} on no company on the list. {Each} will be added as a company off the list, with no owner. Check the spelling if you meant one of your companies."
+  will_review: "{names} {is_are} close to a company on the list, but not close enough to link. {Their} rows will be kept and linked to no company."
+  # Before an add: rows dated after the latest day a record may count (the date on this computer, or accept_until).
+  will_held_one: "1 row is dated after {day}. It will be stored and not counted until that day has come."
+  will_held_many: "{rows} rows are dated after {day}. They will be stored and not counted until those days have come."
+  # After an add, when the added records brought more than one review date (rule 24: one for each day on which an
+  # added record starts to count, the newest days_kept of them). {dates}: those dates; {kept}: days_kept.
+  dates_added: "The list has a review date for each day a new record starts to count ({dates}), so each day can be looked at as it stood. At most the newest {kept} are kept."
+  # Said with it, or alone, when the add pushed a review date out. {dates}: the dates that went.
+  dates_dropped: "The review {date_dates} {dates} {is_are} no longer kept: the list keeps the newest {kept} of the dates that added records brought."
+  off_list: "{names} {is_are} on no company on the list. {Each} was added as a company off the list, with no owner."
+  review: "{names} {is_are} close to a company on the list, but not close enough to link. {Their} rows were kept and linked to no company."
 
 # The data packages: the folder, at the top of the project, that holds the weekly files an account leader
 # can add from the sidebar with no file chooser. A file already on the list is not offered again.
+# files: the packages, in the order they are added (the five Mondays practice/make_packages.py writes). Only a
+# file named here, and in the folder, is offered. A week named here that is not in the folder, and a CSV or Excel
+# file in the folder that is not named here (a second download, "2026-11-16 Week 1 (1).xlsx"), are said in one
+# sentence on Today and in the starter's window; the week's work goes on. Without files, every CSV or Excel file
+# at the top of the folder is a package, in the order of its name.
 data_packages:
   folder: "Data packages"
+  files:
+    - "2026-11-16 Week 1.xlsx"
+    - "2026-11-23 Week 2.xlsx"
+    - "2026-11-30 Week 3.xlsx"
+    - "2026-12-07 Week 4.xlsx"
+    - "2026-12-14 Week 5.xlsx"
+
+# A person's own folders of data (dashboard/folders.py; asked by Prithvi on December 6, 2026). After the sign-in an
+# account leader is asked which data to work on: the existing data (the demonstration and what was added to it), or a
+# folder of their own, which starts empty and holds only the files they add there. These are the words of that page,
+# of the name in the frame, and of what a folder says while it holds no company. Nothing here decides anything.
+folders:
+  title: "Which data do you want to work on?"
+  existing: "The existing data"
+  existing_line: "Calder Hollis, the demonstration."
+  new: "A new folder"
+  new_line: "Starts empty. Only the files you add are in it."
+  name: "Name the folder"
+  create: "Start the folder"
+  open: "Open"
+  yours: "Your folders"
+  made: "Started {day}"
+  empty: "No company yet"
+  companies_one: "1 company"
+  companies_many: "{n} companies"
+  switch: "Change the data"
+  no_company: "This folder has no company yet. Add your files on Today."
+  bad_name: "Give the folder a name of 1 to 40 characters, with a letter or a digit in it."
+  taken: "You already have a folder with that name."
+  too_many: "You have {n} folders, which is the most one person can have."
+  not_made: "The folder could not be made: the disk is full or the project folder cannot be written."
+  not_yours: "That folder is not one of yours."
+  # a company whose file names no owner: in a person's own folder it is theirs (the owner is otherwise read from the
+  # file, and a company with none is seen by management only)
+  owner_note: "{count} named no owner. In your own folder they are yours."
+
+# While the list is built again (dashboard/book.py, busy): the words of GET /api/busy, which a page may ask while it
+# waits. "what" is the change that was pressed; a step is named only when the build has reached it, and the steps
+# are counted as the build passes them, so the count is never ahead of the work. The line is said only after
+# show_after seconds and the seconds only after count_after, so a short wait shows neither. Nothing here decides
+# anything, and nothing here is read by the build.
+busy:
+  what:
+    adding: "Adding {name}"
+    saving: "Saving your note"
+    deleting: "Taking your note back"
+    taking_off: "Taking the added data off"
+    reading_with_ai: "Reading the new notes with AI"
+    building: "Building the list again"
+  steps:
+    reading: "Reading the files"
+    matching: "Matching companies"
+    rules: "Applying the rules"
+    placing: "Putting the new list in place"
+  line: "Step {n} of {of}: {step}"
+  dates: "review date {n} of {of}"
+  seconds: "{n} seconds so far"
+  show_after: 1
+  count_after: 4
+  slow_after: 15
+  slow: "This computer is busy, so it takes longer than usual. Nothing is lost."
+  very_slow_after: 40
+  very_slow: "Still building. Do not reload or press again: the list is built once, then every page shows it."
+  # Pipeline and For the partners answer while the list is built again, from the list as it was; they say so
+  newer: "The list is being built again. This page shows it as it was until the new one is ready."
+
+# Look B, "Command deck" (the owner's choice of November 30, 2026): the short words its pages draw beside a figure, a
+# mark or a line (dashboard/views/deck.py). Each says in a few words what the page already says in a sentence, and the
+# sentence is still sent. Nothing here decides anything, and no rule reads it.
+deck:
+  # A company's heartbeat line: its records of the last pulse_days days (182 is 26 weeks), each on its own day, and
+  # the days since its last real step (the rules' own quiet clock, the number Pipeline's "Days quiet" says).
+  # {weeks} is pulse_days in weeks.
+  pulse_days: 182
+  quiet: "Quiet"
+  quiet_day: "day quiet"
+  quiet_days: "days quiet"
+  # the number in a company's line (Today, Pipeline) with its unit: "3d" is 3 days quiet (Prithvi, December 1, 2026:
+  # "it is saying 2, not 2d like 2 days"); a screen reader hears "3 days quiet"
+  quiet_short: "{days}d"
+  quiet_info: "Days since the last real step: a reply, a click, an event, a meeting, a proposal step or a verbal yes. The line shows the last {weeks} weeks: a spike is a real step, a dot is another record, flat is quiet."
+  pulse_from: "{weeks} weeks"
+  pulse_to: "now"
+  pulse_name: "The last {weeks} weeks: {steps} with a real step, {others} with another record."
+  pulse_none: "The last {weeks} weeks: no record."
+  # The Marketing page counts the whole practice, not one leader's companies: said once under its name.
+  # {n} is the companies on the target list, {leaders} their owners.
+  practice_scope: "The whole practice: {n} target companies of {leaders} account leaders. An account leader's own pages show only their own."
+  # Figures: the short label under a big number.
+  companies_one: "company"
+  companies: "companies"
+  signed: "signed"
+  said_yes: "said yes"
+  # Overview's four numbers, by key: the short label under each (the long label and its help line are still sent)
+  overview:
+    signed: "signed"
+    act_now: "act now"
+    pipeline_value: "fees on open pursuits"
+    cycle_days: "days, median pursuit"
+  # Today
+  new_records_title: "New records"
+  record: "Record"
+  # A company's page and its call sheet
+  to_confirm: "To confirm"
+  note_one: "1 note"
+  notes: "{n} notes"
+  sheet:
+    title: "Call sheet"
+    print: "Print"
+    download: "Download"
+    records: "The records"
+    people: "Decision makers"
+    messages: "Last messages"
+    rules: "Written rules, not AI. It decides nothing."
+    # Where a record behind the step came from, in a word or two, by its file (the long words are "basis" in
+    # config/trace.yaml, and the sheet still says them). A file not named here keeps its long words.
+    basis:
+      notes.csv: "Seller's note"
+      crm_activities.csv: "CRM activity"
+      crm_opportunities.csv: "CRM deal"
+      crm_contacts.csv: "CRM contact"
+      referrals.csv: "Referral"
+      proposals.csv: "Proposal record"
+      firm_checks.csv: "Firm check"
+      email_events.csv: "Email event"
+      web_visits.csv: "Website visit"
+      event_attendance.csv: "Event record"
+      ad_events.csv: "Ad event"
+      content_events.csv: "Download"
+      billing.csv: "Billing record"
+      market_context.csv: "News item"
+    basis_crm_claim: "CRM claim"

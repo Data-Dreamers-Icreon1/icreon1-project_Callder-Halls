@@ -9,29 +9,46 @@ Nothing here calls a model, and no key is ever read or shown: the page is told o
 from __future__ import annotations
 
 from dashboard import ui
-from dashboard.views.words import long_dates, name_list
+from dashboard.views.words import long_dates, name_list, with_owner
 
 
 def _same(text: str) -> str:
     return " ".join((text or "").lower().split()).rstrip("?")
 
 
-def saved_hint(conn, account_id: str, review: str) -> str:
-    """Where a saved answer can be seen, when this computer cannot ask a new question."""
+def hint() -> str:
+    """Under an answer this computer cannot ask for: saved answers only (CALDER_AI_LIVE=off), or no key."""
     from dashboard import ask
+
+    return ask.saved_only() or "A new answer needs the key on this computer."
+
+
+def saved_hint(conn, account_id: str, review: str, user: dict) -> str:
+    """Where a saved answer can be seen, when this computer cannot ask a new question. Only the companies the
+    person reading may open are named (AGENTS.md rule 13): the saved answers are one file for everyone, so each is
+    kept only when access.may_open says this person opens that company on that answer's review date. A company seen
+    through a cover carries its owner's name, as on every page."""
+    from dashboard import access, ask
 
     saved = ask.saved_for()
     if not saved:
         return "No answer is saved yet."
-    names = {row["account_id"]: row["account_name"] for row in conn.execute("SELECT account_id, account_name FROM accounts")}
-    if any(item["account_id"] == account_id and item["review"] == review for item in saved):
+    rows = {row["account_id"]: dict(row) for row in conn.execute("SELECT account_id, account_name, owner FROM accounts")}
+    mine = [item for item in saved if item["account_id"] in rows and access.may_open(user, rows[item["account_id"]], item["review"])]
+    if not mine:
+        return ask.settings()["saved_none_yours"]
+    if any(item["account_id"] == account_id and item["review"] == review for item in mine):
         return "A saved answer is here for this company on this date: press the question below."
-    where = [f"{names.get(item['account_id'], item['account_id'])} as of {ui.long_date(item['review'])}" for item in saved]
+    where = []
+    for item in mine:
+        row = rows[item["account_id"]]
+        where.append(f"{with_owner(row['account_name'], access.covered_owner(user, row, item['review']))} as of {ui.long_date(item['review'])}")
     return f"Saved answers need no key. There is one for {name_list(where, limit=4)}."
 
 
-def box(conn, row: dict, review: str) -> dict:
-    """The words around the question box, and whether a new question can be sent from this computer."""
+def box(conn, row: dict, review: str, user: dict) -> dict:
+    """The words around the question box, and whether a new question can be sent from this computer. user is the
+    person signed in: the line about saved answers names only companies that person may open."""
     from dashboard import ask
 
     ready = ask.state()
@@ -41,7 +58,7 @@ def box(conn, row: dict, review: str) -> dict:
         "ready": bool(ready["ready"]),
         "agree": f"Send new questions (about ${cost['cost']:.3f} each)" if ready["ready"] else "",
         "agree_help": f"A new question sends this record, with the names replaced, to {ready['model']}. A saved answer is shown with no call and no cost." if ready["ready"] else "",
-        "saved_only": "" if ready["ready"] else f"Only saved answers show on this computer. {saved_hint(conn, row['account_id'], review)}",
+        "saved_only": "" if ready["ready"] else f"Only saved answers show on this computer. {saved_hint(conn, row['account_id'], review, user)}",
         "placeholder": f"What are we doing with {row['account_name']}?",
         "label": "Your question",
         "button": "Ask",
@@ -86,17 +103,14 @@ def answer(result: dict, row: dict, ready: bool, cost: str) -> dict:
     out["next"] = [text for text in offered if _same(text) != _same(result["question"])]
     if result["status"] == "unavailable":
         out["why"] = result["why"]
-        out["hint"] = "" if ready else "A new answer needs the key on this computer."
+        out["hint"] = "" if ready else hint()
         # no saved answer fits the record as it is now: one press sends this question, and the press is the yes to its cost
         out["send"] = f"{'Answer again from the new records' if result.get('changed') else 'Send this question'} ({cost})" if ready else ""
         return out
     if result["status"] != "answered":
         out["cannot"] = words["cannot"]
-        out["why"] = (
-            "Nothing in the record answers this."
-            if result["status"] == "cannot"
-            else "An answer was written, but it did not pass the fact check, so it is not shown: " + "; ".join(result["problems"][:4]) + "."
-        )
+        # a failed answer says so in one plain sentence (ask.failed_words); the checker's own list holds rule codes
+        out["why"] = "Nothing in the record answers this." if result["status"] == "cannot" else result["why"]
         return out
     numbers = {item["id"]: item["n"] for item in result["cited"]}
     out["sentences"] = [{"text": long_dates(item["text"]), "cites": sorted(numbers[source] for source in item["sources"])} for item in result["sentences"]]

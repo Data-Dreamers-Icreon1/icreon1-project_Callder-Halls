@@ -1,0 +1,172 @@
+# The forecast (dashboard/forecast.py): will a company with an open opportunity sign within the next six months? A
+# small model learned from what happened to the companies in this list. Prithvi's decision of November 27, 2026:
+# "it will be a forecast option, that's all, nothing else". It is the one forecast in the tool (AGENTS.md rules 1
+# and 34). It decides nothing: no stage, trend, confidence, step, priority, order of work or other page reads it, and
+# it is stored nowhere. It never reads the stage labels' percentages in config/stages.yaml.
+
+horizon_days: 180          # the question it answers: does the company sign within this many days?
+snapshot_every_days: 14    # an open opportunity is looked at every 14 days, from the day its first CRM record counted
+test_rounds: 5             # its test: the companies are split into 5 groups, each forecast by a model that never saw it
+shrink: 1.0                # how strongly its weights are pulled towards zero (a steadier fit; it does not make 21 signings many)
+min_signed: 8              # fewer companies than this that signed within the horizon in the history: no forecast
+# the test is told in three bands, cut where the page's own rounded words change: "about 2 in 10 or less" (under
+# 0.25), "about 3 to 6 in 10", "about 7 in 10 or more" (0.65 and over)
+bands: [0.25, 0.65]
+shown_reasons: 4           # at most this many inputs under "What moved it most", the largest first
+min_effect: 0.15           # an input that moved the chance less than this (on the model's own scale) is not named
+client_recent_days: 730    # "already a client": a bill dated in the two years before the moment
+
+# The kinds of record it reads (signal types in config/signal_model.yaml). The firm's own outreach and ads are not
+# read (rule 6), nor the tone (rule 14); a probable company match is not read (rule 7). A program's records
+# (referrals, events, content, email clicks: every kind that names a program) are not read either, so no line can be
+# taken for a program's effect (rule 4).
+opens: crm_stage_claim     # the first CRM record of an opportunity, once it counted, opens it
+signed: [agreement_signed]
+lost: [opportunity_lost, lost_at_orals, lost_at_shortlist, independence_blocked]
+step_forward: [discovery_meeting, need_confirmed, proposal_sent, verbal_yes, shortlist, orals_held, legal_review, second_quote_received, rfp_received, budget_confirmed, timeline_confirmed]
+client_took_part: [meeting_decider, meeting_staff, discovery_meeting, need_confirmed, verbal_yes, orals_held, second_quote_received, rfp_received, shortlist, legal_review, budget_confirmed, timeline_confirmed, inbound_inquiry]
+discovery: [discovery_meeting]
+decision_maker: [meeting_decider]
+need: [need_confirmed]
+proposal: [proposal_sent]
+verbal: [verbal_yes]
+bills: [billing_history]
+# a check opened and not yet cleared: each pair is the record that opens it and the one that clears it
+checks:
+  - [second_quote_required, second_quote_received]
+  - [conflict_opened, conflict_cleared]
+  - [independence_opened, independence_cleared]
+  - [acceptance_opened, acceptance_cleared]
+# setbacks; a check that is still open (conflict_open, acceptance_held) is counted under checks, not here
+setbacks: [champion_left, contact_left, budget_freeze, changed_priorities, procurement_delay, negative_reply, meeting_cancelled, leadership_change]
+
+# Each input is cut at a ceiling before it is read, so one company with many records counts as many, no more.
+months_cap: 12
+months_scale: 6
+deciders_cap: 3
+checks_cap: 2
+setbacks_cap: 2
+
+words:
+  tab: Forecast
+  title: Forecast for this company
+  tag: Forecast
+  chance: "About {n} in 10 that {company} signs by {day}."
+  chance_low: "Less than 1 in 20 that {company} signs by {day}."
+  chance_high: "More than 19 in 20 that {company} signs by {day}."
+  # for a company with more than one opportunity on the record by the date: which one the tab speaks of, named as the
+  # company's page names it elsewhere (the Deals tab, How we got here): its name on the deal file, then its id
+  which_open: "This is about its open opportunity, {named}. A record that names another opportunity is not read."
+  which_ended: "This is about its latest opportunity, {named}."
+  moved_title: What moved it most
+  moved_note: "This is what the model weighed, against an average moment in its history. It is not why a client signs."
+  raises: raises it
+  lowers: lowers it
+  since_step: "The last step forward was {ago} before this date."
+  since_step_today: "The last step forward was on this date."
+  since_step_none: "No step forward since its opportunity opened, {ago} before this date."
+  since_step_none_today: "Its opportunity opened on this date, with no step forward yet."
+  since_client: "The client last took part {ago} before this date."
+  since_client_today: "The client last took part on this date."
+  since_client_none: "The client has not taken part since its opportunity opened, {ago} before this date."
+  since_client_none_today: "Its opportunity opened on this date; the client has not taken part since."
+  discovery_yes: "A discovery meeting is on the record."
+  discovery_no: "No discovery meeting yet."
+  discovery_what: a discovery meeting
+  deciders_one: "1 meeting with a decision maker is on the record."
+  deciders_many: "{n} meetings with a decision maker are on the record."
+  deciders_none: "No meeting with a decision maker yet."
+  deciders_what: a meeting with a decision maker
+  need_yes: "The client's need is confirmed."
+  need_no: "The client's need is not confirmed yet."
+  need_what: a confirmed need
+  proposal_yes: "A proposal was sent."
+  proposal_no: "No proposal sent yet."
+  proposal_what: a proposal sent
+  verbal_yes: "A verbal yes is on the record."
+  verbal_no: "No verbal yes yet."
+  verbal_what: a verbal yes
+  checks_one: "1 check is still open (a second quote, a conflict, independence or acceptance)."
+  checks_many: "{n} checks are still open (a second quote, a conflict, independence or acceptance)."
+  checks_none: "No check is open."
+  checks_what: an open check
+  setbacks_one: "1 setback is on the record, such as a contact who left or a budget freeze."
+  setbacks_many: "{n} setbacks are on the record, such as a contact who left or a budget freeze."
+  setbacks_none: "No setback on the record."
+  setbacks_what: a setback
+  client_yes: "Already a client: a bill from the last two years is on file."
+  client_no: "No bill from the last two years is on file."
+  client_what: a bill from the last two years
+  unseen: "No moment it learned from had {what}, so it could not weigh this company's."
+  totals_title: Your companies
+  practice_title: The practice
+  mine_one: "You have 1 company with an open opportunity on this date."
+  mine_many: "Your {count} companies with an open opportunity on this date: {expected} of them may sign by {day}, their chances added up."
+  mine_none: "None of your companies has an open opportunity on this date."
+  practice: "Across the practice, {count} companies with an open opportunity: {expected} of them may sign by {day}, their chances added up."
+  expected_few: fewer than 1
+  expected_about: "about {n}"
+  # The chance as ten marks on the company's page (dashboard/views/proof.py, forecast_tab): what the ten are, and both
+  # sides. "would be": the chance is inferred from past moments, not a count of them (rule 2).
+  both: "Of 10 moments like this one, about {n} would be followed by a signing within {months} months and about {m} would not."
+  both_low: "Of 20 moments like this one, fewer than 1 would be followed by a signing within {months} months."
+  both_high: "Of 20 moments like this one, more than 19 would be followed by a signing within {months} months."
+  # its test in three bands, as bars in ink, and the line for the band this company's chance is in
+  band_low: "About {lo} in 10 or less"
+  band_middle: "About {m1} to {m2} in 10"
+  band_high: "About {hi} in 10 or more"
+  band_said: "{signed} of {said}"
+  test_line: "When it said {band}, the company signed within {months} months {signed} of {said} times."
+  how_title: How it was made
+  # the tag in a few words, beside the tab's name (rule 34: labelled a forecast that can be wrong)
+  tag_short: "Forecast · may be wrong"
+  # look B (November 30, 2026): the chance as a figure's words, cut from the sentence above it ("About 7 in 10" of
+  # "About 7 in 10 that ABC Corp signs by May 29, 2027."), and the title over "What moved it most" in two words, by
+  # what the lines under it say: every one raises it, every one lowers it, or some of each
+  figure: "About {n} in 10"
+  figure_low: "Less than 1 in 20"
+  figure_high: "More than 19 in 20"
+  moved_raised: "Raised by"
+  moved_lowered: "Lowered by"
+  moved_both: "Moved by"
+  made: "Learned from this list's own history: {companies} companies whose opportunities it could learn from, looked at every {every} days ({moments} moments in all), and whether each signed within {months} months. Each moment reads only what was on the record then, and only moments whose {months} months had passed by this date are learned from. In this prototype that history is made up, like all its data; on the firm's own records it would be learned from them."
+  tested: "Tested in {rounds} rounds on past moments of companies it had not seen. When it said about {lo} in 10 or less, the company signed within {months} months {a} of {b} times; about {m1} to {m2} in 10, {c} of {d} times; about {hi} in 10 or more, {e} of {f} times."
+  order: "Given one moment that led to a signing and one that did not, it gave the higher chance to the one that signed {auc} times in 100."
+  forward: "Checked forward: on {day}, learning only from what was on the record then, it gave the {count} companies with an open opportunity chances adding up to {expected}; in the {months} months after, {signed} of them signed."
+  forward_none: "Checked forward: on {day} there was too little history to forecast, so it cannot be checked forward yet."
+  not: "It is inferred from past sales and can be wrong. It does not change the next step, which the written rules choose, and nothing else on the list reads it."
+  too_little: "Too little history on this date to learn from: {signed} signed within {months} months of a moment on the record, and the forecast needs {need}."
+  no_sale: "{company} has no open opportunity on this date, so there is nothing to forecast."
+  signed: "{company} has signed. There is nothing to forecast."
+  lost: "{company}'s opportunity was lost. There is nothing to forecast."
+
+# What moved it most, each line in a few words (dashboard/views/proof.py, forecast_tab): the same facts as words, read
+# by forecast._reason with these words instead, so the short line and the long one never say different things.
+words_short:
+  since_step: "Last step forward {ago} ago"
+  since_step_today: "Step forward today"
+  since_step_none: "No step forward in {ago}"
+  since_step_none_today: "Opened today"
+  since_client: "Client active {ago} ago"
+  since_client_today: "Client active today"
+  since_client_none: "Client silent for {ago}"
+  since_client_none_today: "Opened today"
+  discovery_yes: "Discovery meeting"
+  discovery_no: "No discovery meeting"
+  deciders_one: "1 decision-maker meeting"
+  deciders_many: "{n} decision-maker meetings"
+  deciders_none: "No decision-maker meeting"
+  need_yes: "Need confirmed"
+  need_no: "Need not confirmed"
+  proposal_yes: "Proposal sent"
+  proposal_no: "No proposal yet"
+  verbal_yes: "Verbal yes"
+  verbal_no: "No verbal yes"
+  checks_one: "1 open check"
+  checks_many: "{n} open checks"
+  checks_none: "No open check"
+  setbacks_one: "1 setback"
+  setbacks_many: "{n} setbacks"
+  setbacks_none: "No setback"
+  client_yes: "Already a client"
+  client_no: "Not a client yet"

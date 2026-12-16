@@ -23,6 +23,28 @@
 #           here off the list, after a confirmation, so the list is the demonstration alone again. The
 #           data admin does the same, and takes off one data set at a time, on Open data.
 
+# cover:    cover for leave (a holiday, sick leave). Between two dates, the colleague named in "by" opens the
+#           companies of the account leader named in "for" as well as their own, on every page an account leader
+#           has (Today, Pipeline, a company's page, For the partners, Ask, the call sheet and Write back). The leader
+#           who is away still sees his own. Both must be account leaders, named by their user id below. The pages
+#           say "Covering for <name> until <date>" and show whose each of those companies is; a note the colleague
+#           writes keeps the colleague's name as its author. A cover is for its two people only: it is not passed
+#           on when the colleague is covered by someone else. Management, marketing and the data admin are not changed.
+#           What is a person's own is not changed either: the colleague's handover sheet, and "Your companies" on
+#           the Forecast, hold the colleague's own companies only (a covered company is its owner's).
+#           There is no page to set a cover: whoever runs the tool writes it here (who may do that is a decision
+#           for the team). A cover that names an unknown person or someone who is not an account leader, names one
+#           person twice, or ends before it starts, is refused when the tool starts, with a sentence that says why.
+#
+#           "from" and "to" are compared with the review date the pages show, not with the date on the computer.
+#           Every page answers for one review date, and a person can step back to an earlier one: the same page on
+#           the same date then shows the same companies whenever it is opened, the call sheet of a date is the same
+#           sheet tomorrow, and the demonstration (which moves through review dates with the data packages, not with
+#           the calendar) and the tests play the same on any day. Both dates count: a cover from December 1 to
+#           December 14 holds on a review date of December 1 and on one of December 14.
+cover: []
+#  - {for: daniel, by: maya, from: 2026-12-01, to: 2026-12-14, reason: holiday}
+
 # Who the sign-in screen offers. A list of user ids: only those people are offered. all: everyone below.
 # The presentation shows one user, the account leader Daniel Reyes. The other people are kept as they are:
 # write "offer: all" to offer them again. (The tests offer everyone, so every role is still tested.)

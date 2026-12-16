@@ -24,11 +24,15 @@ Every page is then built as of that day, and the days before it stay on the list
 from __future__ import annotations
 
 import csv
+import functools
 import json
 import os
 import shutil
 import sqlite3
 import tempfile
+import threading
+import time
+from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -40,11 +44,197 @@ BOOK_NAME = "_book"
 ID_COLUMNS = {"crm_activities.csv": "activity_id", "proposals.csv": "proposal_id", "notes.csv": "note_id"}
 TARGETS = "target_accounts.csv"
 OPPS = "crm_opportunities.csv"
+TASKS = "crm_tasks.csv"  # the firm's own tasks: no rule reads them, so they move no review date and are no new record
 AI_MARK = "read_with_ai.txt"
+PAGE_NAME = "Calder-Hollis-Partner-View.html"
+PAGE_MARK = ".partner-page-for"  # beside the list's offline page: which build of the list it was written from
+PAGE_AI = ".partner-page-ai"  # beside the list: the page's AI line as the build said it (it depends on CALDER_AI then)
+_PAGE_LOCK = threading.Lock()  # one writer of the offline page at a time in this program
 
 
 class BookError(Exception):
     """The list could not be built. The message is safe to show."""
+
+
+# ----------------------------------------------------------------------------- what is being built (GET /api/busy)
+
+# What the list is being built for and the step the build is on, while a change runs. It is read without the list's
+# lock (busy), so a page that waits can say what is happening. A step is set when the build reaches it, never before:
+# the count is never ahead of the work. "what" is empty when nothing is being built. The words are config/today.yaml.
+BUILDING: dict = {"what": "", "since": "", "step": "", "steps": [0, 0], "dates": [0, 0]}
+STEPS = ("reading", "matching", "rules", "placing")
+_BUSY_LOCK = threading.Lock()  # a short lock of its own, never the list's
+_BUSY: dict = {"owner": None, "started": 0.0, "placed": False}
+
+
+class _Swap:
+    """The list in place is read whole. Pages that read it share this; putting a new list in place (its database, its
+    manifest, its report, together) takes it alone, for the moment of the swap, so no page reads while the files are
+    replaced one by one, and no file is replaced while a page has it open (which Windows would refuse). A page waits
+    at most for that moment; the swap waits for the pages reading, and new pages wait behind it."""
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition(threading.Lock())
+        self._readers = 0
+        self._writing = False
+        self._waiting = 0
+
+    @contextmanager
+    def reading(self):
+        with self._cond:
+            while self._writing or self._waiting:
+                self._cond.wait()
+            self._readers += 1
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._readers -= 1
+                if not self._readers:
+                    self._cond.notify_all()
+
+    @contextmanager
+    def swapping(self):
+        with self._cond:
+            self._waiting += 1
+            try:
+                while self._writing or self._readers:
+                    self._cond.wait()
+            finally:
+                self._waiting -= 1
+            self._writing = True
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._writing = False
+                self._cond.notify_all()
+
+
+SWAP = _Swap()
+
+
+@contextmanager
+def reading(shared: bool = True):
+    """While the block runs, the list in place is not replaced: open its database and read its manifest inside it.
+    shared=False for the change that is building the list itself (it puts the new list in place: it must not wait for
+    itself)."""
+    if not shared:
+        yield
+        return
+    with SWAP.reading():
+        yield
+
+
+def newer_line() -> str:
+    """Said on a page that was answered while a change builds the list, from the list as it was: empty when no change
+    is under way, or when its new list is already in place."""
+    with _BUSY_LOCK:
+        waiting = bool(BUILDING["what"]) and not _BUSY["placed"]
+    return str(_busy_words().get("newer") or "") if waiting else ""
+
+
+def _busy_words() -> dict:
+    return load_all()["today"].get("busy") or {}
+
+
+@contextmanager
+def building(key: str, name: str = ""):
+    """While the block runs, BUILDING says what is being built (busy.what in config/today.yaml) and starts at its first
+    step, "Reading the files". Only the outermost block of a thread sets it: saving a note builds the list inside, and
+    the page still says "Saving your note". It is cleared when the block ends, whether the change worked or not."""
+    me = threading.get_ident()
+    with _BUSY_LOCK:
+        mine = _BUSY["owner"] is None
+        if mine:
+            words = _busy_words()
+            what = str((words.get("what") or {}).get(key) or key).replace("{name}", name).strip()
+            _BUSY.update(owner=me, started=time.monotonic(), placed=False)
+            BUILDING.update(
+                what=what,
+                since=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+                step=str((words.get("steps") or {}).get(STEPS[0]) or ""),
+                steps=[1, len(STEPS)],
+                dates=[0, 0],
+            )
+    try:
+        yield
+    finally:
+        if mine:
+            with _BUSY_LOCK:
+                BUILDING.update(what="", since="", step="", steps=[0, 0], dates=[0, 0])
+                _BUSY.update(owner=None, started=0.0, placed=False)
+
+
+def _placed() -> None:
+    """The new list is in place (called inside the swap): a page read from now on is the new list, not an older one."""
+    with _BUSY_LOCK:
+        if _BUSY["owner"] == threading.get_ident():
+            _BUSY["placed"] = True
+
+
+def _stage(stage: str, done: int = 0, total: int = 0) -> None:
+    """The build has reached this stage (one of STEPS); for "rules", done of total review dates are finished. Called at
+    the stage boundaries of the build (pipeline._build, rebuild). A thread that does not own BUILDING changes nothing."""
+    with _BUSY_LOCK:
+        if _BUSY["owner"] != threading.get_ident():
+            return
+        BUILDING.update(
+            step=str((_busy_words().get("steps") or {}).get(stage) or ""),
+            steps=[STEPS.index(stage) + 1, len(STEPS)],
+            dates=[done, total] if stage == "rules" else [0, 0],
+        )
+
+
+def busy_while(key: str, name_of=None):
+    """A change that builds the list: BUILDING says busy.what[key] while it runs. name_of(*args, **kwargs) gives the
+    name in the words ("Adding {name}")."""
+
+    def wrap(change):
+        @functools.wraps(change)
+        def run(*args, **kwargs):
+            with building(key, name_of(*args, **kwargs) if name_of else ""):
+                return change(*args, **kwargs)
+
+        return run
+
+    return wrap
+
+
+def busy() -> dict:
+    """What GET /api/busy answers, read without the list's lock: whether the list is being built, for what, since when,
+    the step it is on (n of m, and the review date the rules are on), and the finished words a waiting page shows
+    (rule 31). The line is given only after show_after seconds and the seconds only after count_after, so a short wait
+    shows neither; a sentence for a long wait comes after slow_after and very_slow_after seconds."""
+    with _BUSY_LOCK:
+        state, started = {key: (list(value) if isinstance(value, list) else value) for key, value in BUILDING.items()}, _BUSY["started"]
+    if not state["what"]:
+        return {"busy": False}
+    words = _busy_words()
+    seconds = max(0, int(time.monotonic() - started))
+    n, of = state["steps"]
+    done, dates = state["dates"]
+    on_date = min(done + 1, dates) if dates else 0
+    line = str(words.get("line") or "{step}").format(n=n, of=of, step=state["step"])
+    if dates:
+        line += " (" + str(words.get("dates") or "{n} of {of}").format(n=on_date, of=dates) + ")"
+    later = ""
+    if seconds >= int(words.get("very_slow_after") or 40):
+        later = str(words.get("very_slow") or "")
+    elif seconds >= int(words.get("slow_after") or 15):
+        later = str(words.get("slow") or "")
+    return {
+        "busy": True,
+        "what": state["what"],
+        "since": state["since"],
+        "seconds": seconds,
+        "step": state["step"],
+        "steps": {"n": n, "of": of},
+        "dates": {"n": on_date, "of": dates} if dates else None,
+        "line": line if seconds >= int(words.get("show_after") or 0) else "",
+        "seconds_line": str(words.get("seconds") or "{n}").format(n=seconds) if seconds >= int(words.get("count_after") or 0) else "",
+        "later": later,
+    }
 
 
 def _runs_dir(runs_dir: Path | None) -> Path:
@@ -53,6 +243,49 @@ def _runs_dir(runs_dir: Path | None) -> Path:
     from dashboard.open_data import runs_root
 
     return runs_root()
+
+
+WORK = ".calder-book-"  # the hidden folder a build of the list works in, named with its program's number
+
+
+def clear_left_work(runs_dir: Path | None = None) -> int:
+    """Remove the hidden work folders a build left behind when its program was killed part-way (found by the launch
+    tester on November 28, 2026: 1 to 16 MB each, kept until Start again). Called when the service starts. A folder
+    is removed only when the program that made it is gone, so a build that another program is doing now is never
+    touched; one with no number in its name (made by a copy from before this) only when it is an hour old. The list
+    in place is never in such a folder. It never raises, and says how many it removed."""
+    removed = 0
+    try:
+        root = book_dir(runs_dir)
+        left = sorted(path for path in root.glob(f"{WORK}*") if path.is_dir() and not path.is_symlink()) if root.is_dir() else []
+    except Exception:  # noqa: BLE001  (a tidy-up must never stop a start)
+        return 0
+    for path in left:
+        try:
+            number = path.name[len(WORK):].split("-", 1)[0]
+            if number.isdigit():
+                if int(number) == os.getpid() or _program_runs(int(number)):
+                    continue
+            elif time.time() - path.stat().st_mtime < 3600:
+                continue
+            shutil.rmtree(path)
+            removed += 1
+        except OSError:
+            continue
+    return removed
+
+
+def _program_runs(number: int) -> bool:
+    """Is a program with this number running on this computer? In doubt, yes."""
+    if os.name == "nt":  # there, asking this way would end the program
+        return True
+    try:
+        os.kill(number, 0)
+    except ProcessLookupError:
+        return False
+    except Exception:  # noqa: BLE001  (not allowed to ask, or a system that cannot say)
+        return True
+    return True
 
 
 def book_dir(runs_dir: Path | None = None) -> Path:
@@ -84,12 +317,72 @@ def current_db(runs_dir: Path | None = None) -> Path:
 
 
 def page_path(runs_dir: Path | None = None) -> Path:
-    """The offline partner page for the list that is showing (the export)."""
+    """The offline partner page for the list that is showing (the export).
+
+    The demonstration's page is the one its build wrote. The one list's page is written here, the first time it is
+    asked for after a build, and kept until the next build. Only management and the data admin may download it
+    (AGENTS.md rule 13) and no page reads it, yet every added file and every saved note used to wait for it: 7 to 9 MB,
+    a tenth of each build (measured November 27, 2026). It is the same page, byte for byte, as the build wrote.
+    When it cannot be written, the path returned is of a file that is not there, so the page of an older list is
+    never offered as this one's."""
     if current_db(runs_dir) == book_db(runs_dir):
-        return book_dir(runs_dir) / "out" / "Calder-Hollis-Partner-View.html"
+        return _list_page(runs_dir)
     from calder_abm.paths import partner_html_path
 
     return partner_html_path()
+
+
+def _list_mark(db: Path) -> str:
+    """What tells one build of the list from the next: the time, the size and the number of its file."""
+    info = db.stat()
+    return f"{info.st_mtime_ns} {info.st_size} {info.st_ino}"
+
+
+def _list_page(runs_dir: Path | None) -> Path:
+    out = book_dir(runs_dir) / "out"
+    page, mark_file, db = out / PAGE_NAME, out / PAGE_MARK, out / "calder_abm.db"
+    not_there = out / (PAGE_NAME + ".not-written")  # never made: what is returned when the page cannot be written
+    with _PAGE_LOCK:
+        try:
+            # read before the list is: a list replaced while the page is written leaves a mark that is old, never new
+            mark = _list_mark(db)
+        except OSError:
+            return not_there
+        try:
+            if page.exists() and mark_file.read_text(encoding="utf-8") == mark:
+                return page
+        except OSError:
+            pass
+        try:
+            from calder_abm.partner_view import write_partner_view
+
+            try:  # the AI line as the build said it; a list with none kept says it from the switch as it is now
+                label = (out / PAGE_AI).read_text(encoding="utf-8")
+            except OSError:
+                label = None
+            with tempfile.TemporaryDirectory(prefix=".calder-page-", dir=out) as temp:
+                fresh, note = Path(temp) / PAGE_NAME, Path(temp) / PAGE_MARK
+                write_partner_view(db, fresh, label)
+                note.write_text(mark, encoding="utf-8")
+                mark_file.unlink(missing_ok=True)  # between the two replaces the page carries no mark: it is not offered
+                os.replace(fresh, page)
+                os.replace(note, mark_file)
+        except Exception as exc:  # the list itself is whole; only this download is not offered
+            print(f"The offline partner page could not be written, so it is not offered for download. ({type(exc).__name__}: {exc})")
+            return not_there
+    return page
+
+
+def _drop_list_page(runs_dir: Path | None) -> None:
+    """A new list is in place: the page written from the list before it is removed, so that no page of an older
+    list lies beside this one. The next person who may download it has it written again (page_path)."""
+    out = book_dir(runs_dir) / "out"
+    with _PAGE_LOCK:
+        for path in (out / PAGE_MARK, out / PAGE_NAME):  # the mark first: a page without its mark is never offered
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def read_with_ai(runs_dir: Path | None = None) -> bool:
@@ -118,8 +411,17 @@ def clock() -> str:
     """The date on this computer, as YYYY-MM-DD. CALDER_TODAY replaces it (the tests set it)."""
     fixed = (os.environ.get("CALDER_TODAY") or "").strip()
     if fixed:
-        return date.fromisoformat(fixed).isoformat()
+        return _day(fixed, "CALDER_TODAY")
     return datetime.now().astimezone().date().isoformat()  # the local date, as the person at this computer reads it
+
+
+def _day(text: str, where: str) -> str:
+    """A date written in a setting, as YYYY-MM-DD; a date that cannot be read is said in one sentence that names the
+    setting (found November 26, 2026: "2026-12-41" stopped every page with no word of why)."""
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError:
+        raise BookError(f"The date {text!r} in {where} cannot be read. Write it as YYYY-MM-DD, for example 2026-12-14, and start again.") from None
 
 
 def latest_day(cfg: dict | None = None) -> str:
@@ -129,7 +431,8 @@ def latest_day(cfg: dict | None = None) -> str:
     conf = (cfg or load_all())["today"]
     until = os.environ.get("CALDER_ACCEPT_UNTIL")
     until = str(conf.get("accept_until") or "").strip() if until is None else until.strip()
-    return max(clock(), date.fromisoformat(until).isoformat()) if until else clock()
+    where = "CALDER_ACCEPT_UNTIL" if os.environ.get("CALDER_ACCEPT_UNTIL") is not None else "accept_until in config/today.yaml"
+    return max(clock(), _day(until, where)) if until else clock()
 
 
 def count_day(occurred_at: str, received_at: str = "") -> str:
@@ -144,6 +447,13 @@ def count_day(occurred_at: str, received_at: str = "") -> str:
     return max(happened, arrived)
 
 
+def base_dates(cfg: dict) -> list[str]:
+    """The review dates a list starts from: the demonstration's, or none in a folder of a person's own data."""
+    from dashboard import folders
+
+    return [] if folders.own() else list(cfg["scenario"]["review_dates"])
+
+
 def review_dates(base: list[str], days: list[str], cfg: dict | None = None) -> tuple[list[str], dict]:
     """The review dates to build the list for, and what to say about them.
 
@@ -153,8 +463,24 @@ def review_dates(base: list[str], days: list[str], cfg: dict | None = None) -> t
     the newest added record. Nothing here reads a rule or a company.
     """
     cfg = cfg or load_all()
-    last = base[-1]
     cap = latest_day(cfg)
+    if not base:
+        # a folder of a person's own data (dashboard/folders.py): there is no demonstration to start from, so the
+        # review dates are the folder's own, the newest days_kept days on which a record of its files starts to
+        # count, never later than the date on the computer; with no dated record yet, the date on the computer.
+        # Nothing "moved": the folder has no date before its files.
+        within = sorted({day for day in days if day <= cap})
+        dates = within[-max(1, int(cfg["today"].get("days_kept") or 7)):] or [clock()]
+        return dates, {
+            "demo_last": dates[-1],
+            "last": dates[-1],
+            "moved": False,
+            "latest_day": cap,
+            "held": sum(1 for day in days if day > dates[-1]),
+            "next_held": min((day for day in days if day > dates[-1]), default=""),
+            "added": [],
+        }
+    last = base[-1]
     follow = bool(cfg["today"].get("follow_added_files", True))
     within = sorted({day for day in days if last < day <= cap}) if follow else []
     dates = list(base) + within[-max(1, int(cfg["today"].get("days_kept") or 7)):]
@@ -165,19 +491,64 @@ def review_dates(base: list[str], days: list[str], cfg: dict | None = None) -> t
         "latest_day": cap,
         "held": sum(1 for day in days if day > dates[-1]),
         "next_held": min((day for day in days if day > dates[-1]), default=""),
+        "added": dates[len(base):],  # the review dates the added records brought, oldest first
     }
 
 
-def moved_line(info: dict) -> str:
-    """The sentence every page shows when the review date is later than the demonstration's. Empty otherwise."""
+def moved_line(info: dict, newest_add: bool = False) -> str:
+    """The sentence every page shows when the review date is later than the demonstration's. Empty otherwise.
+
+    newest_add: as Today says it, for the newest add alone. The date named first is the review date before that add
+    (not the demonstration's: Week 5 moved it from December 7, not from November 11), and nothing is said when
+    that add left the date where it was (found by the final check, November 28, 2026)."""
     from calder_abm.util import long_date
 
     today = (info or {}).get("today") or {}
     if not today.get("moved"):
         return ""
     old, new = today["demo_last"], today["last"]
+    if newest_add and today.get("since"):  # a list built before November 29, 2026 has no "since": said as it was
+        old = today["since"]
+        if old == new:
+            return ""
     first = long_date(old) if old[:4] != new[:4] else long_date(old).rsplit(",", 1)[0]
     return f"Review date moved from {first} to {long_date(new)} because of the records added."
+
+
+def newest_add_dates(today: dict, before: dict) -> dict:
+    """What the newest add did to the review dates. today: the dates with every added set; before: the dates with
+    every set but the newest. since: the last review date before it; made: the review dates it made; dropped: the
+    dates it pushed out (only the newest days_kept are kept)."""
+    return {
+        "since": before["last"],
+        "made": sorted(set(today["added"]) - set(before["added"])),
+        "dropped": sorted(set(before["added"]) - set(today["added"])),
+    }
+
+
+def dates_line(info: dict) -> str:
+    """What the newest add did to the review dates, beyond moving the last one (asked after Daniel's week, November
+    28, 2026: four dates appeared without a word, and one went). Said whenever the add made a review date that
+    moved_line does not name, and whenever a date was dropped. Empty for an add that only moved the last date (a
+    weekly data package) or made none."""
+    from calder_abm.util import long_date
+    from dashboard.views.words import name_list
+
+    today = (info or {}).get("today") or {}
+    made, dropped = list(today.get("made") or []), list(today.get("dropped") or [])
+    cfg = load_all()["today"]
+    words, kept = cfg.get("added_words") or {}, int(cfg.get("days_kept") or 7)
+
+    def days(found: list[str]) -> str:
+        return name_list([long_date(day).rsplit(",", 1)[0] for day in found], limit=len(found))
+
+    out = []
+    if made and made != [today.get("last")]:
+        out.append(str(words.get("dates_added") or "").format(dates=days(made), kept=kept))
+    if dropped:
+        one = len(dropped) == 1
+        out.append(str(words.get("dates_dropped") or "").format(dates=days(dropped), date_dates="date" if one else "dates", is_are="is" if one else "are", kept=kept))
+    return " ".join(line for line in out if line)
 
 
 def held_line(info: dict) -> str:
@@ -276,6 +647,10 @@ def merge(demo_source: Path, sets: list[dict], dest: Path) -> dict:
     for kind in {kind for item in sets for kind in item["rows"]}:
         if kind not in files:
             files[kind] = {"header": list(mapping[kind]["columns"]), "rows": []}
+        # a column the demonstration's file does not have, and an added row fills (date_basis): it is kept
+        for column in mapping[kind]["columns"]:
+            if column not in files[kind]["header"] and any(_val(row, column) for item in sets for row in item["rows"].get(kind, [])):
+                files[kind]["header"].append(column)
 
     by_name: dict[str, str] = {}
     by_domain: dict[str, str] = {}
@@ -284,7 +659,8 @@ def merge(demo_source: Path, sets: list[dict], dest: Path) -> dict:
         name = _val(row, "company_name")
         if not name:
             continue
-        by_name.setdefault(norm_name(name), name)
+        if norm_name(name):  # a name with no letter a to z or digit is never a key: it would join every other such name
+            by_name.setdefault(norm_name(name), name)
         if _domain(_val(row, "website_domain")):
             by_domain.setdefault(_domain(_val(row, "website_domain")), name)
         if _val(row, "account_id"):
@@ -321,13 +697,29 @@ def merge(demo_source: Path, sets: list[dict], dest: Path) -> dict:
         return candidate
 
     added_keys: set[str] = set()  # companies that came from added files, across every set so far
+    # A CRM's company file (files linked by ID) is not the firm's target list: a company in it that is not on the
+    # list is not added under the default setting, and the rows that name it are left out, said and logged.
+    keep_out = ((cfg["source_mappings"].get("intake") or {}).get("links") or {}).get("company_not_on_list", "left_out") == "left_out"
+    # In a folder of a person's own data there is no list before the files: the files' company file is the list, and
+    # a company whose file names no owner is the person's who started the folder (dashboard/folders.py).
+    from dashboard import folders
+
+    keep_out = keep_out and not folders.own()
+    no_owner_to = folders.owner_when_none()
     results = []
     for index, item in enumerate(sets, start=1):
-        added = skipped = 0
+        added = skipped = owner_filled = 0
         new_companies: list[str] = []
         joined: list[str] = []
         renamed: list[dict] = []
+        read_as: list[dict] = []  # a company in the file that is not exactly a name on the list, read as one
+        start = {kind: len(data["rows"]) for kind, data in files.items()}
         name_map: dict[str, str] = {}
+        # Only a CRM's export has a CRM's company file. The tool's own target list beside the tool's own contacts
+        # file is a linked set too, and adds its companies as it always did ("crm"; a set stored before November
+        # 29, 2026 has no such word and is read as it was then).
+        crm_ids = {str(found.get("company") or ""): str(found.get("external_id") or "") for found in (item.get("links") or {}).get("companies") or []} if (item.get("links") or {}).get("crm", True) else {}
+        not_listed: dict[str, dict] = {}  # a CRM company file's companies that are not on the list, and their rows
         target_rows = item["rows"].get(TARGETS, [])
         for row in target_rows:
             row = dict(row)
@@ -336,12 +728,18 @@ def merge(demo_source: Path, sets: list[dict], dest: Path) -> dict:
                 continue
             key = norm_name(name)
             domain = _domain(_val(row, "website_domain"))
-            existing = by_name.get(key) or (by_domain.get(domain) if domain else None)
+            existing = (by_name.get(key) if key else None) or (by_domain.get(domain) if domain else None)
             if existing:
-                name_map[key] = existing
+                if key:
+                    name_map[key] = existing
                 if existing not in joined:
                     joined.append(existing)
+                if name != existing and {"name": name, "as": existing, "probable": False} not in read_as:
+                    read_as.append({"name": name, "as": existing, "probable": False})
                 skipped += 1  # the company is on the list already; its profile there is kept
+                continue
+            if keep_out and crm_ids and key:
+                not_listed.setdefault(key, {"name": name, "id": crm_ids.get(name) or _val(row, "account_id"), "rows": 0})
                 continue
             account_id = _val(row, "account_id")
             if account_id and account_id in account_ids:
@@ -351,9 +749,13 @@ def merge(demo_source: Path, sets: list[dict], dest: Path) -> dict:
                 account_id = new_id
             if account_id:
                 account_ids.add(account_id)
+            if no_owner_to and not _val(row, "account_owner"):
+                row["account_owner"] = no_owner_to
+                owner_filled += 1
             files[TARGETS]["rows"].append(row)
             seen(TARGETS).add(key_of(TARGETS, row))
-            by_name[key] = name
+            if key:
+                by_name[key] = name
             if domain:
                 by_domain.setdefault(domain, name)
             new_companies.append(name)
@@ -374,6 +776,9 @@ def merge(demo_source: Path, sets: list[dict], dest: Path) -> dict:
                     row["company_name"] = name_map[key]
                     company = name_map[key]
                     key = norm_name(company)
+                if key in not_listed:
+                    not_listed[key]["rows"] += 1
+                    continue
                 if key_of(kind, row) in seen(kind):
                     skipped += 1
                     continue
@@ -399,6 +804,8 @@ def merge(demo_source: Path, sets: list[dict], dest: Path) -> dict:
                 files[kind]["rows"].append(row)
                 seen(kind).add(key_of(kind, row))
                 added += 1
+                if kind == TASKS:
+                    continue
                 listed = by_name.get(key)
                 if listed and listed not in new_companies and listed not in touched:
                     touched.append(listed)
@@ -418,15 +825,94 @@ def merge(demo_source: Path, sets: list[dict], dest: Path) -> dict:
             "skipped_rows": skipped,
             "renamed": renamed,
             "records": records,
+            "read_as": read_as,
+            "not_listed": list(not_listed.values()),
+            "owner_filled": owner_filled,  # companies whose file named no owner, in a folder: the folder's person's
+            # the lines of the merged files that hold this set's rows (as calder_abm/ingest.py numbers them)
+            "rows_at": {kind: [start[kind] + 2, len(data["rows"]) + 1] for kind, data in files.items() if len(data["rows"]) > start[kind]},
         })
     for kind, data in files.items():
         _write(dest / kind, data["header"], data["rows"])
     return {"sets": results}
 
 
+def _links_for(run: dict) -> dict:
+    """What one added data set's ids were found to be, when its files point to each other by ID
+    (calder_abm/linked.py; kept by the intake beside its result). Empty for every other data set."""
+    from calder_abm.intake import LINKS_FILE
+
+    try:
+        found = json.loads((Path(run["root"]) / "out" / LINKS_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def _demo_off_list_ids() -> dict[str, str]:
+    """The ids the demonstration gave its companies off the list, by name as the matching reads it. The one list
+    keeps them, so a link to /accounts/OFF-002 is the same company before and after a file is added."""
+    try:
+        conn = sqlite3.connect(demo_db())
+    except sqlite3.Error:
+        return {}
+    try:
+        return {norm_name(name): account_id for account_id, name in conn.execute("SELECT account_id, account_name FROM accounts WHERE created_from = 'off_list'") if norm_name(name)}
+    except sqlite3.Error:
+        return {}
+    finally:
+        conn.close()
+
+
+def _link_issues(sets: list[dict]) -> list[dict]:
+    """The problems found while each set's files were linked by ID, logged again in every build (rule 10)."""
+    from calder_abm.intake import link_issues
+
+    issues = []
+    for item in sets:
+        for issue in link_issues(item.get("links")):
+            issues.append({**issue, "detail": f"In the files added as '{item['label']}': {issue['detail']}"})
+    return issues
+
+
 def _renamed_issues(sets: list[dict]) -> list[dict]:
     issues = []
     for item in sets:
+        for seen in item.get("read_as") or []:
+            issues.append({
+                "raw_id": None,
+                "record_id": None,
+                "issue_code": "NAME_READ_AS",
+                "severity": "note",
+                "detail": f"In the files added as '{item['label']}', '{seen['name']}' was read as {seen['as']}, a company on the list.",
+                "source_file": TARGETS,
+                "occurred_at": None,
+            })
+        for left in item.get("not_listed") or []:
+            issues.append({
+                "raw_id": None,
+                "record_id": None,
+                "issue_code": "LINK_COMPANY_NOT_ON_LIST",
+                "severity": "note",
+                "detail": (
+                    f"In the files added as '{item['label']}', the company file names {left['name']} ({left['id']}), which is not on the list. "
+                    f"A CRM's company file adds no company: it was not added, and {_count(left['rows'], 'row', 'rows')} naming it {'was' if left['rows'] == 1 else 'were'} left out."
+                ),
+                "source_file": TARGETS,
+                "occurred_at": None,
+            })
+        if item.get("owner_filled"):
+            issues.append({
+                "raw_id": None,
+                "record_id": None,
+                "issue_code": "OWNER_FROM_FOLDER",
+                "severity": "note",
+                "detail": (
+                    f"In the files added as '{item['label']}', {_count(item['owner_filled'], 'company names', 'companies name')} no owner. "
+                    "In a person's own folder a company with no owner on file is theirs; elsewhere the owner is only ever read from the file."
+                ),
+                "source_file": TARGETS,
+                "occurred_at": None,
+            })
         for change in item["renamed"]:
             issues.append({
                 "raw_id": None,
@@ -446,6 +932,37 @@ def _renamed_issues(sets: list[dict]) -> list[dict]:
 # ----------------------------------------------------------------------------- building
 
 
+def _in_a_sentence(build):
+    """rebuild, with every failure said as a BookError in one sentence. A full disk and a folder that cannot be
+    written each name the cause and what to do (dashboard/disk.py); before, a write that failed outside the build
+    itself came out as the system's own error, and every page then said "Something went wrong". What the failed
+    build left is put away: its half-built database is closed, so its room on the disk comes back at once, and a
+    folder made for a first list that was never built is removed. The list from before is never touched here: it is
+    replaced only when the new one is whole (calder_abm/publish.py)."""
+
+    @functools.wraps(build)
+    def said(*args, **kwargs):
+        try:
+            return build(*args, **kwargs)
+        except Exception as exc:
+            from dashboard import disk
+
+            disk.close_left_open(exc)
+            try:
+                book_dir(args[0] if args else kwargs.get("runs_dir")).rmdir()  # only when it is empty
+            except OSError:
+                pass
+            sentence = disk.said(exc, "the list could not be built again", "try again")
+            if sentence:
+                raise BookError(sentence) from exc
+            if isinstance(exc, BookError):
+                raise
+            raise BookError(f"The list could not be built. The previous list was left as it was. ({type(exc).__name__}: {exc})") from exc
+
+    return said
+
+
+@_in_a_sentence
 def rebuild(runs_dir: Path | None = None, ai: str | None = None) -> dict | None:
     """Build the one list again from the demonstration files and every added data set.
 
@@ -459,16 +976,19 @@ def rebuild(runs_dir: Path | None = None, ai: str | None = None) -> dict | None:
     runs = [run for run in reversed(list_runs(runs_dir)) if run["built"]]
     if not runs:
         if root.exists():
-            shutil.rmtree(root)
+            with SWAP.swapping():  # the list goes whole, and not while a page reads it (reading)
+                shutil.rmtree(root)
+                _placed()
         return None
     demo_source = data_root() / "raw"
     if not (demo_source / TARGETS).exists():
         raise BookError("The demonstration files are not here. Run python -m calder_abm.pipeline first.")
     mode = ai or _default_mode(runs_dir)
-    sets = [{"stamp": run["stamp"], "label": run["label"], "rows": _rows_for(run)} for run in runs]
+    sets = [{"stamp": run["stamp"], "label": run["label"], "rows": _rows_for(run), "links": _links_for(run)} for run in runs]
     root.mkdir(parents=True, exist_ok=True)
     cfg = load_all()
-    with tempfile.TemporaryDirectory(prefix=".calder-book-", dir=root) as temp_name:
+    # a change that builds the list says what it is (busy_while); a build of its own says only that it builds
+    with building("reading_with_ai" if mode == "live" else "building"), tempfile.TemporaryDirectory(prefix=f"{WORK}{os.getpid()}-", dir=root) as temp_name:
         temp = Path(temp_name)
         source = temp / "in"
         built = temp / "built"
@@ -476,18 +996,33 @@ def rebuild(runs_dir: Path | None = None, ai: str | None = None) -> dict | None:
         merged = merge(demo_source, sets, source)
         # today follows the data: one more review date when an added record is dated after the demonstration's last
         days = sorted(day for item in merged["sets"] for record in item["records"] for day in [count_day(record["occurred_at"], record["received_at"])] if day)
-        reviews, today = review_dates(list(cfg["scenario"]["review_dates"]), days, cfg)
-        today["days"] = sorted({day for day in days if day > today["demo_last"]})
+        base = base_dates(cfg)
+        reviews, today = review_dates(base, days, cfg)
+        # the days kept with the list are the ones the dates are worked out from again (_date_is_due): those after the
+        # demonstration's last date, or, in a folder of a person's own data, every day (it has no date before its files)
+        today["days"] = sorted({day for day in days if day > today["demo_last"]}) if base else sorted(set(days))
+        # what the newest add did to the dates: the same dates worked out from the adds before it. The notes written on
+        # a company's page are a set of their own whose folder sorts after every add's: they are no add, so the newest
+        # add is the last set that is not the notes', and the dates "before" it leave the notes out too (a note dated on
+        # the review date would otherwise bring that date by itself, and Today would say nothing after a note).
+        notes_label = cfg["write_back"]["data_set"]["label"]
+        adds = [index for index, item in enumerate(merged["sets"]) if item["label"] != notes_label]
+        newest = adds[-1] if adds else None
+        earlier = sorted(day for index, item in enumerate(merged["sets"]) if index in adds[:-1] for record in item["records"] for day in [count_day(record["occurred_at"], record["received_at"])] if day)
+        today.update(newest_add_dates(today, review_dates(base_dates(cfg), earlier, cfg)[1]))
         db_path = built / "calder_abm.db"
-        page = built / "Calder-Hollis-Partner-View.html"
         previous = os.environ.get("CALDER_AI")
         os.environ["CALDER_AI"] = mode
+        page_ai = built / PAGE_AI
         try:
-            from calder_abm.partner_view import write_partner_view
+            from calder_abm.payload import ai_label
             from calder_abm.pipeline import _build
 
-            _build(source, db_path, "book", reviews, cfg, extra_issues=_renamed_issues(merged["sets"]))
-            write_partner_view(db_path, page)
+            _build(source, db_path, "book", reviews, cfg, extra_issues=_renamed_issues(merged["sets"]) + _link_issues(sets), progress=_stage, off_list_ids=_demo_off_list_ids())
+            _stage("placing")
+            # The offline page is not written here any more: page_path writes it when someone asks for it. Its one
+            # line that depends on the AI switch is kept now, while the switch is as this build set it.
+            page_ai.write_text(ai_label(cfg), encoding="utf-8")
         except Exception as exc:  # the previous list stays as it was
             raise BookError(f"The list could not be built. The previous list was left as it was. ({type(exc).__name__}: {exc})") from exc
         finally:
@@ -504,12 +1039,15 @@ def rebuild(runs_dir: Path | None = None, ai: str | None = None) -> dict | None:
         from calder_abm.publish import replace_together
 
         out = root / "out"
-        replace_together([
-            (db_path, out / "calder_abm.db"),
-            (page, out / "Calder-Hollis-Partner-View.html"),
-            (man, out / "manifest.json"),
-            (report, out / "book_report.txt"),
-        ])
+        with SWAP.swapping():  # the new list goes in whole, and not while a page reads the old one (reading)
+            replace_together([
+                (page_ai, out / PAGE_AI),  # before the list: a page written between the two is marked for the list before
+                (db_path, out / "calder_abm.db"),
+                (man, out / "manifest.json"),
+                (report, out / "book_report.txt"),
+            ])
+            _drop_list_page(runs_dir)
+            _placed()
     if mode == "live":
         (root / AI_MARK).write_text("This list was read with AI once. Later builds replay the saved answers.\n", encoding="utf-8")
     return info
@@ -522,8 +1060,31 @@ def _describe(db_path: Path, sets: list[dict], mode: str) -> dict:
         for account_id, name in conn.execute("SELECT account_id, account_name FROM accounts"):
             ids.setdefault(name, account_id)
         total = conn.execute("SELECT COUNT(*) FROM accounts WHERE on_target_list = 1").fetchone()[0]
+        linked = conn.execute(
+            """SELECT rr.source_file, rr.source_row, r.record_type, r.account_name, a.account_name, m.confidence, a.owner
+               FROM records r JOIN raw_records rr ON rr.raw_id = r.raw_id JOIN identity_matches m ON m.record_id = r.record_id
+               JOIN accounts a ON a.account_id = m.account_id WHERE m.confidence IN ('confident', 'probable')"""
+        ).fetchall()
+        # rows whose company name is on no company on the list: made a company off the list, or close to a listed
+        # name and linked to none (calder_abm/identity.py). Said after an add, by the file's own names.
+        unlisted = conn.execute(
+            """SELECT rr.source_file, rr.source_row, r.account_name, m.method
+               FROM records r JOIN raw_records rr ON rr.raw_id = r.raw_id JOIN identity_matches m ON m.record_id = r.record_id
+               WHERE m.method IN ('off_list', 'review') ORDER BY r.record_id"""
+        ).fetchall()
+        owner_of = {name: owner or "" for name, owner in conn.execute("SELECT account_name, owner FROM accounts WHERE on_target_list = 1")}
     finally:
         conn.close()
+    for item in sets:
+        item["read_as"], item["owners"] = _linked(item, linked, owner_of)
+        spans = item.get("rows_at") or {}
+        for key in ("off_list", "review"):
+            item[key] = []
+        for source_file, source_row, written, method in unlisted:
+            span = spans.get(source_file)
+            name = (written or "").strip()
+            if span and span[0] <= source_row <= span[1] and name and name not in item[method]:
+                item[method].append(name)
     from_files: dict[str, str] = {}
     joined: dict[str, list[str]] = {}
     fresh: dict[str, list[dict]] = {}  # company -> the records the added files hold for it
@@ -546,11 +1107,29 @@ def _describe(db_path: Path, sets: list[dict], mode: str) -> dict:
         "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "ai_mode": mode,
         "companies_on_list": total,
-        "sets": [{key: value for key, value in item.items() if key != "records"} for item in sets],
+        "sets": [{key: value for key, value in item.items() if key not in ("records", "rows_at")} for item in sets],
         "from_files": from_files,
         "joined": joined,
         "fresh": fresh,
     }
+
+
+def _linked(item: dict, linked: list, owner_of: dict) -> tuple[list[dict], dict[str, int]]:
+    """For one added set, from the built list: each company name in its rows that is not exactly the name of the
+    company it was linked to (calder_abm/identity.py), with that company's owner, and how many of its rows are about
+    each owner's companies."""
+    read_as = [{**seen, "owner": owner_of.get(seen["as"], "")} for seen in item.get("read_as") or []]
+    owners: dict[str, int] = {}
+    spans = item.get("rows_at") or {}
+    for source_file, source_row, record_type, written, listed, confidence, owner in linked:
+        span = spans.get(source_file)
+        if not span or not span[0] <= source_row <= span[1]:
+            continue
+        owners[owner or ""] = owners.get(owner or "", 0) + 1
+        seen = {"name": (written or "").strip(), "as": listed, "probable": confidence == "probable", "owner": owner or ""}
+        if record_type != "target_account" and seen["name"] and seen["name"] != listed and seen not in read_as:
+            read_as.append(seen)
+    return read_as, owners
 
 
 def report_text(info: dict) -> str:
@@ -565,6 +1144,10 @@ def report_text(info: dict) -> str:
         lines.append(f"- {_count(item['added_rows'], 'row', 'rows')} added. {_count(item['skipped_rows'], 'row was', 'rows were')} already on the list and not added twice.")
         for change in item["renamed"]:
             lines.append(f"- The {change['what']} {change['old']} ({change['company']}) was already in use, so it was kept as {change['new']}.")
+        for left in item.get("not_listed") or []:
+            lines.append(f"- {left['name']} ({left['id']}) is in the CRM's company file and not on the list. It was not added; {_count(left['rows'], 'row', 'rows')} naming it {'was' if left['rows'] == 1 else 'were'} left out.")
+        for seen in item.get("read_as") or []:
+            lines.append(f"- '{seen['name']}' in these files was read as {seen['as']}" + (", marked probable." if seen["probable"] else "."))
         lines.append("")
     for line in (moved_line(info), held_line(info)):
         if line:
@@ -595,14 +1178,17 @@ def _date_is_due(info: dict) -> bool:
     if today is None:
         return True
     cfg = load_all()
-    dates, _said = review_dates(list(cfg["scenario"]["review_dates"]), list(today.get("days") or []), cfg)
+    # the same starting dates as the build used (none in a folder of a person's own data): with the demonstration's
+    # dates here, a folder's list never looked current and was built again at every request (found December 6, 2026,
+    # with 7,212 deals: every page took 13 seconds)
+    dates, _said = review_dates(base_dates(cfg), list(today.get("days") or []), cfg)
     return dates[-1] != today.get("last")
 
 
 def before_date(review: str) -> str:
     """The review date of the demonstration list that a comparison uses: this one, or, when the review date
     moved past the demonstration's last (today follows the data), the demonstration's last date."""
-    dates = list(load_all()["scenario"]["review_dates"])
+    dates = base_dates(load_all())  # none in a folder of a person's own data: there is no demonstration to compare with
     earlier = [day for day in dates if day <= review]
     return earlier[-1] if earlier else review
 
@@ -736,9 +1322,10 @@ def went_back(before: dict, after: dict) -> dict:
         if new is None:
             continue
         if any(old[name] != new[name] for name in ("label", "attention", "title")):
-            changed.append({"name": new["account_name"], "was": old["label"], "now": new["label"], "step_was": old["title"], "step_now": new["title"]})
-    gone = sorted(old["account_name"] for key, old in before["rows"].items() if key not in after["rows"])
-    return {"last_was": before["last"], "last_now": after["last"], "changed": sorted(changed, key=lambda item: item["name"]), "gone": gone}
+            changed.append({"name": new["account_name"], "owner": new.get("owner") or "", "was": old["label"], "now": new["label"], "step_was": old["title"], "step_now": new["title"]})
+    left = sorted(({"name": old["account_name"], "owner": old.get("owner") or ""} for key, old in before["rows"].items() if key not in after["rows"]), key=lambda item: item["name"])
+    gone = [item["name"] for item in left]
+    return {"last_was": before["last"], "last_now": after["last"], "changed": sorted(changed, key=lambda item: item["name"]), "gone": gone, "gone_rows": left}
 
 
 def _count(n: int, one: str, many: str) -> str:

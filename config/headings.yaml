@@ -88,16 +88,30 @@ kinds:
       author: {label: who wrote it, what: The person at the firm who wrote the note.}
       opportunity_id: {label: the deal's id, what: The deal the note belongs to.}
       note_id: {label: the note's id, what: The id the source system gives the note.}
+  crm_tasks.csv:
+    what: "One row for each thing a person at the firm did for a company (a call, an email, a meeting, a proposal draft), with who did it and when."
+    columns:
+      company_name: {label: the company, what: The company the task was for.}
+      owner: {label: who at the firm did it, what: The person at the firm the task is assigned to.}
+      task_type: {label: the kind of task, what: "Such as a call, an email, a meeting, a follow-up or a proposal draft."}
+      done_at: {label: the day it was done, what: The day the task was done or the call was made.}
+      logged_at: {label: the day it was logged, what: The day the task was entered in the source system.}
+      contact_name: {label: the person at the company, what: The person at the company the task was with.}
+      contact_role: {label: "that person's job title", what: "Such as CFO or General Counsel."}
+      opportunity_id: {label: the deal's id, what: The deal the task belongs to.}
+      regarding: {label: what it answers, what: The id of the record the task answers or prepares for.}
+      subject: {label: the subject, what: A short line about the task.}
+      task_id: {label: the task's id, what: The id the source system gives the task.}
 
 words:
   cannot: The AI could not say how to read it. It was left out.
-  failed: The AI's answer did not pass the check, so it is not used. Nothing was read from it.
   saved: A saved answer
+# When the call fails or its answer fails the check, the page says one plain sentence: config/ask.yaml, ai_failed.
 
 instructions: |
   You help an accounting firm's tool read a table exported from another system. You are given one or more tables.
   For each table you see only its column headings and what each column's values look like. You never see a value.
-  The tool can read five kinds of export. Each kind has columns with fixed names. Your only job is to say, for each
+  The tool can read the kinds of export listed below. Each kind has columns with fixed names. Your only job is to say, for each
   table, which kind it is and which of its headings stands for which column of that kind.
   How to answer:
   - Give every table you are shown exactly once, by its number.

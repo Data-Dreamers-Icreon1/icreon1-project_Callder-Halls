@@ -311,6 +311,33 @@ CSS = """
 _CODE_PREFIX = re.compile(r"^(Known|Inferred|Unknown)(\s*\([^)]*\))?\.\s*")
 
 
+# The inks a number may be written in on a stage's colour, in the order they are tried, and what the pages call each.
+STAGE_INKS = (("white", "#ffffff"), ("navy", "#123450"), ("black", "#0b1118"))
+
+
+def contrast(one: str, other: str) -> float:
+    """The contrast of two colours ("#rrggbb"), as WCAG 2 counts it: 1 (the same) to 21 (black on white)."""
+
+    def light(colour: str) -> float:
+        parts = [int(colour.lstrip("#")[at : at + 2], 16) / 255 for at in (0, 2, 4)]
+        red, green, blue = [part / 12.92 if part <= 0.03928 else ((part + 0.055) / 1.055) ** 2.4 for part in parts]
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    high, low = sorted((light(one), light(other)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def stage_ink(stage: str) -> str:
+    """The ink for a number written on this stage's colour: white on the dark stages and navy on the light ones, as
+    before, when that reads at 4.5 to 1; else the first ink that does (Discovery's blue takes neither: 3.7 and 3.4)."""
+    colour = STAGE_COLORS.get(stage, "#eceef1")
+    wanted = "navy" if stage in LIGHT_STAGES or stage not in STAGE_COLORS else "white"
+    inks = dict(STAGE_INKS)
+    if contrast(inks[wanted], colour) >= 4.5:
+        return wanted
+    return next((name for name, ink in STAGE_INKS if contrast(ink, colour) >= 4.5), wanted)
+
+
 def esc(value) -> str:
     """Escape for HTML and keep dollar amounts as text (Streamlit reads $...$ as maths)."""
     return html.escape("" if value is None else str(value)).replace("$", "&#36;")

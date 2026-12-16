@@ -13,6 +13,8 @@ import re
 from calder_abm.config_loader import load_all
 from dashboard import ui
 from dashboard.queries import account_tones, contacts, statements, tone_texts, trace
+from dashboard.views import monday
+from dashboard.views.words import asked, confidence_words, trend_words
 
 CLOSED_STAGES = ("Signed Agreement", "Lost")
 MAX_FACTS = 6
@@ -93,7 +95,7 @@ def content(conn, row: dict, review: str) -> dict:
     channel = row["channel"] if row.get("channel") and row["channel"] != "None" else ""
     return {
         "company": row["account_name"],
-        "state": [row["label"], row["trend"], f"{row['confidence']} confidence", row["attention"]],
+        "state": [row["label"], trend_words(row), confidence_words(row["confidence"]), monday.need(row)["word"]],  # Today's word, as the page's label
         "step": row["title"] or "No action was chosen.",
         "who": row["who"] or "Not named",
         "channel": channel,
@@ -101,7 +103,10 @@ def content(conn, row: dict, review: str) -> dict:
         "facts": facts[:MAX_FACTS],
         "more_facts": int(part.get("more") or 0) + max(0, len(facts) - MAX_FACTS),
         "no_fact": part.get("no_record") or "",
-        "questions": questions,
+        # a question is asked on the call and ticked; a statement of what is not on the file is listed apart
+        "questions": asked(questions)[0],
+        "not_known": asked(questions)[1],
+        "not_known_title": load_all()["today"]["labels"]["also_not_known"],
         "people": [
             {
                 "name": person["person_name"],
@@ -138,8 +143,12 @@ def content(conn, row: dict, review: str) -> dict:
     }
 
 
-def build(conn, row: dict, review: str, prepared_for: str = "") -> str:
-    """The call sheet as one HTML page that prints on one sheet of paper."""
+def build(conn, row: dict, review: str, prepared_for: str = "", cover: list[str] | None = None, own: dict | None = None) -> str:
+    """The call sheet as one HTML page that prints on one sheet of paper. cover: the line the company's page shows
+    when the person opens this company through a cover ("Covering for Daniel Reyes until December 14, 2026"),
+    printed under their name, so the sheet says whose company it is. own: the person's own notes on this company
+    (dashboard/views/my_notes.py, for_sheet), printed after the step on their own sheet only, as the company's page
+    shows them to that person; no rule reads them and they change nothing else on the sheet."""
     sheet = content(conn, row, review)
     who = _e(sheet["who"]) + (f" · {_e(sheet['channel'])}" if sheet["channel"] else "")
     facts = "".join(
@@ -154,6 +163,9 @@ def build(conn, row: dict, review: str, prepared_for: str = "") -> str:
     if not facts:
         facts = f'<li class="soft">{_e(sheet["no_fact"] or "No record is cited for this step.")}</li>'
     questions = "".join(f"<li>{_e(question)}</li>" for question in sheet["questions"]) or '<li class="soft" style="padding-left:0">No open question is on the page for this company.</li>'
+    if sheet.get("not_known"):
+        # no tick box: these are not asked on the call
+        questions += f'</ul><p class="soft" style="margin:10px 0 2px">{_e(sheet["not_known_title"])}</p><ul>' + "".join(f'<li class="soft">{_e(line)}</li>' for line in sheet["not_known"])
     people = "".join(
         f'<li><b>{_e(person["name"])}</b> · {_e(person["role"])}' + (f' <span class="soft">({_e(", ".join(person["tags"]))})</span>' if person["tags"] else "") + "</li>"
         for person in sheet["people"]
@@ -170,6 +182,17 @@ def build(conn, row: dict, review: str, prepared_for: str = "") -> str:
     tone_note = (f'<p class="soft" style="margin:6px 0 0">{_e(sheet["tone_summary"])} {_e(sheet["tone_caveat"])}</p>') if sheet["tone_summary"] else ""
     lines = "".join("<div></div>" for _ in range(4))
     prepared = f"Prepared for <b>{_e(prepared_for)}</b><br>" if prepared_for else ""
+    prepared += "".join(f"{_e(line)}<br>" for line in cover or [])
+    mine = ""
+    if own and own.get("notes"):
+        mine = (
+            f'<section class="own"><h2>{_e(own["title"])}</h2><ul>'
+            + "".join(
+                f'<li>{_e(note["text"])} <span class="soft">({_e(" · ".join(part for part in (note["date"], note.get("tag")) if part))})</span></li>'
+                for note in own["notes"]
+            )
+            + f'</ul><p class="soft" style="margin:4px 0 0">{_e(own["line"])}</p></section>'
+        )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -195,6 +218,7 @@ def build(conn, row: dict, review: str, prepared_for: str = "") -> str:
     <p><b>{who}</b></p>
     <p class="why">{_e(sheet["why"])}</p>
   </div>
+  {mine}
   <div class="cols">
     <div>
       <section><h2>The records behind this step</h2><ul>{facts}</ul></section>
@@ -211,3 +235,20 @@ def build(conn, row: dict, review: str, prepared_for: str = "") -> str:
 </body>
 </html>
 """
+
+
+# The sheet inside the company's page (Prepare the call) is drawn in a closed frame, which the page cannot measure. So
+# the framed copy, and only that one, tells the page how tall it is; the page then makes the frame that tall, and no
+# line is cut and nothing scrolls inside the page's own scroll (the exploratory tester, November 28, 2026). It sends
+# one number and nothing else. The sheet that is downloaded or printed does not hold it.
+HEIGHT_KEY = "calder_sheet_height"
+TELLS_HEIGHT = (
+    "<script>(function(){function tell(){parent.postMessage({" + HEIGHT_KEY + ":Math.ceil(document.documentElement.getBoundingClientRect().height)},'*')}"
+    "addEventListener('load',tell);addEventListener('resize',tell);tell()})()</script>"
+)
+
+
+def framed(page: str) -> str:
+    """The sheet as the company's page shows it in its frame: the same page, telling its height (TELLS_HEIGHT)."""
+    head, end, tail = page.rpartition("</body>")
+    return head + TELLS_HEIGHT + "\n" + end + tail if end else page

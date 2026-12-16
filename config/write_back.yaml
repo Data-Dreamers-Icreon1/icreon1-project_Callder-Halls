@@ -10,6 +10,13 @@ data_set:
 note_id_prefix: WB
 max_chars: 1200
 
+# The result after a note is saved or deleted ("Needs: was Verify, now Revive."). What a company needs is said in
+# Today's word (config/today.yaml, my_monday > headings), the word of the label on the company's page, Today and the
+# call sheet. rules_label is said only when that word stayed and the rules' own label under it changed.
+result_words:
+  needs: "Needs"
+  rules_label: "The rules' attention label"
+
 # What a person can pick as the outcome of the call. The sentence is added to the end of the note, in
 # words the phrase list already knows (config/notes_phrases.yaml), so the rules read it like any other
 # note. Picking one counts for nothing by itself: the rules still decide what the sentence means.

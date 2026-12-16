@@ -1,0 +1,26 @@
+# docker compose up --build    then open http://127.0.0.1:8760
+# docker compose down          stops it; the volume (the account list, notes, the record) is kept
+# docker compose down -v       stops it and removes the volume: the next start begins again from the synthetic data
+name: calder-hollis
+services:
+  calder:
+    build:
+      context: .
+      args:
+        # CALDER_WITH_AI=1 docker compose up --build   adds the AI providers' packages, for live calls with a key
+        WITH_AI: ${CALDER_WITH_AI:-0}
+    image: calder-hollis:local
+    ports:
+      # this computer only: nothing else on the network can open the pages
+      - "127.0.0.1:8760:8760"
+    volumes:
+      - calder-data:/data
+    # the keys, when there are any, are read from .env at run time; they are never part of the image
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # live AI calls stay off unless CALDER_AI_LIVE=on is set (in .env or in the shell)
+      CALDER_AI_LIVE: ${CALDER_AI_LIVE:-off}
+volumes:
+  calder-data:

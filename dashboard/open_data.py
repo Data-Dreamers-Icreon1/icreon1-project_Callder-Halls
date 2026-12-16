@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from calder_abm.ai_mode import mode
+from calder_abm.paths import elsewhere as _elsewhere
 from calder_abm.config_loader import load_all
 from calder_abm.intake import IntakeError
 from calder_abm.intake import run as run_intake
@@ -31,7 +32,7 @@ RUNS_DIR = PROJECT / "supplied"
 def runs_root() -> Path:
     """Where added data sets live: supplied/ in the project, or beside the data when CALDER_DATA_DIR points
     elsewhere (the tests), so a test never reads or changes the files added on this computer."""
-    if os.environ.get("CALDER_DATA_DIR"):
+    if _elsewhere():
         return data_root() / "supplied"
     return RUNS_DIR
 
@@ -59,13 +60,33 @@ def save_uploads(files: list[tuple[str, bytes]], runs_dir: Path | None = None, l
     while root.exists():  # two opens in the same second
         root = root.with_name(root.name + "b")
     inbox = root / "inbox"
-    inbox.mkdir(parents=True)
-    for name, data in files:
-        (inbox / _safe_name(name)).write_bytes(data)
-    (root / "label.txt").write_text(label or _label_from([inbox_name for inbox_name, _data in files]), encoding="utf-8")
-    if by:
-        (root / "added_by.txt").write_text(by, encoding="utf-8")
+    try:
+        inbox.mkdir(parents=True)
+        for name, data in files:
+            (inbox / _safe_name(name)).write_bytes(data)
+        (root / "label.txt").write_text(label or _label_from([inbox_name for inbox_name, _data in files]), encoding="utf-8")
+        if by:
+            (root / "added_by.txt").write_text(by, encoding="utf-8")
+    except OSError as exc:
+        import shutil
+
+        # a file copied in part (the disk filled up) is not left behind as a data set that was never read
+        shutil.rmtree(root, ignore_errors=True)
+        raise OpenDataError(could_not_add(exc, many=len(files) > 1)) from exc
     return inbox
+
+
+def could_not_add(exc: BaseException, many: bool = False) -> str:
+    """Why files could not be added, in one sentence: a full disk and a folder that cannot be written name the cause
+    and what to do (dashboard/disk.py); any other refusal of the system is said in the system's own few words."""
+    from dashboard import disk
+
+    what, it = ("the files", "them") if many else ("the file", "it")
+    said = disk.said(exc, f"{what} could not be added", f"add {it} again")
+    if said:
+        return said
+    why = (exc.strerror if isinstance(exc, OSError) else "") or type(exc).__name__
+    return f"{what.capitalize()} could not be copied into the project folder: {why}."
 
 
 def _label_from(names: list[str]) -> str:
@@ -104,10 +125,11 @@ def copy_folder(folder: Path, runs_dir: Path | None = None, by: str = "") -> Pat
     return save_uploads(files, runs_dir, label=source.name, by=by)
 
 
-def discard_unbuilt(inbox: Path, runs_dir: Path | None = None) -> bool:
+def discard_unbuilt(inbox: Path, runs_dir: Path | None = None, built_too: bool = False) -> bool:
     """Remove the run folder of files that could not be read into a result, so nothing is left behind.
 
     Only a folder directly under supplied/ that has no built database is removed. Returns True when it was.
+    built_too: see discard_new.
     """
     import shutil
 
@@ -115,10 +137,18 @@ def discard_unbuilt(inbox: Path, runs_dir: Path | None = None) -> bool:
     root = Path(inbox).resolve().parent
     if root.parent != base or not root.is_dir() or root.name.startswith(("_", ".")):
         return False
-    if (root / "out" / "calder_abm.db").exists():
+    if not built_too and (root / "out" / "calder_abm.db").exists():
         return False
     shutil.rmtree(root, ignore_errors=True)
     return not root.exists()
+
+
+def discard_new(inbox: Path, runs_dir: Path | None = None) -> bool:
+    """Remove the run folder an add has just made and could not finish, also when its own result was built (the files
+    were read, and then the one list could not be built with them). The folder is new, so nothing that was on the
+    list goes with it; with it gone, the list from before fits what is on the disk again, and every page opens.
+    Before, the folder stayed, every page asked for a new build of the list, and each build failed again."""
+    return discard_unbuilt(inbox, runs_dir, built_too=True)
 
 
 def list_runs(runs_dir: Path | None = None) -> list[dict]:
@@ -192,8 +222,14 @@ def open_folder(folder: Path, ai: bool = False) -> dict:
         else:
             os.environ["CALDER_AI"] = "off"
         report = run_intake(folder, out, keep_rows=True)
-    except IntakeError as exc:
-        raise OpenDataError(str(exc)) from exc
+    except (IntakeError, OSError) as exc:
+        from dashboard import disk
+
+        disk.close_left_open(exc)  # a half-built database left open keeps its room on the disk
+        said = disk.said(exc, "the files could not be read into a result", "try again")
+        if not said and isinstance(exc, OSError):
+            said = f"The files could not be read into a result on this computer: {exc.strerror or type(exc).__name__}."
+        raise OpenDataError(said or str(exc)) from exc
     finally:
         if previous is None:
             os.environ.pop("CALDER_AI", None)
@@ -250,6 +286,10 @@ def ai_state(cfg: dict | None = None) -> dict:
     model_id = (cfg["ai_reader"].get("reader_model") or "").strip()
     if not model_id:
         return {"ready": False, "model": "", "why": "No AI model has been chosen yet. The comparison in docs/ai-model-decision.md picks one; then reader_model is set in config/ai_reader.yaml."}
+    from dashboard.ask import saved_only  # saved answers only (CALDER_AI_LIVE=off): no button, and the page says so
+
+    if saved_only():
+        return {"ready": False, "model": model_id, "why": saved_only()}
     try:
         has_key = bool(_key_for(model_id, cfg))
     except Exception:
@@ -259,6 +299,20 @@ def ai_state(cfg: dict | None = None) -> dict:
 
         key_name = _model_settings(cfg, model_id)["key_env"]
         return {"ready": False, "model": model_id, "why": f"The model is {model_id}, but {key_name} is not set on this computer. Put it in .env and start the dashboard again."}
+    # a key with no provider package (a new folder: start.sh does not install requirements-ai.txt) must not offer a
+    # button that can only fail (found November 26, 2026); the same test as Ask's (dashboard/ask.py, state)
+    import importlib.util
+
+    from calder_abm.ai_adapters import split_model
+    from dashboard.ask import PROVIDER_PACKAGE
+
+    package = PROVIDER_PACKAGE.get(split_model(model_id)[0], "")
+    try:
+        found = bool(package) and importlib.util.find_spec(package) is not None
+    except (ImportError, ValueError):
+        found = False
+    if not found:
+        return {"ready": False, "model": model_id, "why": f"The model is {model_id}, but its package is not installed on this computer. In the project folder run: .venv/bin/python -m pip install -r requirements-ai.txt"}
     return {"ready": True, "model": model_id, "why": ""}
 
 

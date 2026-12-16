@@ -1,12 +1,16 @@
 """Read the new notes with AI, as plain data for the page (Today, under the week's data).
 
 The rules read a note only by the sentences in config/notes_phrases.yaml, so a note written in other words is kept
-and shown but counts for nothing. The AI notes reader (calder_abm/ai_reader.py) can read such a note, with an exact
+and shown, and the rules do not count it. The AI notes reader (calder_abm/ai_reader.py) can read such a note, with an exact
 quote, and code checks every answer; the rules still decide (AGENTS.md). Nothing is sent before the person presses
-the button that carries the cost, and only the notes reader runs live: the next-step drafts replay their saved
-answers (CALDER_AI_STEPS=reader, calder_abm/ai_mode.py). Never a key value here, only whether one is set."""
+the button that carries the cost, and only the notes reader is asked: the model is asked first, holding no lock, and
+the list is then built in saved mode, so the next-step drafts replay their saved answers and no call is made while
+the list is locked (read, below). Never a key value here, only whether one is set."""
 
 from __future__ import annotations
+
+import threading
+import time
 
 from dashboard import access, book
 
@@ -21,10 +25,33 @@ YES = "Yes, read with AI"
 NO = "No"
 AFTER = "The list was built again with the answers."
 HINT = "On a company with new records, Ask answers again from them."
+BUSY = "The notes are being read with AI already. Wait for that to finish."
+NOTHING = "There is nothing to read with AI. Nothing was sent."
+# what book.rebuild writes after a live build: later builds of this list replay the saved readings
+MARK = "This list was read with AI once. Later builds replay the saved answers.\n"
+# One read at a time: a second press while one reads is refused, never queued, so nothing is sent twice.
+READING = threading.Lock()
+
+
+class NotRead(Exception):
+    """The notes were not read. The message is one plain sentence for the page; status is the reply's HTTP status."""
+
+    def __init__(self, status: int, text: str) -> None:
+        super().__init__(text)
+        self.status = status
+        self.text = text
 
 
 def notes_words(count: int) -> str:
     return "1 note" if count == 1 else f"{count} notes"
+
+
+def unread_line(count: int) -> str:
+    """The notes the rules could not read: kept, and not counted. Never "counts for nothing", which told a person their
+    note was useless (the build specification, 5.1 row 2)."""
+    if count == 1:
+        return "1 note is in words the rules do not know. It is kept on the record, and the rules do not count it."
+    return f"{notes_words(count)} are in words the rules do not know. They are kept on the record, and the rules do not count them."
 
 
 def box(user: dict) -> dict | None:
@@ -48,11 +75,13 @@ def box(user: dict) -> dict | None:
         out["line"] = ALL_READ
         return out
     what = notes_words(count)
-    out["line"] = f"{what} {'is' if count == 1 else 'are'} in words the rules do not know, so {'it counts' if count == 1 else 'they count'} for nothing yet."
+    out["line"] = unread_line(count)
     cost = f"about ${row['cost']:.3f}"
     out["cost"] = cost
     if not state["ready"]:
-        out["why"] = NO_KEY
+        from dashboard.ask import saved_only
+
+        out["why"] = saved_only() or NO_KEY  # saved answers only (CALDER_AI_LIVE=off), or no key: no button either way
         return out
     out["button"] = f"Read {'it' if count == 1 else 'them'} with AI ({cost})"
     out["confirm"] = CONFIRM.format(cost=cost, what=what)
@@ -64,3 +93,75 @@ def said(conn) -> dict:
     from calder_abm.ai_reader import quality_line
 
     return {"label": "Read with AI.", "after": f"{quality_line(conn)} {AFTER}", "hint": HINT, "lines_title": "", "lines": []}
+
+
+def read(user: dict, list_lock, sender=None, sleeper=time.sleep) -> dict:
+    """The press on "Yes, read with AI": read the waiting notes, then build the list again with the readings.
+
+    The model is asked first, with no lock held (calder_abm/ai_reader.py, read_waiting: the notes and the request a
+    live build would send). list_lock, the one lock of the account list (server/app.py, LIST_LOCK), is taken only for
+    the build, which replays the saved readings and calls no model. So while the provider is slow every other page
+    answers, and the wait on this card is one call's time limit at most per note.
+
+    Returns the page's said (said, above). Raises NotRead with one plain sentence: another read under way (409),
+    nothing to read (409), the AI failing (502: what happened, and that nothing more was sent, nothing was saved and
+    the list is as it was), or the list not built (400, the list's own sentence)."""
+    from calder_abm.ai_reader import read_waiting
+    from calder_abm.db import connect
+    from dashboard.ask import failed_words
+
+    if not READING.acquire(blocking=False):
+        raise NotRead(409, BUSY)
+    try:
+        offered = box(user)
+        if not offered or not offered["button"]:
+            raise NotRead(409, (offered or {}).get("why") or (offered or {}).get("line") or NOTHING)
+        found = read_waiting(book.book_db(), sender=sender, sleeper=sleeper)
+        if found["status"] == "failed":
+            raise NotRead(502, failed_words(found["failed"], "read"))
+        if found["status"] == "nothing":  # read meanwhile, from another tab
+            raise NotRead(409, ALL_READ)
+        with list_lock:
+            try:
+                built = book.rebuild(ai="saved")
+            except book.BookError as exc:
+                raise NotRead(400, str(exc)) from exc
+            if built is not None:  # still a list with added files (not started again meanwhile)
+                (book.book_dir() / book.AI_MARK).write_text(MARK, encoding="utf-8")
+            conn = connect(book.current_db())
+            try:
+                return said(conn)
+            finally:
+                conn.close()
+    finally:
+        READING.release()
+
+
+def read_everything(runs_dir=None) -> dict | None:
+    """Read with AI on Open data (the Streamlit backup, the data admin): the whole list built live, the notes reader
+    and the next-step drafts, as before. Every answer is held until the build has finished (ai_reader.answers_held),
+    so when a call fails part-way nothing is kept and the list is as it was. Raises NotRead with one plain sentence."""
+    from calder_abm.ai_reader import answers_held
+
+    try:
+        with answers_held():
+            return book.rebuild(runs_dir, ai="live")
+    except book.BookError as exc:
+        raise NotRead(502 if _ai_kind(exc) else 400, problem(exc)) from exc
+
+
+def _ai_kind(exc: BaseException) -> str:
+    """The kind of AI failure behind a list that could not be built, or "" when the AI is not what failed."""
+    from calder_abm.ai_adapters import failure_kind
+
+    kind = failure_kind(exc.__cause__ or exc)
+    return kind if kind in ("offline", "refused", "slow", "saved_only") else ""
+
+
+def problem(exc: BaseException) -> str:
+    """What the page says when the live build stopped: the plain sentence for the AI's failure (dashboard/ask.py,
+    failed_words), never the provider's message; or, when the AI is not what failed, the list's own sentence."""
+    from dashboard.ask import failed_words
+
+    kind = _ai_kind(exc)
+    return failed_words(kind, "read") if kind else str(exc)

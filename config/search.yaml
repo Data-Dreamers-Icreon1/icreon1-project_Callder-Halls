@@ -1,0 +1,102 @@
+# Search across a person's companies (dashboard/views/search.py, GET /api/search; asked by Prithvi on November 28,
+# 2026: "Can the AI pull up the past records? ... 'What was the last deal's contract?'"). Plain word matching in the
+# list's own database: no AI, no index. Words only: the pages read this file and the build does not
+# (calder_abm/db.py, _NOT_IN_BUILD), so a change here rebuilds nothing.
+#
+# It reads only the records of the companies the person may open on the review date (dashboard/access.py), and only
+# records that had happened and had arrived by that date (AGENTS.md rules 5 and 13). It decides nothing.
+
+most: 50          # at most this many records on the page /search
+most_top: 5       # at most this many in "Find a company" (the palette), with "See all" under them
+words_top: 140    # in the palette, a note's own words are cut after about this many letters; the page /search shows them whole
+min_prefix: 3     # a typed word of this many letters or more also finds a word that begins with it ("prop" finds proposal)
+
+# What kind of record it is, in one or two words: the first line whose signal types (config/signal_model.yaml) or
+# whose file holds the record. "words" are found as well as the kind's own word. "contract: true": the contract type
+# of the record's deal ("Engagement letter") is searched and shown on these records, the steps of the contract itself;
+# on a meeting or a note about the same deal it is not, or every record of a deal would answer "contract".
+# The steps of a deal answer "deal" whether or not their row names one (a week's proposal row may name none).
+kinds:
+  - {word: "Signed", types: [agreement_signed], words: [signed, signing, contract, agreement, deal], contract: true}
+  - {word: "Verbal yes", types: [verbal_yes], words: [verbal, "yes", commitment, deal]}
+  - {word: "Proposal", types: [proposal_sent, second_quote_required, second_quote_received, shortlist, orals_held, rfp_received], words: [proposal, contract, quote, rfp, deal], contract: true}
+  - {word: "Lost", types: [opportunity_lost, lost_at_orals, lost_at_shortlist], words: [lost, loss, deal]}
+  - {word: "Meeting", types: [meeting_decider, meeting_staff, discovery_meeting, meeting_cancelled, inbound_inquiry], words: [meeting, call]}
+  - {word: "Check", types: [acceptance_opened, acceptance_cleared, acceptance_held, conflict_opened, conflict_cleared, conflict_open, independence_opened, independence_cleared, independence_blocked], words: [check]}
+  - {word: "Note", files: [notes.csv], words: [note]}
+  # a person's own notes (My notes on a company's page): found only by the person who wrote them
+  - {word: "My note", files: [my_notes], words: [note]}
+  - {word: "Client message", files: [client_replies.csv], words: [message, reply, client]}
+  - {word: "Email", files: [email_events.csv], words: [email, mail]}
+  - {word: "Deal update", files: [crm_opportunities.csv], words: [crm, update, deal]}
+  - {word: "Check", files: [firm_checks.csv], words: [check]}
+  - {word: "Referral", files: [referrals.csv], words: [referral]}
+  - {word: "Billing", files: [billing.csv], words: [billing, bill, invoice]}
+# Any other record is called what its file is called on the other pages (dashboard/views/words.py, FILE_WORD_ONE).
+
+# Words that mean the same in a question: a word of a line also finds every other word of that line.
+synonyms:
+  - [contract, engagement letter, signed, agreement, statement of work]
+  - [proposal, quote, rfp]
+  - [cfo, finance, chief financial officer]
+  - [deal, opportunity]
+  - [meeting, call]
+  - [gc, general counsel, legal]
+
+# A word like these asks for the newest: each company's latest record that fits, and never a probable match.
+latest: [last, latest, newest, "most recent", recent]
+
+# A question with one of these words asks for the agreement itself ("What was the last deal's contract?"): the
+# records of these kinds come first (a signed agreement before a proposal), then the rest, the newest first in each.
+# With a word like "last", a company's latest signed agreement is the one given when it has one. The count's sentence
+# says so (count_first, count_latest_first), and only when a record of these kinds was found.
+agreement_first:
+  words: [contract, agreement, "statement of work", signed, "engagement letter"]
+  kinds: [Signed]
+
+# Words of a question that are not looked for (a person writes a sentence: "Hey, what was the last deal's contract or
+# what was the information?").
+ignored: [a, an, the, of, "or", and, is, was, were, are, be, been, what, which, who, when, where, how, did, do, does, "on", in, at, for, to, with, about, from, by,
+          me, my, i, we, us, you, it, that, this, there, show, find, tell, give, get, pull, pulled, up, out, can, could, would, have, has, had,
+          all, any, anything, everything, something, information, info, detail, details, data, record, records, past, please, hey, hi, hello, also, just, then, one, ones, "s"]
+
+words:
+  title: "In the records"
+  page_title: "Search the records"
+  field: "Search the records"
+  button: "Search"
+  see_all: "See all {count}"
+  hint: "Type a word: a kind of record (proposal, contract, meeting), a person, a role, a deal or a company."
+  # a question with no word to look for ("what was the information"): what can be searched, in one short sentence
+  no_word: "There is no word to look for in that. You can search companies, people, deals, contracts and notes."
+  none: "Nothing found in the records {of} by {date}."
+  scope: "The records {of} that had happened and had arrived by {date}."
+  looked: "Looked for {terms}."
+  also: "{word} (also {others})"
+  latest: "The latest in each company."
+  count: "{records} in {companies} {of}."
+  count_latest: "The latest in each company: {records} in {companies} {of}."
+  count_first: "Signed agreements first: {records} in {companies} {of}."
+  count_latest_first: "The latest in each company, signed agreements first: {records} in {companies} {of}."
+  first: "Signed agreements come first, then the rest; the newest first in each."
+  capped: "The newest {most} are shown."
+  capped_first: "The first {most} are shown."
+  scope_mine: "The records {of} that had happened and had arrived by {date}, and your own notes."
+  from: "From {what}"
+  from_mine: "From My notes"
+  # in the palette, records that say the very same thing are one line ("From 2 records: a note, a meeting or call")
+  from_several: "From {count} records: {what}"
+  my_note: "Your own note. Only you see it."
+  words_mine: "“{words}”"
+  words_written: "{author} wrote: “{words}”"
+  probable: "probable match"
+  probable_note: "A probable match is a record the tool is not sure belongs to the company. It is marked, and it moves nothing."
+  open_company: "Open {company}"
+  open_record: "Open it in the company's full history"
+  open_message: "Open the company's tone tab"
+  # what a screen reader calls a record's link on /search: the words above, then which record ("Open it in the
+  # company's full history: Verbal yes, ABC Corp, November 27, 2026, from a note. A verbal yes was recorded on
+  # November 27, 2026."); records that still read alike are numbered
+  open_named: "{label}: {kind}, {company}, {date}, {source}. {fact}"
+  open_named_nth: "{name} ({n} of {count})"
+  deal_fee_none: "fee not recorded"

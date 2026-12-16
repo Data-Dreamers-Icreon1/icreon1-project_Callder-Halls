@@ -23,7 +23,8 @@ import time
 from pathlib import Path
 
 from calder_abm import intake
-from calder_abm.ai_adapters import AIReaderError, empty_usage, live_client, request_for
+from calder_abm.paths import elsewhere as _elsewhere
+from calder_abm.ai_adapters import AIReaderError, empty_usage, failure_kind, live_client, request_for
 from calder_abm.ai_reader import (
     _add_usage,
     _key_for,
@@ -33,6 +34,7 @@ from calder_abm.ai_reader import (
     append_answer,
     call_model,
     estimate_cost,
+    live_allowed,
     schema_sha256,
     sha256_text,
 )
@@ -70,7 +72,7 @@ def model_id(cfg: dict | None = None) -> str:
 
 def answers_path() -> Path:
     """Where passed answers are kept. Beside the data when CALDER_DATA_DIR points elsewhere (the tests)."""
-    if os.environ.get("CALDER_DATA_DIR"):
+    if _elsewhere():
         return data_root() / "ai_answers" / "headings.jsonl"
     return PROJECT / settings()["answers_file"]
 
@@ -395,12 +397,21 @@ def propose(tables: list[dict], allow_live: bool = False, sender=None, path: Pat
         parsed, bad = _parse_json(row.get("raw_text") or "")
         checked = {"problems": ["the saved answer is not valid JSON"], "proposals": {}, "none": [], "same": []} if bad else check(parsed, chosen, cfg)
         out.update({"saved": True, "status": "failed" if checked["problems"] else "proposed", "proposals": checked["proposals"], "none": checked["none"], "same": checked["same"], "problems": checked["problems"]})
+        if checked["problems"]:
+            out.update(_failed("check"))
         return out
     if not allow_live:
         out["why"] = "No saved answer fits these headings."
         return out
     if not model:
         out["why"] = "No AI model has been chosen."
+        return out
+    if not live_allowed():
+        # saved answers only, checked here as well as where the button is drawn: the route POST /api/monday/screen
+        # passes ?ai=true straight through, so a request made by hand must send nothing (a stand-in is not called)
+        from dashboard.ask import settings as ask_settings
+
+        out.update({"why": ask_settings()["saved_only"], "saved_only": True})
         return out
     if sender is None and not _key_for(model, cfg):
         out["why"] = f"The key for {model} is not on this computer."
@@ -429,14 +440,15 @@ def propose(tables: list[dict], allow_live: bool = False, sender=None, path: Pat
                 break
             if attempt + 1 < tries:
                 body = base + "\n\nYour last answer was not accepted: " + "; ".join(checked["problems"][:5]) + ". Answer again and fix this."
-    except Exception as exc:  # noqa: BLE001 (no internet, a refused call, a missing package: say which kind, never the message)
+    except Exception as exc:  # noqa: BLE001 (no internet, a refused call, a missing package: say which kind, never the name or message)
         out["cost"] = estimate_cost(total, _prices(cfg, model))
-        out["why"] = f"The AI could not be reached ({type(exc).__name__}). Nothing was read."
+        out.update(_failed(failure_kind(exc)))
         return out
     out["cost"] = estimate_cost(total, _prices(cfg, model))
     out["problems"] = checked["problems"]
     if checked["problems"]:
         out["status"] = "failed"
+        out.update(_failed("check"))
         return out
     append_answer(path, {
         "request_sha256": key,
@@ -457,6 +469,14 @@ def _prices(cfg: dict, model: str) -> dict:
         return _model_settings(cfg, model)["price_per_million"]
     except AIReaderError:
         return {}
+
+
+def _failed(kind: str) -> dict:
+    """A call that failed, or an answer that failed the check: which kind, and the page's plain sentence for it
+    (dashboard/ask.py, failed_words). The checker's own problems stay in "problems", never on the page."""
+    from dashboard.ask import failed_words
+
+    return {"failed": kind, "why": failed_words(kind, "headings")}
 
 
 # ----------------------------------------------------------------------------- the seal

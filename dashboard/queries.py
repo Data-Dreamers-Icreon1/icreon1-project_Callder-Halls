@@ -42,6 +42,43 @@ def pipeline_rows(conn, review: str) -> list[dict]:
     return rows
 
 
+def assessment_details(conn, review: str) -> dict[str, dict]:
+    """{account_id: {"quiet_days", "primary_opportunity_id", "flags"}} on the review date, as the rules stored them:
+    the days since the company's last record that restarts the quiet clock (None when there is none), the opportunity
+    the assessment speaks of, and the facts the step's words were made from (flags_json: the person, the dates).
+    Read by Pipeline's columns Days quiet and Fee, and by the short words of a step (who, reason_short)."""
+    from calder_abm.util import loads
+
+    return {
+        row["account_id"]: {"quiet_days": row["quiet_days"], "primary_opportunity_id": row["primary_opportunity_id"], "flags": loads(row["flags_json"]) or {}}
+        for row in conn.execute("SELECT account_id, quiet_days, primary_opportunity_id, flags_json FROM account_assessments WHERE review_date = ?", (review,))
+    }
+
+
+def fees_on(conn, review: str, opportunity_ids: dict[str, str | None]) -> dict[str, int | None]:
+    """{account_id: the fee on file by the review date} for each company's opportunity ({account_id: opportunity_id}):
+    the newest fee on a CRM row that had happened and had arrived by then (rule 5), as the Deals tab reads it. None
+    when the company has no opportunity, or its rows carry no fee by that date."""
+    from calder_abm.opportunity_view import fee_as_of, load_revisions
+
+    revisions = load_revisions(conn) if any(opportunity_ids.values()) else {}
+    return {account_id: fee_as_of(revisions.get(found, []), review) if found else None for account_id, found in opportunity_ids.items()}
+
+
+def steps_by_review(conn, account_ids: list[str], dates: list[str]) -> dict[str, dict[str, str]]:
+    """{account_id: {review_date: the next step's words}} for these companies on these review dates, as the rules
+    stored them (recommendations.title). Today's "On this step since" reads it."""
+    if not account_ids or not dates:
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    wanted = set(account_ids)
+    marks = ",".join("?" for _ in dates)
+    for row in conn.execute(f"SELECT account_id, review_date, title FROM recommendations WHERE review_date IN ({marks})", tuple(dates)):
+        if row["account_id"] in wanted:
+            out.setdefault(row["account_id"], {})[row["review_date"]] = row["title"] or ""
+    return out
+
+
 def statements(conn, account_id: str, review: str) -> list[dict]:
     return [dict(row) for row in conn.execute(
         "SELECT kind, rule_id, text, citation FROM statements WHERE account_id = ? AND review_date = ? ORDER BY statement_id",
@@ -79,7 +116,7 @@ def newer_records(conn, account_id: str) -> int:
         """
         SELECT COUNT(*) FROM records r
         JOIN identity_matches m ON m.record_id = r.record_id
-        WHERE m.account_id = ? AND r.record_type NOT IN ('target_account', 'contact')
+        WHERE m.account_id = ? AND r.record_type NOT IN ('target_account', 'contact', 'firm_task')
           AND (substr(r.occurred_at, 1, 10) > ? OR substr(COALESCE(r.received_at, r.occurred_at), 1, 10) > ?)
         """,
         (account_id, last, last),
@@ -136,7 +173,7 @@ def day_by_day(conn, account_ids: list[str], review: str, look_back_days: int = 
         JOIN accounts a ON a.account_id = m.account_id
         LEFT JOIN raw_records rr ON rr.raw_id = r.raw_id
         WHERE m.account_id IN ({marks})
-          AND r.record_type NOT IN ('target_account', 'contact')
+          AND r.record_type NOT IN ('target_account', 'contact', 'firm_task')
           AND r.occurred_at IS NOT NULL AND r.occurred_at != ''
           AND substr(r.occurred_at, 1, 10) <= ?
           AND substr(COALESCE(NULLIF(r.received_at, ''), r.occurred_at), 1, 10) <= ?
@@ -191,6 +228,126 @@ def opportunities(conn, account_id: str) -> list[dict]:
     return [dict(row) for row in conn.execute("SELECT * FROM opportunities WHERE account_id = ?", (account_id,))]
 
 
+def _row_fields(payload_json: str | None) -> dict[str, str]:
+    """The row as it is in the file, without its empty cells."""
+    import json
+
+    try:
+        fields = json.loads(payload_json or "{}")
+    except ValueError:
+        fields = {}
+    return {str(name): str(value) for name, value in fields.items() if str(value or "").strip()}
+
+
+def deal_file_rows(conn, deal_ids: list[str], review: str) -> list[dict]:
+    """The deal file's rows for these deals that had happened and had arrived by the review date (AGENTS.md rule 5),
+    oldest first in the order of opportunity_view.visible_revisions: confident matches only, as load_revisions reads
+    them. Each row says what it says (name, stage, contract type) and where it is in its file. Nothing is judged.
+
+    [{"record_id", "deal", "happened", "arrived", "name", "stage", "contract_type", "file", "row", "fields"}]
+    """
+    from calder_abm.util import loads
+
+    if not deal_ids:
+        return []
+    marks = ", ".join("?" for _ in deal_ids)
+    rows = conn.execute(
+        f"""
+        SELECT r.record_id, r.opportunity_id, substr(r.occurred_at, 1, 10) AS happened, substr(r.received_at, 1, 10) AS arrived,
+               r.source_file, r.attributes_json, rr.source_row, rr.payload_json
+        FROM records r
+        JOIN identity_matches m ON m.record_id = r.record_id
+        LEFT JOIN raw_records rr ON rr.raw_id = r.raw_id
+        WHERE r.record_type = 'opportunity' AND m.confidence = 'confident'
+          AND r.opportunity_id IN ({marks})
+          AND r.occurred_at IS NOT NULL AND r.occurred_at != '' AND r.received_at IS NOT NULL AND r.received_at != ''
+          AND substr(r.occurred_at, 1, 10) <= ? AND substr(r.received_at, 1, 10) <= ?
+        ORDER BY happened, arrived, r.record_id
+        """,
+        (*deal_ids, review, review),
+    )
+    out = []
+    for row in rows:
+        attrs = loads(row["attributes_json"]) or {}
+        out.append({
+            "record_id": row["record_id"],
+            "deal": row["opportunity_id"],
+            "happened": row["happened"],
+            "arrived": row["arrived"],
+            "name": (attrs.get("opportunity_name") or "").strip(),
+            "stage": (attrs.get("crm_stage") or "").strip(),
+            "contract_type": (attrs.get("contract_type") or "").strip(),
+            "file": row["source_file"],
+            "row": row["source_row"],
+            "fields": _row_fields(row["payload_json"]),
+        })
+    return out
+
+
+DEAL_RECORD_TYPES = ("proposal", "activity", "note")
+
+
+def deal_records(conn, account_id: str, review: str) -> list[dict]:
+    """The proposals, meetings and calls, and notes about this company that name a deal id, and that had happened and
+    had arrived by the review date (AGENTS.md rule 5). Newest first: by the day it happened, then the day it arrived,
+    then the order it was read. A record that names no deal is not here. Probable matches are here and say so.
+
+    [{"record_id", "type", "deal", "happened", "arrived", "probable", "said": [the rules' own sentence for each signal
+      the record made], "read_by_ai", "file", "row", "reference", "fields": {the row as it is in the file}}]
+    """
+    from calder_abm.util import loads
+
+    kinds = ", ".join("?" for _ in DEAL_RECORD_TYPES)
+    rows = conn.execute(
+        f"""
+        SELECT r.record_id, r.record_type, r.opportunity_id, substr(r.occurred_at, 1, 10) AS happened,
+               substr(r.received_at, 1, 10) AS arrived, r.source_file, r.attributes_json, m.confidence,
+               rr.source_row, rr.payload_json
+        FROM records r
+        JOIN identity_matches m ON m.record_id = r.record_id
+        LEFT JOIN raw_records rr ON rr.raw_id = r.raw_id
+        WHERE m.account_id = ? AND r.record_type IN ({kinds})
+          AND r.opportunity_id IS NOT NULL AND trim(r.opportunity_id) != ''
+          AND r.occurred_at IS NOT NULL AND r.occurred_at != '' AND r.received_at IS NOT NULL AND r.received_at != ''
+          AND substr(r.occurred_at, 1, 10) <= ? AND substr(r.received_at, 1, 10) <= ?
+        ORDER BY happened DESC, arrived DESC, r.record_id DESC
+        """,
+        (account_id, *DEAL_RECORD_TYPES, review, review),
+    ).fetchall()
+    said: dict[int, list[str]] = {}
+    by_ai: set[int] = set()
+    ids = [row["record_id"] for row in rows]
+    for start in range(0, len(ids), 500):
+        chunk = ids[start : start + 500]
+        for item in conn.execute(
+            f"SELECT record_id, summary, attributes_json FROM signals WHERE record_id IN ({', '.join('?' for _ in chunk)}) ORDER BY signal_id",
+            chunk,
+        ):
+            text = item["summary"] or ""
+            if text and text not in said.setdefault(item["record_id"], []):
+                said[item["record_id"]].append(text)
+            if (loads(item["attributes_json"]) or {}).get("read_by") == "ai":
+                by_ai.add(item["record_id"])
+    out = []
+    for row in rows:
+        attrs = loads(row["attributes_json"]) or {}
+        out.append({
+            "record_id": row["record_id"],
+            "type": row["record_type"],
+            "deal": row["opportunity_id"].strip(),
+            "happened": row["happened"],
+            "arrived": row["arrived"],
+            "probable": row["confidence"] == "probable",
+            "said": said.get(row["record_id"]) or [],
+            "read_by_ai": row["record_id"] in by_ai,
+            "file": row["source_file"],
+            "row": row["source_row"],
+            "reference": attrs.get("source_id") or "",
+            "fields": _row_fields(row["payload_json"]),
+        })
+    return out
+
+
 def timeline(conn, account_id: str, review: str) -> list[dict]:
     from calder_abm.util import loads
 
@@ -213,7 +370,7 @@ def timeline(conn, account_id: str, review: str) -> list[dict]:
 
 def summary(conn, review: str) -> list[dict]:
     return [dict(row) for row in conn.execute(
-        "SELECT kind, text FROM executive_summary WHERE review_date = ? ORDER BY summary_id",
+        "SELECT item_key, kind, text FROM executive_summary WHERE review_date = ? ORDER BY summary_id",
         (review,),
     )]
 

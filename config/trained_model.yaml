@@ -1,0 +1,61 @@
+# The AI trained model (dashboard/trained.py): Prithvi's request of December 12, 2026, on the side branch
+# trained-model ("put a button on the thing, AI trained model", "extra, like forecast"). Not joined to the main project.
+#
+# What it asks: which parts of the attention points went with a signing? It learns from this list's own history, the
+# companies on each review date and whether each had signed by a review date about six months later, and puts what it learned beside the
+# written points (config/priority_rules.yaml). Like the forecast it decides nothing: no stage, trend, confidence, step,
+# attention point, order of work or other page reads it, and it is stored nowhere.
+
+horizon_days: 180    # the question: had the company signed by the first review date at least this many days later?
+                     # (one meaning, whether review dates are half a year apart or a week: the weekly packages)
+shrink: 1.0          # how strongly the weights are pulled towards zero (the same steadier fit as the forecast)
+test_rounds: 5       # its test: the companies split into 5 groups, each scored by a model that never saw it
+min_signed: 8        # fewer signings than this in the history: it does not learn
+min_rows: 10         # a part seen on fewer moments than this is not learned; it keeps its written points
+max_share: 0.9       # a part on more than this share of the moments cannot be told apart from the rest: not learned either
+
+words:
+  # Less text (Prithvi, December 12, 2026: "remove the text, it is too much"): the page shows numbers, a table and
+  # one short line at most; what explains stands behind an i mark.
+  title: Trained model
+  tag: Decides nothing
+  info: "A small model learned from this list's history which parts of the attention points went with a signing by a review date at least {days} days later. It learned from {moments} moments up to {last}, of which {signed} signed. It decides nothing: the written points still set the order."
+  info_label: About the trained model
+  test_info_label: About this test
+  table_info_label: About part by part
+  written_short: attention points
+  learned_short: learned points
+  company_closed: "{stage}: nothing to compare."
+  company_new: "Not on an earlier date: nothing to compare."
+  test_title: Put the signing first, on companies it never saw
+  test_written: attention points
+  test_learned: learned points
+  test_info: "Pairs of one company that signed within {days} days and one that did not, on companies the model never saw: in how many of 100 each put the one that signed first. 50 is a coin toss. With {signed} signings, a gap of a few points means little."
+  table_title: Part by part
+  col_part: Part
+  col_written: Written
+  col_learned: Learned
+  too_few: too few
+  too_common: on nearly all
+  table_info: "{stage} is the starting point of both. Learned points are the model's weights on the written points' scale, each with the other parts held equal; a few signings move them a lot. A part seen too rarely, or on nearly every moment, keeps its written points."
+  not_enough: "Too little history on this date: {signed} signings, {need} needed."
+  none_unsigned: "Too little history on this date: every company in it signed."
+  too_few_parts: "Too little history on this date: fewer than two parts seen often enough to learn."
+  against: "On this date the model orders the companies against the written points, so no learned points are shown."
+  practice_only: "Shown to people who see the practice's totals."
+  stage: "Stage: {stage}"
+  parts:
+    PRI-FEE-GOAL: "A fee at or above $250,000"
+    PRI-FEE-SMALL: "A smaller fee on the file"
+    PRI-RECENT: "A working meeting in the last 30 days"
+    PRI-LONG: "Quiet for 30 days, not for 330"
+    PRI-COMPLETE: "Each profile field on the file"
+    PRI-ICP: "A strong fit with the profile"
+    PRI-EXPAND: "A current client with room to grow"
+    PRI-RISK-STALL: "Gone quiet long enough to be stalled"
+    PRI-RISK-WARNING: "A warning after the verbal yes"
+    PRI-RISK-CONFLICT: "The conflict check is open"
+    PRI-RISK-ACCEPTANCE: "Client acceptance is open"
+    PRI-RISK-PROBABLE: "A later stage rests on a probable match"
+    PRI-RISK-DECIDER: "No decision maker on the record"
+    PRI-RISK-INDEPENDENCE: "An independence check blocked the work"

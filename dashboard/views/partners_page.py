@@ -6,13 +6,50 @@ from __future__ import annotations
 
 from calder_abm.text import stage_label
 from dashboard import access, partners, ui
-from dashboard.views.words import short_date
+from dashboard.views import deck, monday
+from dashboard.views.words import cover_more, day_short, short_date
 
 FOOT = "These are counts of what has happened, read from the records on file. Nothing on this page is worked out here; each number is the one its own page shows."
+PERIOD = "Period"
+DATE = "Review date"
+# The headline's companies as squares: signed, said yes and not yet signed, and the others (the headline's own counts)
+SQUARES = ["signed", "said yes, not yet signed", "the other companies"]
+
+
+def squares(built: dict) -> dict:
+    """One square for each company of the headline: how many are signed, how many said yes and are not yet signed, and
+    the others. The same counts as the headline and the stages table; nothing else is counted."""
+    counted = {row["stage"]: row["n"] for row in built["stages"]}
+    signed, yes = counted.get("Signed Agreement", 0), counted.get("Verbal Commitment", 0)
+    return {"signed": signed, "yes": yes, "other": built["companies"] - signed - yes, "legend": list(SQUARES)}
+
+
+def _share(n: int, most: int) -> int:
+    """How long a bar is drawn, of the longest (0 to 100)."""
+    return round(100 * n / most) if most else 0
 
 
 def _line(item: dict) -> dict:
-    return {"id": item["account_id"], "name": item["name"], "text": item["text"]}
+    """A company's line under "Signed" and "What else changed". move: the two stages of its sentence as labels with
+    their keys, for a tag ("Discovery → Verbal win"); "from" is "" for a company that came onto the list inside the
+    period. The sentence says the same and says when."""
+    return {
+        "id": item["account_id"],
+        "name": item["name"],
+        "text": item["text"],
+        "move": {"from": stage_label(item["from"]) if item.get("from") else "", "to": stage_label(item["to"]), "from_key": deck.stage_key(item.get("from")), "to_key": deck.stage_key(item["to"])},
+    }
+
+
+def figures(built: dict) -> list[dict]:
+    """The headline as figures with a short label: how many companies are signed, of how many, and how many have said
+    yes and are not yet signed. The headline's own counts (squares)."""
+    said = deck.words()
+    counted = squares(built)
+    return [
+        deck.figure("signed", counted["signed"], said["signed"], of=built["companies"]),
+        deck.figure("yes", counted["yes"], said["said_yes"]),
+    ]
 
 
 def _lines(items: list[dict]) -> dict:
@@ -32,26 +69,46 @@ def page(conn, dates: list[str], review: str, user: dict, info: dict, period: st
         "dates": [{"review": day, "short": short_date(day, dates[-1]), "words": ui.long_date(day)} for day in dates],
         "period": chosen["key"],
         "periods": [{"key": item["key"], "label": item["label"]} for item in partners.PERIODS],
+        "period_label": PERIOD,
+        "date_label": DATE,
+        # look B: the review date's two arrows, Today's words
+        "labels": {"before": monday.BEFORE, "after": monday.AFTER},
+        "cover": built["cover"],
+        **(cover_more(user, review) if built["cover"] else {"cover_note": "", "cover_links": []}),
     }
     if not built["companies"]:
         return out | {"empty": "No companies on this review date." if built["whole"] else "No company on the list names you as its owner on this date."}
     words = chosen["words"]
     counted = [row for row in built["stages"] if row["n"]]
+    most = max((row["n"] for row in built["stages"]), default=0)
     out |= {
-        "head": {"label": f"As of {ui.long_date(review)} · {built['whose']}", "headline": built["headline"], "more": built["more"], "aside": built["aside"]},
+        "head": {"label": f"As of {ui.long_date(review)} · {built['whose']}", "headline": built["headline"], "more": built["more"], "aside": built["aside"], "squares": squares(built), "figures": figures(built)},
+        "review_short": day_short(review),
         "moved": built["moved_date"],
         "period_note": chosen["note"],
         "stages_title": "Where the companies stand",
         "stages_head": ["Stage", "Companies", "Change"],
         "change_help": f"Companies at this stage now, less the companies at it at the start of the period. {chosen['note']}",
-        "stages": [{"stage": row["stage"], "label": row["label"], "n": row["n"], "change": partners.change_words(row["change"])} for row in built["stages"]],
+        # share: how long the stage's bar is drawn, of the largest count (0 to 100); its number is beside it
+        # stage_key: the key the page colours the stage by; change_kind: which way the count went (up, down, same)
+        "stages": [
+            {
+                "stage": row["stage"], "label": row["label"], "n": row["n"], "change": partners.change_words(row["change"]), "share": _share(row["n"], most),
+                "stage_key": deck.stage_key(row["stage"]), "change_kind": "up" if row["change"] > 0 else "down" if row["change"] < 0 else "same",
+            }
+            for row in built["stages"]
+        ],
         "stage_press": "Press a stage to see its companies",
         "stage_boxes": [
             {
                 "stage": row["stage"],
                 "button": f"{stage_label(row['stage'])} · {row['n']}",
                 "title": f"{row['label']}: {len(built['at_stage'][row['stage']])} {'company' if len(built['at_stage'][row['stage']]) == 1 else 'companies'}",
-                "items": [{"id": item["account_id"], "name": item["name"], "text": f"is at {item['label']}. Next step: {item['step']}"} for item in built["at_stage"][row["stage"]]],
+                "items": [{"id": item["account_id"], "name": item["name"], "text": f"is at {item['label']}. Next step: {item['step']}", "step": item["step"]} for item in built["at_stage"][row["stage"]]],
+                # the button's two parts apart, and the stage's key
+                "short": stage_label(row["stage"]),
+                "n": row["n"],
+                "stage_key": deck.stage_key(row["stage"]),
             }
             for row in counted
         ],
@@ -72,12 +129,13 @@ def page(conn, dates: list[str], review: str, user: dict, info: dict, period: st
     }
     if built.get("spend"):
         shared = built["spend"]
+        by_label = deck.stage_by_label()
         out["spend"] = {
             "title": shared["title"],
             "tag": shared["tag"],
             "line": shared["line"],
             "head": shared["head"],
-            "rows": [{"id": line["account_id"], "name": line["name"], "label": line["label"], "programs": line["programs"], "share": line["share"]} for line in shared["rows"]],
+            "rows": [{"id": line["account_id"], "name": line["name"], "label": line["label"], "programs": line["programs"], "share": line["share"], "stage_key": deck.stage_key(by_label.get(line["label"]))} for line in shared["rows"]],
             "notes": shared["notes"],
         }
     if built["programs"]:
@@ -85,7 +143,7 @@ def page(conn, dates: list[str], review: str, user: dict, info: dict, period: st
             "title": built["programs_title"],
             "head": ["Program", "Budget", "Companies it touched", "Of those, moved forward", "Verdict"],
             "rows": [
-                {"id": program["program_id"], "name": program["name"], "budget": partners.money(program["budget"]), "touched": program["touched"], "moved": program["moved"], "verdict": program["verdict"]}
+                {"id": program["program_id"], "name": program["name"], "budget": partners.money(program["budget"]), "touched": program["touched"], "moved": program["moved"], "verdict": program["verdict"], "verdict_kind": deck.verdict_kind(program["verdict"])}
                 for program in built["programs"]
             ],
             "note": built["association"] + (" The evidence behind each verdict is on the Marketing page." if "Marketing" in access.pages(user) else ""),

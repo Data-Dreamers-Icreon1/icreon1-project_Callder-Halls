@@ -83,6 +83,9 @@ files:
       contract_type: contract_type
       practice: practice
       signal_hint: signal_hint
+      # set by the intake only (intake > stage_date): what the row's day is, when the export did not say when the
+      # stage began. Empty for every row whose day is on the export.
+      date_basis: date_basis
   crm_activities.csv:
     record_type: activity
     columns:
@@ -96,6 +99,9 @@ files:
       program_id: program_id
       opportunity_id: opportunity_id
       subject: detail
+      # whether it took place, as an export writes it ("Held", "Canceled", "No show"); read by intake > outcomes.
+      # The demonstration's file has no such column: every row of it took place.
+      outcome: outcome
   email_events.csv:
     record_type: email
     columns:
@@ -235,6 +241,33 @@ files:
       occurred_at: occurred_at
       received_at: received_at
       body: reply_body
+  # The firm's own tasks and calls, as a CRM exports them (Salesforce tasks and events, HubSpot engagements): one row
+  # for each thing a person at the firm did for a company. Read into its own table, firm_activity
+  # (calder_abm/firm_activity.py), and nowhere else: it makes no signal and adds no contact, and no rule, stage, step,
+  # page count or forecast reads it. The client's person is kept as contact_name, not as the person_name the other
+  # exports have, so the contact list does not change. The task's kind is its hint, so value_aliases apply to it.
+  crm_tasks.csv:
+    record_type: firm_task
+    columns:
+      task_id: source_id
+      company_name: account_name
+      opportunity_id: opportunity_id
+      owner: owner
+      task_type: signal_hint
+      done_at: occurred_at
+      logged_at: received_at
+      contact_name: contact_name
+      contact_role: contact_role
+      regarding: regarding
+      subject: subject
+
+# How the firm's own tasks are read (calder_abm/firm_activity.py). kinds: the kinds of task the tool knows; a task of
+# another kind is kept as written and logged (UNKNOWN_TASK_TYPE). late_entry_days: a task entered this many days or
+# more after it was done is logged (LATE_TASK_ENTRY), as a late event list is: on a review date in between, it had
+# not arrived (rule 5).
+firm_activity:
+  kinds: [call, email, follow_up, meeting_prep, client_meeting, proposal_draft, internal_review, check_request, reply]
+  late_entry_days: 14
 
 # Names the one-command run accepts. A heading here is a supported rename.
 # Anything else is reported and not used.
@@ -246,6 +279,14 @@ intake:
     updated_deals.csv: crm_opportunities.csv
     meetings.csv: crm_activities.csv
     proposals_export.csv: proposals.csv
+    # Salesforce's objects, as the weekly export and the Data Loader name their files. Their headings are API field
+    # names (Id, Name, Type), which mean something else in every object: they are under file_columns, not here.
+    Account.csv: target_accounts.csv
+    Contact.csv: crm_contacts.csv
+    Opportunity.csv: crm_opportunities.csv
+    Task.csv: crm_tasks.csv
+    Event.csv: crm_activities.csv
+    EmailMessage.csv: client_replies.csv
   column_aliases:
     # Headings as common CRM and marketing exports write them. Matching ignores case and extra spaces.
     # A heading that is not listed is reported as unused; nothing is guessed from it.
@@ -267,6 +308,7 @@ intake:
       Number of Employees: employee_count
       Headcount: employee_count
       Location: geography
+      Office location: geography
       Country: geography
       Country/Region: geography
       Region: geography
@@ -281,6 +323,10 @@ intake:
       Priority tier: tier
       Account ID: account_id
       ID: account_id
+      Company ID: account_id
+      Record ID: account_id
+      Domain name: website_domain
+      Company Domain Name: website_domain
       Owner: account_owner
       Account Owner: account_owner
       Company owner: account_owner
@@ -297,6 +343,11 @@ intake:
       Deal name: opportunity_name
       Opportunity ID: opportunity_id
       Deal ID: opportunity_id
+      # HubSpot's own deals export: the deal's id is "Record ID", and "Associated Company" holds the company's name
+      # beside "Associated Company IDs" (the id, read under links > refs).
+      Record ID: opportunity_id
+      Associated Company: company_name
+      Associated Company (Primary): company_name
       Stage: crm_stage
       CRM stage: crm_stage
       Deal Stage: crm_stage
@@ -306,10 +357,16 @@ intake:
       Stage date: occurred_at
       Received: received_at
       Last Modified: received_at
+      Last modified date: received_at
       Updated: received_at
+      Last stage change date: occurred_at
       Amount: fee
       Amount (USD): fee
       Deal value: fee
+      Value: fee
+      Close value: fee
+      Product line: practice
+      Service line: practice
       Fee: fee
       Type: contract_type
       Contract type: contract_type
@@ -326,6 +383,8 @@ intake:
       Activity Date: occurred_at
       Received: received_at
       Logged: received_at
+      Logged date: received_at
+      Logged on: received_at
       Created: received_at
       Subject: subject
       Person: person_name
@@ -335,6 +394,12 @@ intake:
       Title: role
       Job title: role
       Opportunity ID: opportunity_id
+      Related deal ID: opportunity_id
+      Associated deal ID: opportunity_id
+      Outcome: outcome
+      Meeting outcome: outcome
+      Activity outcome: outcome
+      Call and meeting outcome: outcome
     proposals.csv:
       Company: company_name
       Company name: company_name
@@ -346,8 +411,14 @@ intake:
       When: occurred_at
       Sent on: occurred_at
       Sent: occurred_at
+      Sent date: occurred_at
       Received: received_at
       Logged: received_at
+      Last modified date: received_at
+      Related deal ID: opportunity_id
+      Associated deal ID: opportunity_id
+      Deal ID: opportunity_id
+      Document name: detail
       Amount: fee
       Amount (USD): fee
       Fee: fee
@@ -381,6 +452,289 @@ intake:
       Written by: author
       Opportunity ID: opportunity_id
       Note ID: note_id
+    # A task export is told apart by two headings no other export has: who at the firm did it, and the kind of task.
+    # So "Type" and "Activity Type" are not read as the kind of task: those belong to deals and to meetings.
+    crm_tasks.csv:
+      Company: company_name
+      Company name: company_name
+      Account Name: company_name
+      Account: company_name
+      Client: company_name
+      Associated Company: company_name
+      Assigned To: owner
+      Assigned: owner
+      Task owner: owner
+      Activity owner: owner
+      Activity assigned to: owner
+      Owner: owner
+      Done by: owner
+      Task type: task_type
+      Task Subtype: task_type
+      Kind of task: task_type
+      Date: done_at
+      Done: done_at
+      Done on: done_at
+      Completed: done_at
+      Completed at: done_at
+      Activity Date: done_at
+      Due Date: done_at
+      Created: logged_at
+      Created Date: logged_at
+      Create date: logged_at
+      Logged: logged_at
+      Entered: logged_at
+      Contact: contact_name
+      Contact name: contact_name
+      Associated Contact: contact_name
+      Title: contact_role
+      Role: contact_role
+      Job title: contact_role
+      Opportunity ID: opportunity_id
+      Deal ID: opportunity_id
+      Related deal ID: opportunity_id
+      Regarding: regarding
+      Related record: regarding
+      Subject: subject
+      Task Title: subject
+      Task ID: task_id
+    # The two exports below are read only as part of a set of linked files (intake > links > kinds): a contacts
+    # file gives a person's name and title to the rows that carry only the contact's id, and an email export's
+    # incoming messages are client messages (read for tone only, AGENTS.md rule 14).
+    crm_contacts.csv:
+      Contact ID: contact_id
+      Record ID: contact_id
+      Company name: company_name
+      Associated company: company_name
+      Full name: person_name
+      Contact name: person_name
+      Job title: role
+      Title: role
+      Email: email
+      Email address: email
+      Left company date: left_date
+      Left date: left_date
+      Date left: left_date
+    client_replies.csv:
+      Message ID: reply_id
+      Email ID: reply_id
+      Company name: company_name
+      Company: company_name
+      Date sent: occurred_at
+      Sent date: occurred_at
+      Sent: occurred_at
+      Date received: received_at
+      Body: body
+      Email body: body
+      Text body: body
+  # Headings that mean a column only in a file of this name. Salesforce's API field names are the same word in every
+  # object ("Name" is a company in Account.csv and a deal in Opportunity.csv), so they are never read by the heading
+  # alone. A file with these headings under another name is not recognised until it is named here.
+  file_columns:
+    Account.csv:
+      Id: account_id
+      Name: company_name
+      Website: website_domain
+      Industry: industry
+      Owner.Name: account_owner
+    Contact.csv:
+      Id: contact_id
+      Name: person_name
+      Title: role
+      Email: email
+      Left_Company_Date__c: left_date
+    Opportunity.csv:
+      Id: opportunity_id
+      Name: opportunity_name
+      StageName: crm_stage
+      Amount: fee
+      LastStageChangeDate: occurred_at
+      LastModifiedDate: received_at
+      Type: contract_type
+    Task.csv:
+      Id: task_id
+      Subject: subject
+      ActivityDate: done_at
+      CompletedDateTime: done_at
+      CreatedDate: logged_at
+      TaskSubtype: task_type
+      Owner.Name: owner
+    Event.csv:
+      Id: activity_id
+      Subject: subject
+      ActivityDate: occurred_at
+      ActivityDateTime: occurred_at
+      StartDateTime: occurred_at
+      CreatedDate: received_at
+      Type: activity_type
+    EmailMessage.csv:
+      Id: reply_id
+      MessageDate: occurred_at
+      CreatedDate: received_at
+      TextBody: body
+  # Files that point to each other by ID (a CRM export: HubSpot, Salesforce). When the files added together hold a
+  # company file, its ids are read first; every other row is then linked by its company's id, or through its
+  # contact's or its deal's id, and only by the company's name when it carries no id (calder_abm/linked.py).
+  links:
+    # Which system the files come from, told by a heading only that system writes. It is recorded, and decides nothing.
+    systems:
+      hubspot: [Associated company ID, Associated Company IDs, Company Domain Name]
+      salesforce: [AccountId, WhoId, WhatId, RelatedToId]
+    # Headings that hold another record's id. "any" may hold a company's, a deal's or a contact's (Salesforce WhatId).
+    # A heading that is the row's own id in its own file (Company ID in the company file) is not a reference there.
+    refs:
+      company: [Associated company ID, Associated Company IDs, Associated Company IDs (Primary), Associated company, Company ID, AccountId, Account ID]
+      contact: [Contact ID, Associated contact ID, Associated Contact IDs, WhoId, ContactId]
+      deal: [Related deal ID, Associated deal ID, Associated Deal IDs, OpportunityId]
+      any: [WhatId, RelatedToId]
+    # An id and a company name that disagree: "id" = the id wins (the company file's name for that id is used, and
+    # the row is logged); "name" = the name wins, as before linking.
+    id_or_name: id
+    # A company id that is not in the company file: "left_out" = the row is not used and is said; "by_name" = the
+    # row is linked by its company name, as before linking, and is said.
+    id_points_nowhere: left_out
+    # A company in a CRM's company file that is not on the list: "left_out" = it is not added (a CRM's company file
+    # is not the firm's target list), and the rows that name it are left out, said and logged
+    # (LINK_COMPANY_NOT_ON_LIST); "added" = it becomes a new company on the target list with no owner, as before
+    # November 28, 2026. A target list file that is not a CRM export adds its companies as it always did: files are a
+    # CRM's export when one of them has a heading of "systems" or "refs" above (the tool's own contacts file or
+    # client messages file beside the tool's own target list is none).
+    company_not_on_list: left_out
+    # Exports read only among linked files, and what each needs. A contacts file needs the contact's id and a name
+    # (one heading, or first and last name under "joined"); an email export needs the day and the words, and a
+    # heading that says who sent it (email > from).
+    kinds:
+      crm_contacts.csv: [contact_id, person_name]
+      client_replies.csv: [occurred_at, body]
+    # Two headings read as one value, joined by a space, in this order.
+    joined:
+      crm_contacts.csv:
+        person_name: [[First name, Last name], [FirstName, LastName]]
+      proposals.csv:
+        # "Proposal" + "Sent" is read as the proposal event "proposal sent" (value_aliases > proposals.csv).
+        event: [[Document type, Document status]]
+    # An email export. from/to: who sent it and to whom. direction: a heading that says whether it came in. Without
+    # one, a message whose sender's address is at one of firm_domains was sent by the firm. Only incoming messages
+    # are read (as client messages); the firm's own are counted and said.
+    email:
+      from: [From, From address, FromAddress, Sender]
+      from_name: [From name, FromName, Sender name]
+      to: [To, To address, ToAddress]
+      direction: [Incoming, Email direction, Direction]
+      incoming: ["true", "1", "yes", incoming, incoming email, inbound, received]
+      outgoing: ["false", "0", "no", email, outgoing, outgoing email, outbound, sent, forwarded email]
+      firm_domains: [calderhollis.example]
+    # A fee is read as US dollars. With one of these headings, a row in another currency keeps its row and loses its
+    # fee, and the report says so.
+    currency:
+      headings: [Currency, Deal currency, CurrencyIsoCode]
+      dollars: [USD, US$, $, ""]
+    # What the screening and the report say. {label}: the export; {rows}: rows looked at; {heading}: the id's heading.
+    words:
+      line: "{label}: {rows}, {parts}."
+      by_id: "{n} linked by {heading}"
+      by_contact: "{n} through the contact's id"
+      by_deal: "{n} through the deal's id"
+      by_address: "{n} by the sender's address in the contacts file"
+      by_name: "{n} by name"
+      left_out: "{n} left out"
+      company_file: "The company file: {rows} with an id. Every other row is linked through these ids first."
+      company_file_ids: "The company file: {ids} for {rows}. Every other row is linked through these ids first."
+      no_company_file: "It carries {heading}, but no company file was among these files, so the id could not be looked up. Its rows were linked by name."
+      nowhere_company: "{rows_have} {heading} that is not in the company file ({ids}). {They_were} left out."
+      nowhere_company_by_name: "{rows_have} {heading} that is not in the company file ({ids}). {They_were} linked by name."
+      nowhere_company_used: "{rows_have} {heading} that is not in the company file ({ids}). The id was not used. {They_were} linked through another id."
+      how_by_contact: "through its contact's id"
+      how_by_address: "by the sender's address in the contacts file"
+      how_by_deal: "through its deal's id"
+      several_company: "{rows_have} several ids in {heading}. Which company is meant is not in the file. {They_were} left out."
+      several_other: "{rows_have} several ids in {heading}. Which one is meant is not in the file, so none was used."
+      nowhere_other: "{rows_have} {heading} that is not in these files ({ids}). The id was not used."
+      disagree: "{rows_name} a company otherwise than the company file does for {their} id. The id was used."
+      disagree_name: "{rows_name} a company otherwise than the company file does for {their} id. The name was used."
+      disagree_one: "'{written}' is {listed} by its id ({id}). The id was used."
+      # To the person adding, when one of the two companies is another leader's: that company is never named (rule 13).
+      disagree_other_name: "{rows} named for another company {is_are} {listed} by {their} id ({id}). The id was used."
+      disagree_elsewhere: "{rows} named for {written} {carry} another company's id. {They_were} filed under that company, not under {written}."
+      # A company of the CRM's company file that is not on the list (company_not_on_list: left_out). {rows}: its rows
+      # in every file chosen; {close}: the sentence below, only when a company of the person's own has a close name.
+      not_on_list: "{name} ({id}) is not on the list. A CRM's company file adds no company, so it will not be added and {rows} naming it will be left out.{close}"
+      not_on_list_done: "{name} ({id}) is not on the list. A CRM's company file adds no company, so it was not added and {rows} naming it {was_were} left out."
+      # Among the lines read after the add, so that they agree with "rows used" above them: each file's line counts
+      # its rows as the file was read, before these were left out. {read}, {out}, {used}: rows; {companies}: how many.
+      not_on_list_lines: "Of the {read} counted as used above, {out} then left out with {companies} not on the list (the company's own row and the rows naming it). {used} used."
+      not_on_list_close: " The closest name on your list is {listed}: if it is that company, give the file's row its website or its name on the list."
+      no_company: "{rows_have} no id that leads to a company and no company name. {They_were} left out."
+      from_firm: "{n} sent by the firm: not read. Only messages from a client are read."
+      no_direction: "{n} with a direction the settings do not know ({values}): not read."
+      person: "{n} got the person's name and title from the contacts file."
+      currency: "{n} in another currency than US dollars ({values}): the fee was left blank."
+      values: "{heading}: {values} {is_are} not in the settings. {Those_rows} will make no signal until a person adds the word under {where} in config/source_mappings.yaml."
+      # the same on the Add new data page, where the person adding is not the person who keeps the settings
+      values_plain: "{heading}: {values} {is_are} not known to the tool. {Those_rows} will make no signal."
+      # the sentence above the files on the Add new data page, when a line says a row is not used or was read otherwise
+      check_first: "{rows} will not be used. The first lines under each file say which rows, and what was read another way than the file writes it."
+      check_first_none: "The first lines under each file say what was read another way than the file writes it."
+      task_values: "{heading}: {values} {is_are} not in the settings. The kind of task is kept as written."
+      stage_values: "{heading}: {values} {is_are} not in the settings. The stage is kept as written and cannot be compared with the evidence."
+      inferred_date: "The export has no day for when a stage began, only {heading}. Each stage counts from that day at the latest, marked Inferred."
+      expected_close: "{rows} not won or lost: for these, {heading} is the day the deal is expected to close, not a day something happened. Each counts from {changed} at the latest, marked Inferred."
+      closed_claim: "{rows} written as won or lost, with no day for it. {It_is} kept as what the CRM says and moves no stage."
+      no_company_plain: "{rows} no company. {They_were} left out."
+      opened_date: "{rows} no day for the stage, only {heading}, the day the deal was opened. {It_counts} from that day, marked Inferred."
+      same_day: "The export does not say when a row was entered. Each row counts from the day it happened."
+  # A deals export that says when a deal was last changed, and not when its stage began (HubSpot's "Last modified
+  # date"). only_last_modified: "no_later_than" = the row is read, its stage counts from the day it was last changed,
+  # and every sentence from it is marked Inferred, with the note below; "not_read" = such an export is not read, as
+  # before. The day is never moved earlier: nothing in the file says how much earlier it was.
+  # A deal such an export writes as won or lost stays what the CRM says: it makes no signing and no loss and moves
+  # no stage (calder_abm/signals.py, logged CLOSED_STAGE_NO_DAY). A signing needs a day of its own.
+  # close_date_headings: a heading read as the day of a stage that means, for a deal not won or lost, the day it is
+  # expected to close (HubSpot's "Close Date"). For such a row that day is not used: the row is read by the day it
+  # was last changed, as above (and is not used when the export has no such day). For a deal won or lost it is the
+  # day the deal closed, and is read.
+  # A plain deals export (one row for each deal, as a spreadsheet of a sales pipeline is written; December 6, 2026):
+  # start_date_headings: a heading that says the day a deal was opened. A row with no day for its stage (a deal not
+  # won or lost has no close date) counts from that day; it is not the day the stage began, so every sentence from it
+  # is marked Inferred, with the note under notes > opened. A row with a day for its stage is read by that day.
+  # no_logged_day: "same_day" = a deals export with no heading for the day a row was entered is read, each row
+  # counting from the day it happened, and the screening says so; "not_read" = such an export is not read, as before.
+  stage_date:
+    only_last_modified: no_later_than
+    close_date_headings: [Close Date, Expected close date, CloseDate]
+    start_date_headings: [Created, Create Date, Created Date, Date created, Opened, Open Date, Start Date, Engage Date, Engaged]
+    no_logged_day: same_day
+    rule_id: INF-STAGE-DATE
+    note: "The export has only the day the record was last changed, so this is known no later than that day."
+    notes:
+      opened: "The export has only the day the deal was opened, so this is known no earlier than that day."
+  # A CRM's own words for a deal's stage, read as one of the tool's stage names. The CRM's stage is a claim, never
+  # evidence: it moves no stage and is only compared with the evidence. Each word is read as the lowest stage it
+  # can mean. A stage that is not listed is kept as written and logged (UNKNOWN_DEAL_STAGE).
+  stage_aliases:
+    # HubSpot's default sales pipeline
+    appointmentscheduled: Interested
+    appointment scheduled: Interested
+    qualifiedtobuy: Qualified Lead
+    qualified to buy: Qualified Lead
+    presentationscheduled: Active Conversation
+    presentation scheduled: Active Conversation
+    decisionmakerboughtin: Active Conversation
+    decision maker bought in: Active Conversation
+    contractsent: Proposal / RFP
+    contract sent: Proposal / RFP
+    closedwon: Signed Agreement
+    closed won: Signed Agreement
+    closedlost: Lost
+    closed lost: Lost
+    # Salesforce's default opportunity stages
+    prospecting: Target
+    qualification: Qualified Lead
+    needs analysis: Active Conversation
+    value proposition: Active Conversation
+    id. decision makers: Active Conversation
+    perception analysis: Active Conversation
+    proposal/price quote: Proposal / RFP
+    negotiation/review: Proposal / RFP
   # Values as common exports write them, mapped to the words the rules know. Matching ignores case,
   # spaces, hyphens and underscores. An activity type or a proposal event that is not listed makes no
   # signal and is logged (UNKNOWN_ACTIVITY_TYPE, UNKNOWN_PROPOSAL_EVENT), never guessed. A deal stage
@@ -396,6 +750,7 @@ intake:
       meeting with decision maker: meeting_decider
       decision maker meeting: meeting_decider
       executive meeting: meeting_decider
+      meeting with executive: meeting_decider
       working session: meeting_decider
       staff meeting: meeting_staff
       meeting with staff: meeting_staff
@@ -425,19 +780,79 @@ intake:
       # Used for the outcome column, and for the stage column when an export has no outcome column.
       # Only a closed stage becomes an outcome; every other stage stays a claim, not proof.
       closed won: signed
+      closedwon: signed
       won: signed
       signed: signed
       signed agreement: signed
       closed lost: lost
+      closedlost: lost
       lost: lost
       lost at orals: lost_orals
       lost at shortlist: lost_shortlist
+    crm_tasks.csv:
+      call: call
+      phone call: call
+      logged call: call
+      email: email
+      sent email: email
+      email sent: email
+      follow up: follow_up
+      chaser: follow_up
+      meeting prep: meeting_prep
+      prep: meeting_prep
+      preparation: meeting_prep
+      client meeting: client_meeting
+      meeting: client_meeting
+      proposal draft: proposal_draft
+      draft proposal: proposal_draft
+      internal review: internal_review
+      partner review: internal_review
+      check request: check_request
+      conflict check request: check_request
+      reply: reply
+      email reply: reply
+      replied: reply
+  # Whether a meeting took place, as an export's outcome column writes it. Matching is as for value_aliases (case,
+  # spaces, hyphens and underscores are ignored). It is looked at only for the activity types under "for": the ones
+  # that say something happened. A row whose outcome is "not_held" makes no signal (MEETING_NOT_HELD); so does a
+  # row whose outcome is a word not listed here (UNKNOWN_ACTIVITY_OUTCOME), until a person adds the word. Both are
+  # said in the screening and logged, never guessed. A blank outcome, and a file with no outcome column, is read as
+  # before: the row says the meeting was held.
+  outcomes:
+    crm_activities.csv:
+      for: [discovery_meeting, meeting_decider, meeting_staff, verbal_yes]
+      aliases:
+        held: held
+        completed: held
+        complete: held
+        done: held
+        took place: held
+        attended: held
+        connected: held
+        canceled: not_held
+        cancelled: not_held
+        no show: not_held
+        noshow: not_held
+        scheduled: not_held
+        rescheduled: not_held
+        not held: not_held
+        planned: not_held
+        open: not_held
+        pending: not_held
+        postponed: not_held
+        declined: not_held
+        did not attend: not_held
+        not started: not_held
+    words:
+      not_held: "{rows} with an outcome that says the meeting did not take place ({values}). {They_make} no signal and {move} no stage."
+      unknown: "{heading}: {values} {is_are} not in the settings. {Those_rows} will make no signal until a person adds the word under outcomes in config/source_mappings.yaml."
   essential:
     target_accounts.csv: [company_name]
     crm_opportunities.csv: [company_name, opportunity_id, occurred_at, received_at]
     crm_activities.csv: [company_name, occurred_at, received_at]
     proposals.csv: [company_name, occurred_at, received_at, event]
     notes.csv: [company_name, occurred_at, received_at, body]
+    crm_tasks.csv: [company_name, owner, task_type, done_at, logged_at]
   # A file whose name is not listed above is recognised by its headings: the kind whose essential
   # headings are all present and that matches the most headings wins. A tie, or no match, is reported
   # and the file is not read.

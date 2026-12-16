@@ -1,0 +1,364 @@
+# How an account leader works (dashboard/way.py, docs/how-a-leader-works.md). Prithvi, November 27, 2026: "I want
+# the model to understand what Daniel is doing, how Daniel is working and how Daniel is making the deals ... imagine
+# Daniel is no more, or is off ... help the other person: how it could have been predicted."
+#
+# It reads the records of the companies whose owner on the target list is one account leader, and says in counts how
+# their sales were worked, where each open one stands against that, and what the forecast said before each finished
+# one ended. It is not a score of a person and ranks no one. It decides nothing: no stage, trend, confidence, step,
+# priority, order of work, Today, For the partners or other page reads it, it calls no model, and it is stored
+# nowhere. Like forecast.yaml it is read by the pages, not by the build, so it is not part of the build stamp.
+
+min_group: 5            # a number that rests on fewer sales than this is not given (AGENTS.md rule 4)
+looks_days: [180, 90]   # "Could it have been seen coming?": the two looks before a sale's end, in days before it
+# Checked against chance: a leader's figure is counted again on this many random draws of as many of the practice's
+# sales as the leader has. Inside the middle share of those draws it is "within chance". The seed keeps the draws the
+# same, so the same list always gives the same page.
+chance_draws: 1000
+chance_share: 0.95
+chance_seed: 20261127
+
+# The kinds of record it reads (signal types in config/signal_model.yaml). The steps of a sale, its end, its checks
+# and its setbacks are read from the forecast's own lists (config/forecast.yaml), so that "a discovery meeting" or
+# "a check still open" means here exactly what it means there. Only what is new is listed here.
+# A contact: a day on which a meeting or a verbal yes is on the record. A note, a check and a proposal are not.
+contact: [meeting_decider, meeting_staff, discovery_meeting, verbal_yes, orals_held]
+# A meeting, for "who the meetings are with" and "meetings before the proposal".
+meetings: [meeting_decider, meeting_staff, discovery_meeting]
+# The firm's own outreach and ads: counted as outreach, in one line, and never as contact (rule 6). These are the
+# only records of a marketing program it counts; no step, contact, check, setback or end is a program's record.
+outreach: [outreach_sent, direct_mail, ad_impression, ad_click]
+
+# The steps it measures. "reads" names a list in config/forecast.yaml.
+steps:
+  - {key: decider, reads: decision_maker, row: "A meeting with a decision maker", a: "a meeting with a decision maker", the: "the first meeting with a decision maker"}
+  - {key: discovery, reads: discovery, row: "A discovery meeting", a: "a discovery meeting", the: "the discovery meeting"}
+  - {key: need, reads: need, row: "The need confirmed", a: "a confirmed need", the: "the need confirmed"}
+  - {key: proposal, reads: proposal, row: "A proposal sent", a: "a proposal", the: "the proposal"}
+  - {key: verbal, reads: verbal, row: "A verbal yes", a: "a verbal yes", the: "the verbal yes"}
+# The usual order of the main steps: an open sale is set against the step after the last one on its record.
+path: [discovery, proposal, verbal, signed]
+
+# The order of things. For each line: among the sales that have "then" on the record (and "with", when given), in
+# how many was "first" on the record on or before the day of "then"? Kinds are signal types.
+order:
+  - {key: need_first, first: [need_confirmed], then: [discovery_meeting], among: "with a discovery meeting", text: "The need was confirmed on or before the day of the discovery meeting"}
+  - {key: decider_first, first: [meeting_decider], then: [proposal_sent], among: "with a proposal", text: "A decision maker was met on or before the day the proposal was sent"}
+  - {key: conflict_first, first: [conflict_cleared], with: [conflict_opened], then: [proposal_sent], among: "with a proposal and a conflict check", text: "The conflict check was cleared on or before the day the proposal was sent"}
+  - {key: acceptance_first, first: [acceptance_cleared], with: [acceptance_opened], then: [proposal_sent], among: "with a proposal and an acceptance check", text: "The acceptance check was cleared on or before the day the proposal was sent"}
+  - {key: quote_first, first: [second_quote_received], with: [second_quote_required], then: [verbal_yes], among: "with a verbal yes and a second quote asked for", text: "The second quote was in on or before the day of the verbal yes"}
+  - {key: proposal_first, first: [proposal_sent], then: [verbal_yes], among: "with a verbal yes", text: "The proposal was sent on or before the day of the verbal yes"}
+
+# What was on the record when a sale ended, signed against lost. "reads" names a list in config/forecast.yaml.
+at_the_end:
+  - {key: discovery, reads: discovery, text: "A discovery meeting"}
+  - {key: decider, reads: decision_maker, text: "A meeting with a decision maker"}
+  - {key: need, reads: need, text: "The need confirmed"}
+  - {key: proposal, reads: proposal, text: "A proposal sent"}
+  - {key: verbal, reads: verbal, text: "A verbal yes"}
+  - {key: setback, reads: setbacks, text: "A setback, such as a contact who left or a budget freeze"}
+
+# The words for a check that is still open, by the record that opens it (the pairs are in config/forecast.yaml).
+checks:
+  second_quote_required: second quote
+  conflict_opened: conflict check
+  independence_opened: independence check
+  acceptance_opened: acceptance check
+
+# The firm's own log: one row for each thing a person at the firm did for a company (a call, an email, a follow-up,
+# preparation for a meeting, a client meeting, a proposal draft, an internal review, a check request, an answer to a
+# client's message), with that person's name. Another export adds it to the list as the table firm_activity (branch
+# leader-ways). Until a list has that table, every measure of it says "Not on the record". When it is there, a
+# leader's own work on a sale is the rows on that sale's company whose person is the company's owner on the target
+# list. A row counts once it had happened and had been logged (rule 5); a probable company match is never read
+# (rule 7). Of a client's message only its day and its id are read, to time the answer: never its words, never its
+# tone (rule 14), and it adds no contact. Nothing else reads the log: no rule, stage, step, attention word, forecast
+# input or other page.
+firm:
+  table: firm_activity
+  # the columns it reads, each with the names an export may give it; the first one the table has is read
+  columns:
+    account: [account_id]
+    opportunity: [opportunity_id]
+    person: [owner]
+    kind: [kind, task_type]
+    happened: [happened_at, done_at]
+    arrived: [arrived_at, logged_at]
+    answers: [answers, regarding]
+    contact: [contact_name]
+    match: [match_confidence, confidence]
+  needs: [account, person, kind, happened]   # a log without one of these cannot be read, and the page says which
+  touch: [call, email, follow_up, reply, client_meeting]   # the leader was in touch with the client
+  answer: [reply]                     # an answer to a client's message
+  follow_up: [follow_up, call, email] # counted after a proposal
+  prep: [meeting_prep]
+  meeting: [client_meeting]           # a person from the firm at a client meeting
+  review: [internal_review]
+  draft: [proposal_draft]
+  prep_days: 7                # a meeting was prepared for when the leader logged preparation on that company in the 7 days before it, or on its day
+  after_proposal_days: 30     # follow-ups are counted over the 30 days after the proposal
+
+words:
+  name: Way of working
+  title: "How {who} works"
+  basis: "Read from the records of the companies whose owner on the target list is {leader}, as they stood on {day}. No record names who at the firm did each thing, so every record of these companies is counted as {who}'s work."
+  basis_log: "Read from the records of the companies whose owner on the target list is {leader}, as they stood on {day}. The firm's own log names who did each thing it holds; every other record of these companies is counted as {who}'s work."
+  labels:
+    Known: On the record
+    Inferred: Inferred
+    Unknown: Not known
+  practice: The practice
+  too_few: "Too few to say ({n})"
+  too_few_inline: "too few to say ({n})"
+  middle_note: "The middle value: half were shorter, half longer. A number that rests on fewer than {least} sales is not given."
+  chance_note: "Each middle value and share of {who}'s that rests on enough sales is checked against chance: {draws} times, {n} of the practice's sales are picked at random and the same figure is counted. With many figures, about one in twenty is outside the middle {share} by chance alone."
+  chance_within: "Checked against chance: every middle value and share of {who}'s here is within the middle {share} of {draws} random draws of {n} of the practice's sales."
+  chance_outside_one: "Checked against chance: the figure for {rows} is outside the middle {share} of {draws} random draws of {n} of the practice's sales. It may be {who}'s own way, or chance. The others here are within it."
+  chance_outside_many: "Checked against chance: the figures for {rows} are outside the middle {share} of {draws} random draws of {n} of the practice's sales. They may be {who}'s own way, or chance. The others here are within it."
+  day_one: 1 day
+  day_many: "{n} days"
+  days_before: "{days} before"
+  today: this date
+  before: "{days} before this date"
+  sale_one: 1 sale
+  sale_many: "{n} sales"
+  reached: "{k} of {n}"
+  middle: "middle {days}"
+  span: "{low} to {high}"
+
+  # -- part 1: the way of working
+  way_title: "{who}'s way of working"
+  book_title: The book
+  book: "{leader} is the owner of {companies} on the target list. {opened} on them: {open} open, {signed} signed and {lost} lost."
+  book_none: "{leader} is the owner of {companies} on the target list. No opportunity has been opened on them by this date."
+  book_no_company: "No company on the list names {leader} as its owner."
+  book_no_sale: "{n} of these companies have no opportunity on the record, so there is no sale of theirs to read."
+  # the book's counts as figures on the handover page (look B): the short word under each number
+  figure_company: company
+  figure_companies: companies
+  figure_opened_one: opportunity
+  figure_opened: opportunities
+  figure_open: open
+  figure_signed: signed
+  figure_lost: lost
+  company_one: 1 company
+  company_many: "{n} companies"
+  opened_one: 1 opportunity has been opened
+  opened_many: "{n} opportunities have been opened"
+  time_title: How long the sales take
+  time_head: Days from the first CRM record
+  signed_row: Signed
+  lost_row: Lost
+  time_cell: "{reached} sales · {middle}"
+  took_cell: "{sales} · {middle} ({span})"
+  time_note: "A time is counted only over the sales where the step is on the record. A sale that has not reached the step is not in it."
+  after_title: "What became of the sales, {months} months on"
+  after_row: "Opened at least {months} months before this date"
+  after: "{sales}: within {months} months, {signed} signed and {lost} were lost; {open} were still open then"
+  order_title: The order of things
+  order_cell: "{k} of {n} sales {among}"
+  who_title: Who the meetings are with
+  who_row: The role of the person met
+  who_cell: "{role}, {k} of {n} meetings"
+  who_more: "; {n} more roles"
+  who_more_one: "; 1 more role"
+  no_role: role not recorded
+  before_proposal: Meetings held on or before the day the proposal was sent
+  before_cell: "{middle} ({sales} with a proposal)"
+  meeting_one: 1 meeting
+  meeting_many: "{n} meetings"
+  touch_title: How often in touch
+  touch_what: "A contact is a day with a meeting or a verbal yes on the record. Calls and emails that were not logged are not in it."
+  gap_row: From one contact to the next
+  gap_cell: "{middle} ({waits} in {sales})"
+  wait_one: 1 wait
+  wait_many: "{n} waits"
+  quiet_signed_row: From the last contact to the signature
+  quiet_lost_row: From the last contact to the loss
+  quiet_cell: "{middle} ({sales})"
+  outreach: "The firm's own outreach to these companies (emails, mail and ads sent by its programs): {n}. It is exposure, counted apart, and never as contact."
+  outreach_one: 1 record
+  outreach_many: "{n} records"
+  notes_title: What the notes record
+  notes: "{n} on the record for these companies."
+  note_one: 1 note is
+  note_many: "{n} notes are"
+  notes_none: No note is on the record for these companies.
+  notes_fact: "{label}: {n}"
+  notes_no_fact: "Notes in which the rules read no fact: {n}"
+  notes_writer: "Named as the writer: {name} ({n})"
+  no_writer: no one
+  end_title: What was on the record when a sale ended
+  end_head_signed: Signed
+  end_head_lost: Lost
+  had_cell: "{k} of {n}"
+  end_note: "These are counts of what was on the record when each sale ended. They show what went together, not what made a client sign."
+  end_too_few: "Too few to say: {signed} signed and {lost} lost, and each needs {least}."
+
+  # -- part 2: where each open company stands
+  open_title: Where each open company stands
+  open_title_one: "Against {who}'s own way"
+  open_lede: "For each company with an open opportunity: what is on its record on this date, set against {who}'s own sales. Where {who}'s own sales are too few, the practice's are used and named. It says how long, never whether that is good or bad, and it changes no next step."
+  open_lede_alone: "For each company with an open opportunity: what is on its record on this date, set against {who}'s own sales. Where they are too few, it says so. It says how long, never whether that is good or bad, and it changes no next step."
+  open_note: "A sale is set against the others, never itself. A step or a message of a sale still open that came less long ago is not counted: how it goes on is not known yet."
+  open_none: "{who} has no company with an open opportunity on this date."
+  open_count: "{n} with an open opportunity, by name."
+  opportunity_of: "{company} (opportunity {number} of {of})"
+  whose_own: "{who}'s"
+  whose_practice: "the practice's"
+  age: "Open for {age}, since its first CRM record on {day}."
+  age_ref: "{whose} {n} signed sales took a middle of {middle}, the longest {high}. This one has been open longer than {k} of those {n}."
+  age_too_few: "Too few signed sales to say how long a sale usually takes ({n})."
+  opened_word: the first CRM record
+  signed_a: a signature
+  step: "The last step on the record is {last}, on {day} ({ago}). {next} is not on the record."
+  step_none: "No discovery meeting, proposal or verbal yes is on the record. Its first CRM record was on {day} ({ago})."
+  step_by: "Of {whose} {n} other sales with {last}, {k} had {next} within {waited} of it."
+  step_by_opened: "Of {whose} {n} other sales, {k} had {next} within {waited} of the first CRM record."
+  step_ref: "Where it came, it came a middle of {middle} later ({m} sales)."
+  step_too_few: "Too few other sales had {last} to say what is usual ({n})."
+  step_too_few_opened: "Too few other sales to say what is usual ({n})."
+  contact: "The last meeting or verbal yes on the record was on {day} ({ago})."
+  contact_none: "No meeting or verbal yes is on the record since its first CRM record on {day} ({ago})."
+  contact_ref: "In {whose} other sales the wait from one contact to the next was a middle of {middle} ({waits} in {sales}). This silence is longer than {k} of those {n}."
+  contact_too_few: "Too few other sales with two contacts to say what wait is usual ({n})."
+  check: "A {check} opened on {day} is still open ({ago})."
+  check_ref: "In {whose} sales a {check} was cleared a middle of {middle} after it opened ({n} of them). This one has been open longer than {k} of those {n}."
+  check_too_few: "Too few of these checks were cleared to say what is usual ({n})."
+  not_theirs: "What {who} was doing on this company outside these records is not known."
+
+  # -- part 3: could it have been seen coming?
+  ended_title: Could it have been seen coming?
+  ended_lede: "For each finished sale: what the forecast said on earlier dates, learning only from what was on the record by each date. It is what the records showed then, not a judgement of what anyone did."
+  ended_low: "The forecast says how likely a signing is. It gives most moments a low chance, so a low chance before a loss is its usual answer, not a warning it raised."
+  ended_none: "{who} has no finished sale on this date."
+  signed: "Signed on {day}, {days} after its first CRM record."
+  lost: "Lost on {day}, {days} after its first CRM record."
+  look_words: {180: Six months before, 90: Three months before}
+  look_days: "{n} days before"
+  look_head: "{label}, on {day}"
+  look_said: "The forecast, learning only from what was on the record by then, said: {line}"
+  look_not_open: "Its opportunity was not on the record yet."
+  look_too_little: "Too little history by then to forecast: the forecast needs {need} companies that signed within {months} months of a moment on the record, and had {signed}."
+  look_other: "This opportunity could not be read as open on that date."
+  said: "about {n} in 10"
+  said_low: less than 1 in 20
+  said_high: more than 19 in 20
+  said_none: too little history
+  band_low: low
+  band_mid: neither low nor high
+  band_high: high
+  no_looks: "It ended within {every} days of its first CRM record: there was no moment to look at."
+  no_history: "It could not have been said then: at each of the {looks} while it was open, the tool had too little history to forecast."
+  look_one: 1 look
+  look_many: "{n} looks"
+  pointed_signed: "The records pointed to a signing from {day}, {days} before it: from then on the forecast said about {n} in 10 or more."
+  pointed_lost: "From {day}, {days} before the loss, the forecast said about {n} in 10 or less that it would sign."
+  other_signed: "The records pointed the other way: at the last look, on {day}, {days} before it signed, the forecast said {said}."
+  other_lost: "The records pointed the other way: at the last look, on {day}, {days} before the loss, the forecast said {said}."
+  either_signed: "The records did not say: at the last look, on {day}, {days} before it signed, the forecast said {said}, neither low nor high."
+  either_lost: "The records did not say: at the last look, on {day}, {days} before the loss, the forecast said {said}, neither low nor high."
+  part_history: "The tool could forecast at {could} of the {looks}; before {day} it had too little history."
+  moved_title: "What changed between the look before, on {before}, and that look"
+  moved_first: "It was there at the first look, on {day}."
+  moved_no_before: "At the look before, on {before}, the tool had too little history, so there is nothing to compare."
+  moved_model: "Its records as they stood on {before}, read by the forecast as it was on {day}, already gave that answer: what changed between the two looks is the history the forecast had learned from, not this sale's records."
+  moved_records: Records that counted between the two looks
+  moved_no_record: "No record of this sale counted between the two looks: time passed."
+  raises: raises it
+  lowers: lowers it
+  tally_title: In all
+  tally: "Of {whose} {n}, the tool had too little history at every look for {none}. Of the {rest} where it could say something, the records pointed to the end in {pointed}, did not say in {either} and pointed the other way in {other}."
+  tally_all_none: "Of {whose} {n}, the tool had too little history at every look for all of them."
+  finished_one: 1 finished sale
+  finished_many: "{n} finished sales"
+  path_title: Every look
+  path_head: [Date, The forecast said]
+
+  # -- the firm's own log (config "firm" above), when the list has it
+  firm_title: "What {who} did, from the firm's own log"
+  firm_none: "Not on the record: this list has no log of the firm's own work (calls, emails, follow-ups, preparation for meetings, answers to a client's messages, who from the firm was at each meeting)."
+  firm_columns: "Not on the record: the firm's log on this list has no column {columns}, so it cannot be read."
+  firm_cell_none: Not on the record
+  firm_what: "Read from the firm's own log, which names who did each thing. In touch means a call, an email, a follow-up, an answer or a client meeting on the log. Work that was not logged is not in it. In the practice's column each sale counts its own leader's work."
+  firm_what_alone: "Read from the firm's own log, which names who did each thing. In touch means a call, an email, a follow-up, an answer or a client meeting on the log. Work that was not logged is not in it."
+  firm_answer_row: A client's message answered
+  firm_answer_cell: "middle {days} later ({messages} in {sales}); {k} with no answer on the log"
+  firm_prep_row: "A meeting prepared for in the {days} days before it"
+  firm_prep_cell: "{k} of {n} meetings ({sales})"
+  firm_present_row: Someone else from the firm at the meeting
+  firm_present_cell: "{k} of {n} meetings ({sales})"
+  firm_gap_row: From one time the leader was in touch to the next
+  firm_gap_cell: "middle {days} ({waits} in {sales})"
+  firm_people_row: People at the client the leader was in touch with, in one sale
+  firm_people_cell: "middle {n} ({sales})"
+  firm_review_row: An internal review before the proposal
+  firm_review_cell: "{k} of {n} proposals"
+  firm_draft_row: From the first draft to the proposal
+  firm_draft_cell: "middle {days} ({proposals})"
+  message_one: 1 message
+  message_many: "{n} messages"
+  proposal_one: 1 proposal
+  proposal_many: "{n} proposals"
+  person_one: 1 person
+  person_many: "{n} people"
+  follow_one: 1 follow-up
+  follow_many: "{n} follow-ups"
+  firm_end_title: "Signed against lost, from the firm's own log"
+  firm_follow_row: "Follow-ups in the {days} days after the proposal"
+  firm_follow_cell: "middle {n} ({sales})"
+  firm_end_answer_row: A client's message answered
+  firm_end_answer_cell: "middle {days} later ({messages} in {sales})"
+  firm_end_note: "Counts of what went together in sales that had ended. They are not what made a client sign, and they are not a forecast."
+  firm_kind:
+    call: a call
+    email: an email
+    follow_up: a follow-up
+    meeting_prep: preparation for a meeting
+    client_meeting: a client meeting
+    proposal_draft: a proposal draft
+    internal_review: an internal review
+    check_request: a check request
+    reply: an answer to a message
+  # for one open company
+  firm_open_none: "What {who} did on this company (calls, emails, follow-ups, preparation, answers to the client's messages) is not on the record: this list has no log of the firm's own work."
+  firm_last: "The last time {who} was in touch with this company, on the firm's log, was {what}, on {day} ({ago})."
+  firm_last_none: "{who} has not been in touch with this company on the firm's log since its first CRM record on {day} ({ago})."
+  firm_gap_ref: "In {whose} other sales the wait from one time the leader was in touch to the next was a middle of {middle} ({waits} in {sales}). This wait is longer than {k} of those {n}."
+  firm_gap_too_few: "Too few other sales were in touch twice on the log to say what wait is usual ({n})."
+  firm_unanswered: "The client's message of {day} has no answer on the firm's log ({ago})."
+  firm_answer_ref: "In {whose} other sales a client's message was answered a middle of {middle} later ({messages} in {sales}). Of {n} such messages, {k} were answered within {waited}."
+  firm_answer_too_few: "Too few other sales with a client's message to say how soon one is answered ({n})."
+  firm_since: "Since the proposal on {day}, {who} logged {follows} ({ago})."
+  firm_after: "In the {days} days after the proposal on {day}, {who} logged {follows}."
+  firm_follow_ref: "Follow-ups in the {days} days after the proposal, in {whose} sales that signed: {signed}; in those lost: {lost}."
+  firm_follow_side: "a middle of {middle} ({sales})"
+  # for one finished sale: what the log showed by the end of the days after the proposal, against the sales that had ended by then
+  firm_ended_none: "Whether {who}'s own work on it changed before the end (follow-ups after the proposal, answers to the client's messages) is not on the record: this list has no log of the firm's own work."
+  firm_then_ref: "In {whose} sales that had ended by {then}, learning only from what was logged by then: signed, {signed}; lost, {lost}."
+
+  # -- what the records do not say, how it was made, and what it is not
+  unknown_title: What the records do not say
+  # said when the list has no log of the firm's own work
+  unknown_no_log:
+    - "Who at the firm did each thing. No record names the person; the note's writer is the only name, and it is often a role."
+    - "Calls, emails and talks that were not logged as a meeting, a note or a proposal."
+    - "How fast a client's message was answered. The firm's replies are not on the record."
+  # said when it has one
+  unknown_log:
+    - "Work that was not logged. The firm's log holds what people entered, not all they did."
+    - "Who at the firm took part in a meeting, a check or a proposal, where the log does not say."
+  # said always
+  unknown:
+    - "Whether {who} owned each company for the whole of its history. The target list names today's owner only."
+    - "Why a sale was signed or lost. The counts show what went together, not the cause."
+  how_title: How this was made
+  how:
+    - "Counted from the records, by written rules. A record counts once it had happened and had arrived by this date. A probable company match is not read. The tone of messages is not read. No AI is used."
+    - "A sale is one opportunity: open from the day its first CRM record counted until its signing or loss counted, as the forecast reads it."
+  how_made: "In this prototype the records are made up, and every account leader's sales were written by the same recipe. So one leader's numbers differ from another's only by which companies fell to them. On the firm's own records they would show each person's own way."
+  how_made_log: "In this prototype the records are made up. Every account leader's sales were written by the same recipe, so the part read from the CRM records differs between leaders only by which companies fell to them; the firm's own log was made up with a different way of working for each leader, so that part differs by design. On the firm's own records both would show each person's own way."
+  how_no_log: "This list has no log of the firm's own work, so what each person did is not counted."
+  how_log: "The firm's own log is read for what each person did: a row counts once it had happened and had been logged. Of a client's message only its day is read, to time the answer: never its words or its tone."
+  not: "It describes how sales were worked. It is not a score of a person and it ranks no one. It changes no stage and no next step, and nothing else on the list reads it."
+  no_leader: "No account leader is named for this company, so there is no way of working to set it against."
+  company_none: "{company} has no opportunity on the record on this date, so there is nothing to set against {who}'s way."

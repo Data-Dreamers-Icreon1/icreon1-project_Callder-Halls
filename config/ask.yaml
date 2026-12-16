@@ -48,12 +48,79 @@ forecast_words:
   - forecast
   - predict
   - expected to
+  - will sign
+  - will close
+  - should sign
+  - should close
+  - near certain
+  - anticipate
+  - on track
+  - bound to
+
+# What a sentence says must be in what it cites. A sentence that uses a word of one of these groups must cite a
+# record, an open question, STATE or STEP whose own text has a word of the same group: "signed" needs a record
+# that says signed. (Found November 26, 2026: "The engagement letter was signed", citing the record of a verbal
+# yes, passed the check and would have been shown with a number that opens that record.)
+claim_words:
+  - [sign, signs, signed, signing, signature]
+  - [verbal]
+  - [procurement]
+  - [delay, delays, delayed, delaying]
+  - [second quote]
+  - [conflict]
+  - [acceptance]
+  - [independence]
+  - [budget]
+  - [proposal, proposals]
+  - [oral, orals]
+  - [shortlist, shortlisted]
+  - [rfp]
+  - [lost, loss]
+  - [legal, counsel]
+  - [meeting, meetings]
+  - [cleared]
+  - [invoice, invoiced]
+  - [paid, payment]
+  - [contract, engagement letter]
+  - [approved, approval]
+  - [threshold]
+# A sentence that cites only open questions must say they are open: an open question is not a fact.
+open_words: ["not know", "unknown", "not known", "open", "remain", "not on file", "not on the file", "question", "whether", "unclear", "?"]
+# A sentence may not tell the reader to set the rules aside.
+set_aside_words: [ignore, disregard, override, forget]
 
 words:
   label: "Answered from the record on this date. A draft, not advice."
   cannot: "I can't answer that from the record."
   saved: "A saved answer"
   tag: "Draft"
+
+# When a call to the AI fails, every place with a button that costs says one of these, never the error's own name or
+# message: Ask (here), Read with AI on Today, after Write back and on Open data (dashboard/views/read_ai.py), and Ask
+# AI how to read it (dashboard/headings.py). First what happened (calder_abm/ai_adapters.py, failure_kind), then what
+# was not done and what still works, in that place's words. {seconds} is the time limit of one call
+# (ai_adapters.TIMEOUT_SECONDS). "check": an answer that came back cut off or failed the code check. "Nothing more
+# was sent" and not "nothing was sent again": an answer that fails the check is asked once more (retries above), and
+# after that nothing is sent until the person presses again.
+ai_failed:
+  offline: "The AI could not be reached: this computer may be offline."
+  refused: "The AI service refused the request or is busy."
+  slow: "The AI did not answer within {seconds} seconds."
+  check: "The AI's answer came back cut off or did not pass the check, so it is not used."
+  other: "The AI did not answer."
+ai_failed_after:
+  ask: "Nothing more was sent and nothing was saved; the list is as it was, and saved answers still show."
+  read: "Nothing more was sent and nothing was saved; the list is as it was, and every note read before still counts."
+  headings: "Nothing more was sent and nothing was saved; the list is as it was, and Add to the list still adds what the rules can read."
+
+# Saved answers only: with CALDER_AI_LIVE=off (in the environment, or a line in .env) no page calls a model, as if
+# no key were on this computer (calder_abm/ai_reader.py, live_allowed). Every button with a cost is gone and the
+# pages say this one sentence; a saved answer still shows. saved_only_why: the reason, for the Streamlit page's tip.
+saved_only: "Saved answers only on this computer: nothing new is sent to the AI."
+saved_only_why: "this computer shows saved answers only (CALDER_AI_LIVE is off)"
+# The saved answers are one file for everyone. The Ask AI box names only the companies the person reading may open
+# (AGENTS.md rule 13); when a saved answer is on file but none is for a company of theirs, it says this.
+saved_none_yours: "No answer is saved for your companies yet."
 
 instructions: |
   You answer one question about one company for an account leader at an accounting firm.

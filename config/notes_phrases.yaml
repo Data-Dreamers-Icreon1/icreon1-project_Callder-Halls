@@ -1,32 +1,235 @@
-# A known phrase becomes a recorded fact. The same phrase beside a doubt word does not.
+# A known phrase becomes a recorded fact. The same phrase in a sentence that does not state it does not.
 # Facts written in other words are missed on purpose.
 #
-# A known phrase is also not counted when the sentence denies it or ties it to a condition:
-#   - a denial word sits within denial_window words before the phrase, in the same sentence.
-#     The denial words are negation_words in config/ai_reader.yaml: one list for both readers,
-#     and the same rule as the AI reader's quote checker;
-#   - one of other_party_cues follows the phrase (the sentence is about someone else's offer);
-#   - one of condition_words comes before the phrase (a plan or a question, not a fact).
-# A denial word inside the phrase itself ("they are not interested") is part of the phrase and
-# does not hold it back. A sentence that is held back stays in notes_findings as "denied" or
-# "conditional", makes no signal, and the page says a note was not counted (UNK-DENIED).
-# This is a word check, not understanding. A denial written another way still gets through.
+# The reader (calder_abm/notes.py) reads the statement that holds the phrase: the sentence, cut at a
+# semicolon or a question mark, as the AI reader's checker does. It never looks at the phrase's own words:
+# "they are not interested" and "they will sign once legal finishes" are phrases. A known phrase is not
+# counted when
+#   - the statement asks: a question mark ends it, or it opens with one of question_openers ("Did they");
+#   - it is doubted (hedged): a doubt word (doubt_words, more_doubt_words, doubt_words_lower_case) sits
+#     anywhere in the sentence; a word of doubt_before_words sits before the phrase in its own clause
+#     ("They will give a verbal yes next week."; the clause starts after a comma, colon, dash, bracket
+#     or "but"); or a word of doubt_after_words sits right after it ("A verbal yes is expected");
+#   - it is denied: a denial word sits within denial_window words before the phrase (an aside between two
+#     commas is skipped: "We have not, so far this quarter, had a verbal yes."); one of nobody_words sits
+#     in its own clause; a denial word or one of taken_back_words sits right after it ("A verbal yes is
+#     not expected", "The verbal yes was withdrawn."); or one of other_party_cues follows it.
+#     The denial words are negation_words in config/ai_reader.yaml: one list for both readers;
+#   - it is tied to a condition (conditional): one of condition_words sits before or after the phrase
+#     ("They said yes, if the fee comes down."), except not_conditions ("even if"); one of
+#     clause_condition_words sits before it in its own clause ("When the budget is approved, they will
+#     sign." but not "When we met on Monday, they said yes.");
+#   - the next sentence opens with one of next_sentence's conditions, doubts or denials, within its
+#     first next_sentence.window words ("They said yes. But only if the fee comes down.", "They said
+#     yes. Not sure."), or the sentence before is only a condition: no comma, at most
+#     next_sentence.condition_fragment_words words ("Only if the fee comes down. They gave a verbal yes.",
+#     which is what Write back makes of typed words and a chosen outcome).
+# "Right after" is the phrase's own words that follow it, to the first comma, dash, bracket or joining
+# word (and, but, so, which, because, while, though, then), at most after_window words.
+# A sentence that is held back stays in notes_findings as "hedged", "denied" or "conditional", makes no
+# signal, and the page says a note was not counted (UNK-HEDGED, UNK-DENIED).
+# Since November 28, 2026 (the data tester's finding D5) a known phrase is also not counted when
+#   - it is denied from a distance: one of more_denial_words sits within denial_window words before it
+#     ("We are far from a verbal yes.", "Hardly a verbal yes.", "they wouldnt give a verbal yes");
+#     or a denial word sits within denial_window_own_clause words before it in its own clause ("they
+#     have not yet given us a verbal yes", "we are not there yet on a verbal yes");
+#   - it is about something else (denied): the phrase's signal is one of something_else.signals and one of
+#     something_else.after follows it at once ("They said yes to a second meeting."), unless what follows
+#     is one of something_else.unless ("They said yes to the proposal."); or a cue such as "of a
+#     different" follows it (other_party_cues: "Legal is reviewing the terms of a different vendor.");
+#   - the rest of its statement, or what follows it, is only a no (denied): at most
+#     only_a_no.at_most_words words that end with one of only_a_no.endings or with a denial word
+#     ("Verbal yes - no.", "Verbal yes (not yet).", "Last year they said yes; this year they have not.");
+#   - it is taken back later (denied): one of taken_back_later sits after it or in what follows
+#     ("They said yes. Then they changed their mind.");
+#   - it has a reservation (conditional): the phrase's signal is one of reservation.signals and one of
+#     reservation.words sits after it or opens what follows ("They said yes but the board must still
+#     approve."). A "but" after any other fact adds a fact ("Legal is reviewing the terms but will
+#     finish by Friday." counts);
+#   - it is only wanted (hedged): the new doubt_before_words ("Still waiting for a verbal yes.", "Ask for
+#     a verbal yes on Friday."), one of plan_words in its own clause or as the label before it ("Next step: verbal yes."), the new
+#     doubt_after_words ("A verbal yes is what we need next."), or, for a something_else signal, one of
+#     something_else.put_off right after it ("They said yes, they will think about it.");
+#   - it is asked without a question mark (hedged): one of question_words sits before it ("spoke to anton
+#     did they give a verbal yes"). The openers still count only as the first words.
+# "What follows" is the rest of the sentence after a semicolon, or else the next sentence.
+#
+# A note may come from a voice note, written by the browser's speech recogniser: lower case, no
+# apostrophes, no question mark, few commas. So the reader drops every apostrophe before it looks (a
+# word here may be written either way: "didn't" also reads "didnt"), counts spaces and line breaks as
+# one space, and knows a question by its words too. A voice note is one long sentence, so its clause
+# is the whole note: "as expected they said yes" is held back there, the safe side.
+# This is a word check, not understanding. A doubt, a denial or a condition written another way still
+# gets through, and a plain statement that happens to hold one of these words is held back. Spoken, a
+# question whose only sign was its question mark reads as a statement ("legal is reviewing the terms").
 denial_window: 4
+# In the phrase's own clause (after the last comma, colon, dash, bracket or "but") a denial is looked for
+# further back: "they have not yet given us a verbal yes". "No pushback on the fee, they said yes." counts.
+denial_window_own_clause: 8
+# The phrase reader's own denial words, beside the AI reader's negation_words (which stay one list for
+# both readers). Looked for within denial_window words before the phrase.
+more_denial_words:
+  - far from
+  - a long way from
+  - nowhere near
+  - anything but
+  - nothing like
+  - lack of
+  - no sign of
+  - short of
+  - yet to
+  - zero
+  - hardly
+  - barely
+  - scarcely
+  - wouldn't
+  - couldn't
+  - shouldn't
+  - mustn't
+  - ain't
+  - refused
+  - refuses
+  - refuse
+  - failed to
+  - fail to
+  - unable to
+  - lost
+nobody_words:
+  - nobody
+  - no one
+  - no-one
+  - none
+  - not one
 other_party_cues:
   - not ours
   - not us
   - not our
   - not with us
   - not for us
+  # about something else
+  - of a different
+  - of another
+  - of the other
+  - for a different
+  - for another
+  - for the other
+  - on a different
+  - on another
+# A yes is a yes to the work. For these signals, a phrase followed at once by one of "after" is about
+# something else, unless what follows is one of "unless". One of put_off right after it puts it off.
+something_else:
+  signals:
+    - verbal_yes
+  after:
+    - to
+  unless:
+    - to the proposal
+    - to our proposal
+    - to the scope
+    - to our scope
+    - to the fee
+    - to our fee
+    - to the terms
+    - to our terms
+    - to the work
+    - to the engagement
+    - to the engagement letter
+    - to the review
+    - to the project
+    - to the plan
+    - to the deal
+    - to everything
+    - to us
+    - to it
+    - to this
+    - to proceed
+    - to go ahead
+    - to going ahead
+    - to move forward
+    - to start
+    - to sign
+  put_off:
+    - they will
+    - they would
+    - they'll
+    - they'd
+    - he will
+    - he would
+    - she will
+    - she would
+# For these signals a reservation after the phrase, or opening what follows, holds it back (conditional).
+reservation:
+  signals:
+    - verbal_yes
+  words:
+    - but
+    - however
+    - although
+    - though
+    - except
+    - on the other hand
+# The rest of the statement, or what follows, is only a no: at most this many words, ending with one of
+# these or with a denial word.
+only_a_no:
+  at_most_words: 6
+  endings:
+    - "no"
+    - none
+    - non
+    - nope
+    - nothing
+    - nobody
+    - not yet
+    - not really
+    - not quite
+    - not at all
+# Taken back later: anywhere after the phrase, or in what follows.
+taken_back_later:
+  - changed their mind
+  - changed his mind
+  - changed her mind
+  - changed its mind
+  - overruled
+  - said no
+  - backed out
+  - pulled out
+  - called it off
+  - took it back
+  - the opposite
 condition_words:
   - if
   - unless
   - whether
   - provided
+  - providing
   - assuming
   - once
   - as soon as
   - in case
+  - subject to
+  - as long as
+  - so long as
+  - pending
+  - depends on
+  - depending on
+  - dependent on
+  - conditional on
+  - contingent on
+  - on condition
+  - conditional
+  - conditionally
+  - with conditions
+  - caveat
+  - caveats
+clause_condition_words:
+  - when
+  - whenever
+not_conditions:
+  - even if
+  - as if
+  - even though
+# doubt_words are also read by the AI reader's quote checker (calder_abm/ai_reader.py); the words after it
+# are the phrase reader's only.
 doubt_words:
   - maybe
   - might
@@ -41,6 +244,297 @@ doubt_words:
   - allegedly
   - perhaps
   - reportedly
+more_doubt_words:
+  - probably
+  - likely
+  - unlikely
+  - doubt
+  - doubts
+  - doubtful
+  - apparently
+  - supposedly
+  - hopefully
+  - unsure
+  - unconfirmed
+  - not confirmed
+  - not yet confirmed
+  - cannot confirm
+  - can't confirm
+  - to be confirmed
+  - tbc
+  - rumour
+  - rumor
+  - rumoured
+  - rumored
+  - i think
+  - we think
+  - i believe
+  - we believe
+  - i guess
+  - i heard
+  - we heard that
+  - i'm told
+  - if i understood
+  - if i recall
+  - i hope
+  - we hope
+  - in principle
+  - kind of
+  - sort of
+  - more or less
+  # since November 28, 2026
+  - question mark
+  - no idea
+  - who knows
+  - wonder
+  - wondering
+  - don't know
+  - not clear
+  - any news on
+  - any word on
+  - in their dreams
+  - in our dreams
+  - in my dreams
+  - hole in the head
+  - wishful
+# Written in lower case only: "may" doubts, "May" is the month.
+doubt_words_lower_case:
+  - may
+doubt_before_words:
+  - will
+  - would
+  - should
+  - shall
+  - going to
+  - plan to
+  - plans to
+  - planning to
+  - intend to
+  - intends to
+  - expect
+  - expects
+  - expected
+  - expecting
+  - hope
+  - hopes
+  - hoping
+  - hoped
+  - think
+  - thinks
+  - believe
+  - believes
+  - heard
+  - want to
+  - wants to
+  # since November 28, 2026: waiting, asking, wanting, nearly, and what someone else says
+  - waiting for
+  - waiting on
+  - wait for
+  - wait on
+  - hoping for
+  - ask for
+  - asking for
+  - push for
+  - pushing for
+  - chase
+  - chasing
+  - need
+  - needs
+  - want
+  - wants
+  - wish
+  - wishes
+  - wished
+  - aim for
+  - aiming for
+  - trying to
+  - try to
+  - trying for
+  - working towards
+  - working toward
+  - looking for
+  - get them to
+  - get to
+  - point where
+  - close to
+  - closer to
+  - almost
+  - nearly
+  - joked
+  - joking
+  - joke
+  - claims
+  - claimed
+  - claim
+# A plan's word in the phrase's own clause, or in the label before it: the clause that ends in the colon
+# or dash its own clause starts after ("Next step: verbal yes."; "The goal was met, they said yes." counts).
+plan_words:
+  - next step
+  - next steps
+  - goal
+  - goals
+  - aim
+  - objective
+  - agenda
+  - to do
+  - todo
+  - wish list
+doubt_after_words:
+  - will
+  - would
+  - should
+  - expected
+  - likely
+  - hoped
+  - planned
+  - is due
+  - are due
+  # since November 28, 2026
+  - is what
+  - would be
+  - is needed
+  - is the goal
+  - is the aim
+  - is the next step
+  - is next
+  - is missing
+  - is still missing
+  - is outstanding
+  - is still outstanding
+  - to come
+taken_back_words:
+  - withdrawn
+  - withdrew
+  - retracted
+  - rescinded
+  - reversed
+  - taken back
+  - took it back
+  - walked back
+  - pulled
+  - fell through
+  - lifted
+  - is over
+  - was over
+  - ended
+  - no longer
+after_window: 3
+question_openers:
+  - did they
+  - did we
+  - did you
+  - did he
+  - did she
+  - do they
+  - does he
+  - does she
+  - does the
+  - is there
+  - was there
+  - are there
+  - were there
+  - is it
+  - was it
+  - is the
+  - was the
+  - are the
+  - were the
+  - are they
+  - were they
+  - has he
+  - has she
+  - has the
+  - have they
+  - have we
+  - have the
+  - will they
+  - would they
+  - could they
+  - can they
+  - should they
+  - do we
+  - do you
+  - any news
+  - any word
+# A question's words anywhere before the phrase in its statement: a voice note has no question mark and
+# often runs two sentences together ("spoke to anton did they give a verbal yes").
+question_words:
+  - did they
+  - did we
+  - did he
+  - did she
+  - did anyone
+  - do they have
+  - do we have
+  - have they
+  - have we
+  - has he
+  - has she
+  - has anyone
+  - is there
+  - was there
+  - are there
+  - will they
+  - would they
+next_sentence:
+  window: 3
+  condition_fragment_words: 8
+  conditions:
+    - if
+    - only if
+    - unless
+    - provided
+    - providing
+    - subject to
+    - pending
+    - as long as
+    - so long as
+    - assuming
+    - depends on
+    - depending on
+    - dependent on
+    - conditional on
+    - contingent on
+    - on condition
+    - conditional
+    - conditionally
+  # not "could", "might" or "may": "They said yes. Could start in January." still counts
+  doubts:
+    - maybe
+    - perhaps
+    - possibly
+    - probably
+    - apparently
+    - supposedly
+    - allegedly
+    - reportedly
+    - not sure
+    - unsure
+    - unclear
+    - uncertain
+    - unconfirmed
+    - not confirmed
+    - not yet confirmed
+    - to be confirmed
+    - tbc
+    - i think
+    - we think
+    - i doubt
+    - we doubt
+    - doubtful
+    - hard to say
+    - too early to say
+  denials:
+    - not true
+    - not anymore
+    - no longer
+    - withdrawn
+    - retracted
+    - rescinded
+    - taken back
+    - took it back
+    - walked it back
+    - scratch that
 phrases:
   - phrase: "the general counsel is reviewing the terms"
     signal: legal_review

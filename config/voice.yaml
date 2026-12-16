@@ -1,0 +1,38 @@
+# The voice note in Write back (dashboard/views/voice.py; asked by Prithvi on November 28, 2026: after a call Daniel
+# speaks for ten seconds instead of typing). Words only: the pages read this file and the build does not
+# (calder_abm/db.py, _NOT_IN_BUILD), so a change here rebuilds nothing.
+#
+# The tool hears nothing itself. The browser's own speech recognition turns the speech into text, and the words go
+# into the note box as typed words would: the person reads them, corrects them, and only "Save the note" saves them.
+# The rules then read the note as they read any other note. No sound and no word reaches the service before that.
+#
+# To switch the part off (a careful firm, a demo with no internet): CALDER_VOICE=off, in the environment or as a line
+# in .env. The button is then not drawn. Any value but on, yes, true, 1 or nothing switches it off.
+voice:
+  # the language the browser is asked to listen for (a BCP 47 tag)
+  lang: "en-US"
+  # the button beside the note box, and the same button while it listens
+  label: "Speak the note"
+  stop: "Stop"
+  # the same button after the first press of a session, once the sentence about where the sound goes is shown:
+  # its word says what the next press does
+  start: "Start listening"
+  # beside the button while it listens, and once it has stopped
+  listening: "Listening…"
+  stopped: "Stopped listening. Read the note and correct it before you save it."
+  # Where the sound goes: said beside the button at the first press of a session, before anything is heard; the next
+  # press listens. {save} is the form's own button ("Save the note"), {start} the word the button then has.
+  # One sentence for each browser the page can tell apart, and "privacy" for any other.
+  privacy: "Your browser turns your speech into text, with its maker's speech service, over the internet. Nothing is saved until you press {save}. Press {start} to begin."
+  privacy_by:
+    chrome: "Your browser turns your speech into text (in Chrome, with Google's service, over the internet). Nothing is saved until you press {save}. Press {start} to begin."
+    edge: "Your browser turns your speech into text (in Edge, with Microsoft's service, over the internet). Nothing is saved until you press {save}. Press {start} to begin."
+    safari: "Your browser turns your speech into text (in Safari, with Apple's service; on some Macs the speech never leaves the Mac). Nothing is saved until you press {save}. Press {start} to begin."
+  # one calm sentence each: a browser with no speech recognition (Firefox), a speech service or a microphone that
+  # did not answer, a microphone the browser was not allowed to use, and a listen that heard no word
+  unsupported: "This browser cannot turn speech into text."
+  failed: "The browser could not turn speech into text just now (no internet, or no microphone). Type the note, or try again."
+  denied: "The browser was not allowed to use the microphone. Type the note, or allow the microphone for this page and try again."
+  heard_nothing: "No words were heard. Type the note, or try again."
+  # the other way, said after unsupported, failed and denied
+  mac_dictation: "On a Mac you can also press the Fn key twice to dictate into the box."

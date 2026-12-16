@@ -21,6 +21,10 @@ attention_order:
     label: Nurture
     text: "Keep a light touch. There is no live pursuit to push."
 
+# title_short and reason_short: the step and its reason in a few words, filled from the same facts as title and
+# template (dashboard/views/words.py, step_short_words). Each date is a part of its own (between " · "): a part whose
+# fact is not on file is left out, as the template says "an unknown date". A page may show either; nothing reads
+# them for a decision.
 rules:
   - id: A1
     match: signed
@@ -28,130 +32,168 @@ rules:
     channel: ""   # no channel: there is nothing to send
     who: "the relationship partner"
     title: "Nothing to chase. Record what was signed."
+    title_short: "Nothing to chase"
     template: "{name} is signed as of {review}. {signed_note}"
+    reason_short: "Signed · as of {review}"
   - id: A3
     match: independence_blocked
     tier: Reduce spend
     channel: Internal
     who: "the relationship partner"
     title: "Do not offer this advisory work."
+    title_short: "Do not offer this work"
     template: "Do not pursue advisory work at {name}. The independence check blocked it on {block_date} because this is an audit client and the work is off limits."
+    reason_short: "Independence block · {block_date}"
   - id: A2
     match: lost
     tier: Reduce spend
     channel: ""   # no channel: there is nothing to send
     who: "the relationship partner"
     title: "Stop the campaign."
+    title_short: "Stop the campaign"
     template: "Stop spending on {name}. The loss was recorded on {loss_date}. {loss_sentence}"
+    reason_short: "Lost · {loss_date}"
   - id: A4
     match: conflict_open
     tier: Find out
     channel: Internal
     who: "the risk partner"
     title: "Resolve the open conflict check before the next meeting."
+    title_short: "Clear the conflict check"
     template: "Do not push {name} while the conflict check is open. It was opened on {conflict_opened_date} and was still open on {review}."
+    reason_short: "Conflict check open · since {conflict_opened_date}"
   - id: A5
     match: proposal_legal
     tier: Act now
     channel: Meeting
     who: "{gc_name}, General Counsel"
     title: "Offer the General Counsel a walkthrough of the terms."
+    title_short: "Walk the GC through the terms"
     template: "Offer {gc_name}, the General Counsel, a walkthrough of the terms. The proposal was sent on {proposal_date}, and legal was still reviewing it on {legal_date}."
+    reason_short: "Proposal sent · {proposal_date} · legal still reviewing"
   - id: A10
     match: contracting_delay
     tier: Act now
     channel: Email
     who: "{person}"
     title: "Clear the delay on the engagement letter or statement of work."
+    title_short: "Clear the contracting delay"
     template: "Call {person} about the contracting delay at {name}. It was recorded on {warning_date}, after the verbal yes on {verbal_date}. Nothing has moved toward a signature since."
+    reason_short: "Contracting delay · {warning_date} · after the verbal yes"
   - id: A8
     match: acceptance_open
     tier: Act now
     channel: Internal
     who: "the acceptance partner"
     title: "Clear client acceptance before sending paper."
+    title_short: "Clear client acceptance"
     template: "Hold the paper at {name}. The verbal yes was on {verbal_date}, and the acceptance check has been open since {acceptance_date}. Do not send an engagement letter until acceptance is cleared."
+    reason_short: "Verbal yes · {verbal_date} · acceptance still open"
   - id: A6
     match: verbal_warning
     tier: Act now
     channel: Call
     who: "{person}"
     title: "Deal with the warning that followed the verbal yes."
+    title_short: "Deal with the warning"
     template: "Talk with {person} at {name}. {warning_label} was recorded on {warning_date}, after the verbal yes on {verbal_date}. Nothing has moved toward a signature since."
+    reason_short: "{warning_label} · {warning_date} · after the verbal yes"
   - id: A7
     match: second_quote_open
     tier: Act now
     channel: Email
     who: "{person}"
     title: "Get the required second quote."
+    title_short: "Get the second quote"
     template: "Ask {person} for the second quote at {name}. The fee is {fee_text}, which is over $250,000, and no second quote had been received by {review}."
+    reason_short: "Fee {fee_text} · no second quote yet"
   - id: A9
     match: verbal
     tier: Act now
     channel: Email
     who: "{person}"
     title: "Move the verbal yes to a signature."
+    title_short: "Get the signature"
     template: "Send the signing paper to {person} at {name}. The verbal yes was on {verbal_date}, and no warning has been recorded since."
+    reason_short: "Verbal yes · {verbal_date} · no warning since"
   - id: A11
     match: champion_left_former
     tier: Find out
     channel: Call
     who: "the new CFO or General Counsel"
     title: "Find the new CFO or General Counsel before any campaign."
+    title_short: "Find the new CFO or GC"
     template: "Do not start a campaign at {name}. The champion had left by {left_date}, and the CRM contacts are stale. Find the new CFO or General Counsel first."
+    reason_short: "Champion left · {left_date}"
   - id: A12
     match: stalled
     tier: Reduce spend
     channel: Call
     who: "{person}"
     title: "One revival call, then stop spending."
+    title_short: "One last call"
     template: "{name} reached a live stage and then went quiet for {quiet_days} days, as of {review}. Make one call to {person}. If there is no answer, stop the spend."
+    reason_short: "Quiet · {quiet_days} days"
   - id: A13
     match: no_decider
     tier: Find out
     channel: Email
     who: "a CFO or General Counsel"
     title: "Find a decision maker before pushing the pursuit."
+    title_short: "Find a decision maker"
     template: "Do not push {name} yet. The pursuit is at {stage_label} and no CFO, General Counsel, or other decision maker is on the record as of {review}."
+    reason_short: "{stage_label} · no decision maker on the record"
   - id: A14
     match: insufficient
     tier: Find out
     channel: Internal
     who: "the pursuit owner"
     title: "Confirm the stage before acting."
+    title_short: "Confirm the stage"
     template: "Do not act on {name} yet. The evidence is marked Insufficient evidence as of {review}. {insufficient_reason}"
+    reason_short: "Insufficient evidence · {review}"
   - id: A15
     match: proposal
     tier: Push
     channel: Email
     who: "{person}"
     title: "Follow up on the proposal."
+    title_short: "Chase the proposal"
     template: "Follow up with {person} at {name}. The proposal was sent on {proposal_date} and legal review is not the open issue."
+    reason_short: "Proposal sent · {proposal_date}"
   - id: A16
     match: discovery
     tier: Push
     channel: Meeting
     who: "{person}"
     title: "Keep discovery moving toward a proposal."
+    title_short: "Next discovery step"
     template: "Book the next discovery step with {person} at {name}. The last meeting on the record was {last_meeting_date}."
+    reason_short: "Last meeting · {last_meeting_date}"
   - id: A17
     match: qualified
     tier: Push
     channel: Meeting
     who: "{person}"
     title: "Turn the qualified lead into a discovery meeting."
+    title_short: "Book a discovery meeting"
     template: "Ask {person} at {name} for a discovery meeting. The company reached Qualified on {qualified_date}."
+    reason_short: "Qualified · {qualified_date}"
   - id: A18
     match: interested
     tier: Nurture
     channel: Email
     who: "{person}"
     title: "Invite them to a useful next step."
+    title_short: "Invite them"
     template: "Send {person} at {name} one useful invitation. They have shown interest, and there is no qualified pursuit yet."
+    reason_short: "Interested · no qualified pursuit yet"
   - id: A19
     match: default
     tier: Nurture
     channel: Email
     who: "a named contact, once you have one"
     title: "Keep a light touch."
+    title_short: "Light touch"
     template: "Keep {name} on a light touch. As of {review} there is no live pursuit to push."
+    reason_short: "No live pursuit · {review}"

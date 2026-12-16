@@ -25,6 +25,18 @@ open_stages:
   - Verbal Commitment
   - Stalled
 
+# Cost per signed company for each program (measure cost_per_signed, asked by James on November 16, 2026): the
+# program's whole budget on file divided by the companies it reached by the review date (a recorded signal of the
+# program that had happened and arrived: the same test as the program's cost per lead) that are at Signed on that
+# date. Fewer than min_for_ratio says too_few_label instead of a number. A ratio, labelled Inferred, never a cause.
+# {name} the program, {count} the signed companies it reached, {date} the review date, {amount} the figure,
+# {too_few} too_few_label.
+program_cost_per_signed:
+  label: Cost per signed company
+  sentence: "The full two-year budget for {name} divided by the {count} companies it touched that were at Signed on {date}. The figure is {amount}."
+  too_few: "Companies it touched that were at Signed on {date}: {count}. That is {too_few}."
+  detail: "A company counts once, also when the program touched it only after it signed. This is the full two-year budget on file, not spend by this date. This does not show that the company signed because of the program."
+
 # Marketing spend on each company (dashboard/spend.py). An estimate by a written rule, never a cause.
 # equal: each program's whole budget on file is shared equally among the companies the program reached by the
 # review date (a recorded touch that had happened and arrived). No other rule is written.

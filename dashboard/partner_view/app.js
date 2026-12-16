@@ -523,11 +523,13 @@
         return found ? found.value : "";
       }
       var cost = owned.filter(function (row) { return row.key === "cost_per_lead" && !row.window_days; })[0];
+      var signed = owned.filter(function (row) { return row.key === "cost_per_signed" && !row.window_days; })[0];
       return '<li><b>' + esc(program.name) + '</b>' +
         '<span class="budget"><span class="barwrap"><span class="fill" style="width:' + Math.round((Number(program.spend) / maxSpend) * 100) + '%"></span></span><b>' + esc(money(program.spend)) + '</b></span>' +
         '<span class="n" data-label="30 days" title="' + esc(touched(30)) + '">' + esc(firstNumber(touched(30))) + '</span><span class="n" data-label="330 days" title="' + esc(touched(330)) + '">' + esc(firstNumber(touched(330))) + '</span>' +
         '<span class="verdict"><span class="chip ' + (verdictLook[program.verdict] || "") + '">' + esc(program.verdict) + '</span><span class="note">' + esc(program.evidence) + '</span></span>' +
-        '<span class="text">' + esc(comparisonText(program.text)) + (cost ? ' Cost per lead: ' + esc(String(cost.value).replace(/\.$/, "")) + '.' : '') + '</span></li>';
+        '<span class="text">' + esc(comparisonText(program.text)) + (cost ? ' Cost per lead: ' + esc(String(cost.value).replace(/\.$/, "")) + '.' : '') +
+        (signed ? ' ' + esc(signed.label) + ': ' + esc(String(signed.value).replace(/\.$/, "")) + '.' : '') + '</span></li>';
     }).join("");
     return '<div class="pagehead"><h2>Marketing, ' + esc(pretty(state.review)) + '</h2><span class="count">Counts and ratios from the records. Associations, not causes.</span></div>' +
       tiles(firm) +

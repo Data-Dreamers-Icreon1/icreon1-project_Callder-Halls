@@ -97,3 +97,173 @@ off_list_record_types:
   - event
   - contact
   - content
+
+# ---------------------------------------------------------------------------------------------------------------------
+# How each account leader works, for the made-up firm's CRM export of tasks and calls (data/raw and data/clean,
+# crm_tasks.csv). Only calder_abm/generate_data.py (_crm_tasks) reads this. It writes the export last, from the
+# records that already exist, and changes none of them. The export is read into the table firm_activity
+# (calder_abm/firm_activity.py); no rule, stage, step, page count or forecast reads that table.
+#
+# The four ways are made up, from what is known of how account leaders at professional-services firms differ: how
+# fast they answer a client, how many people at the client they meet, whether they prepare, whether they bring a
+# partner in, how early they draft a proposal, and how often they follow it up.
+#
+# PLANTED BY THE GENERATOR, so the tool has something to find (planted, below): in sales that were later lost, the
+# leader's follow-up after the proposal thins out earlier than the leader's own usual (longer gaps, more follow-ups
+# skipped, slower replies, more messages left unanswered); in sales that signed, it stays at the usual pace. It is
+# planted with noise: some lost sales keep the usual pace, and some signed and open sales thin out too, so it shows
+# over a leader's sales and is not certain for any one sale. On the firm's real records the tool would find
+# whatever is there, which may be nothing of the kind.
+#
+# Days are drawn from a list, each value as likely as any other: [0, 1, 1, 2] means "usually the next day".
+# A share is a chance from 0 to 1. Every leader has a one-line description (way).
+# ---------------------------------------------------------------------------------------------------------------------
+leader_ways:
+  export_date: "2026-11-11"         # the day the CRM was exported: a task done or entered later is not in the file
+  partner: Anne Calder              # the partner a leader brings in (a person in config/roles.yaml)
+  partner_log_days: [0, 0, 1, 2]    # the partner enters her own tasks this many days after
+  partner_orals: 0.8                # share of orals (a proposal presented to the client) the partner attends
+  closing_note_days: [1, 2, 3, 5]   # after a lost sale, nothing more, except a closing note this many days after the loss
+  signed_after_days: 7              # after a signing, tasks up to this many days later (a reply, a thank-you)
+  stop_after_quiet_days: 45         # with no word from the client for this long, a leader stops checking in
+  # thins: the share of sales that thin out. after: follow-ups at the usual pace first (0: from the first one).
+  # slower: the gaps between follow-ups are this many times the usual; skip: the chance each one is left out;
+  # reply_slower and reply_missed: from then on, the client's messages wait this many times longer, and this much
+  # more often get no reply at all.
+  planted:
+    lost: {thins: 0.75, after: [0, 1, 1], slower: 2.2, skip: 0.35, reply_slower: 2.0, reply_missed: 0.15}
+    signed: {thins: 0.15}           # the same thinning, as noise
+    open: {thins: 0.25}
+  # Only in the messy export (data/raw): a few tasks entered weeks late, after the leader's holiday, and two rows
+  # under a company name typed wrongly. The clean twin (data/clean) has the same tasks without these problems.
+  messy:
+    late_leader: Tom Becker
+    late_entries: 6
+    look_alikes:
+      Ivenbrook Energy: Ivenbrok Energy
+      Quarry Health System: Quarry Health Sytem
+  leaders:
+    Daniel Reyes:
+      way: Answers a client within a day, calls the decision maker before the first meeting, prepares for every meeting and follows a proposal up every week, by phone.
+      reply_days: [0, 0, 1, 1, 1, 2]
+      reply_missed: 0.03
+      setup_days: [6, 8, 10, 12]    # calls the decision maker this many days before the first meeting
+      setup_call_share: 1.0         # share of those first contacts made by phone (the rest by email)
+      prep: 0.95                    # share of client meetings he prepares for
+      prep_days: [1, 1, 2]
+      summary: 0.9                  # share of client meetings followed by a short summary to the client
+      summary_days: [0, 1, 1]
+      call_share: 0.75              # his follow-ups and check-ins: share by phone
+      others: [1, 2, 2]             # more people at the client he contacts in a sale, besides the decision maker
+      at_meetings: [0, 0, 0, 1]     # more client people at a meeting with him
+      partner_meetings: 0.1         # share of client meetings the partner joins
+      drafts: 1
+      draft_days: [12, 14, 15]      # the first draft, this many days before the proposal is sent
+      reviews: [[3, 4]]             # internal reviews, each this many days before the proposal
+      review_share: 1.0
+      partner_reviews: 0.5          # share of internal reviews the partner joins
+      check_days: [0]               # asks for a firm check this many days before it opens
+      checkin_days: [12, 14, 16]    # between client events, he checks in this often
+      checkin_max: 3                # at most this many check-ins between two client events
+      chase_days: [6, 7, 7, 8, 9]   # after a proposal, a follow-up this often
+      chase_skip: 0.05
+      chase_for_days: 90            # after this long with no outcome, follow-ups slow to the check-in pace
+      chase_others: 0.0             # share of follow-ups to another person at the client
+      log_days: [0, 0, 0, 0, 1]     # from doing a task to entering it
+      log_fridays: false
+      weekends: true
+      holidays: [["2025-08-04", "2025-08-15"], ["2025-12-24", "2026-01-02"], ["2026-08-10", "2026-08-21"]]
+      closing_note: 0.9
+    Maya Okafor:
+      way: Works by email and answers in three to five days, talks to the CFO alone, rarely prepares, drafts the proposal late and enters her week on Fridays.
+      reply_days: [3, 3, 4, 4, 5, 6]
+      reply_missed: 0.12
+      setup_days: [1, 2, 3]
+      setup_call_share: 0.1
+      prep: 0.3
+      prep_days: [0, 0, 1]
+      summary: 0.5
+      summary_days: [2, 3, 4]
+      call_share: 0.1
+      others: [0, 0, 0, 1]
+      at_meetings: [0]
+      partner_meetings: 0.05
+      drafts: 1
+      draft_days: [3, 4, 5, 6]
+      reviews: [[1, 2]]
+      review_share: 0.6
+      partner_reviews: 0.2
+      check_days: [0]
+      checkin_days: [21, 28, 35]
+      checkin_max: 2
+      chase_days: [12, 14, 15, 16, 18]
+      chase_skip: 0.12
+      chase_for_days: 90
+      chase_others: 0.0
+      log_days: [0]
+      log_fridays: true
+      weekends: false
+      holidays: [["2025-07-14", "2025-08-01"], ["2025-12-19", "2026-01-05"], ["2026-07-20", "2026-08-07"]]
+      closing_note: 0.3
+    Sofia Lindqvist:
+      way: Drafts the proposal early and runs every internal review with the partner, asks for the firm's checks before the discovery meeting, answers in two or three days.
+      reply_days: [1, 1, 1, 2, 2, 3]
+      reply_missed: 0.06
+      setup_days: [3, 5, 7]
+      setup_call_share: 0.4
+      prep: 0.7
+      prep_days: [2, 2, 3]
+      summary: 0.8
+      summary_days: [1, 1, 2]
+      call_share: 0.5
+      others: [1, 1, 2]
+      at_meetings: [0, 0, 1]
+      partner_meetings: 0.15
+      drafts: 2
+      draft_days: [21, 25, 28, 30]
+      reviews: [[10, 12, 14], [4, 5, 6]]   # a scope review, then the partner's review
+      review_share: 1.0
+      partner_reviews: 1.0
+      check_days: [2, 3, 4]
+      checkin_days: [18, 21, 24]
+      checkin_max: 2
+      chase_days: [10, 11, 12, 13]
+      chase_skip: 0.08
+      chase_for_days: 90
+      chase_others: 0.1
+      log_days: [0, 0, 1]
+      log_fridays: false
+      weekends: false
+      holidays: [["2025-06-23", "2025-07-04"], ["2025-12-22", "2026-01-02"], ["2026-06-22", "2026-07-03"]]
+      closing_note: 0.7
+    Tom Becker:
+      way: Meets many people at each client, brings the partner to half his meetings, prepares for most and follows up by phone with different people.
+      reply_days: [1, 1, 2, 2, 3]
+      reply_missed: 0.06
+      setup_days: [10, 14, 18]
+      setup_call_share: 0.8
+      prep: 0.6
+      prep_days: [1, 1, 2]
+      summary: 0.6
+      summary_days: [1, 2]
+      call_share: 0.65
+      others: [3, 4, 5, 6]
+      at_meetings: [1, 1, 2, 3]
+      partner_meetings: 0.55
+      drafts: 1
+      draft_days: [7, 8, 10]
+      reviews: [[2, 3, 4]]
+      review_share: 1.0
+      partner_reviews: 0.9
+      check_days: [0]
+      checkin_days: [12, 14, 18]
+      checkin_max: 3
+      chase_days: [8, 9, 10, 11]
+      chase_skip: 0.08
+      chase_for_days: 90
+      chase_others: 0.5
+      log_days: [0, 1, 1, 2, 3]
+      log_fridays: false
+      weekends: false
+      holidays: [["2025-08-18", "2025-08-29"], ["2025-12-22", "2026-01-02"], ["2026-08-17", "2026-08-28"]]
+      closing_note: 0.6

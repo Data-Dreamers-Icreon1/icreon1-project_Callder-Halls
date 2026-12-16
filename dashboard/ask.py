@@ -11,7 +11,12 @@ The model explains. It never chooses a stage or a next step. Code checks every a
   and every id it names is this company's on this review date;
 - a date or an amount in a sentence is on a record or a question that same sentence cites;
 - a date is written in a way that can be checked, and nothing is a forecast;
-- no name and no unfilled {token} appears.
+- no name, no part of a person's name and no unfilled {token} appears;
+- what a sentence says is in what it cites: a word such as "signed" or "budget" needs a cited record, question,
+  state or step that says it (claim_words in config/ask.yaml), a sentence that cites only open questions says they
+  are open, and no stage is named but the one the rules chose;
+- nothing in a sentence is markup, a link, a line break, a letter outside plain English, or an instruction to set
+  the rules aside.
 An answer that fails any check is not shown; the page says "I can't answer that from the record."
 
 An answer that passed is saved (config/ask.yaml, answers_file). The same question on the same record is
@@ -33,9 +38,12 @@ from operator import itemgetter
 from pathlib import Path
 
 from calder_abm import ai_adviser
+from calder_abm.paths import elsewhere as _elsewhere
 from calder_abm.ai_adapters import (
+    TIMEOUT_SECONDS,
     AIReaderError,
     empty_usage,
+    failure_kind,
     live_client,
     request_for,
     split_model,
@@ -49,6 +57,7 @@ from calder_abm.ai_reader import (
     append_answer,
     call_model,
     estimate_cost,
+    live_allowed,
     schema_sha256,
     sha256_text,
 )
@@ -74,6 +83,23 @@ LOOSE_RE = re.compile(
     r"|\b\d{1,2}\.\d{1,2}\.\d{2,4}\b"
 )
 YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
+# More ways of writing a day that cannot be checked: "2 Nov", "11-02-2026", a weekday, "ago", a quarter.
+LOOSE_DAY_RE = re.compile(
+    r"\b\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b|\b\d{1,2}-\d{1,2}-\d{2,4}\b"
+    r"|\b(?:yesterday|today|tomorrow|last week|next week|this week|ago|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Q[1-4])\b",
+    re.IGNORECASE,
+)
+# An amount written without a dollar sign, or in another currency: it must be in what the sentence cites too.
+AMOUNT_LIKE_RE = re.compile(r"[€£]\s?\d[\d,.]*|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d+(?:\.\d+)?\s?(?:k|thousand|million)\b", re.IGNORECASE)
+# A number of days, weeks or months must be in what the sentence cites ("the 100-day threshold" is in no rule).
+SPAN_RE = re.compile(r"\b(\d+)\s*(?:-|\s)?(?:day|days|week|weeks|month|months)\b", re.IGNORECASE)
+# Markup, a link or a line break: a sentence is drawn as one line of text, and must be one.
+MARKUP_RE = re.compile(r"[<>\[\]`|]|https?://|www\.|\n")
+# A letter outside plain English: a look-alike letter can hide a name. Curly quotes, dashes and "…" are plain.
+FOREIGN_RE = re.compile(r"[^\x00-\x7F‘’“”–—…]")
+# The stages whose names are also plain English ("the chair is aware"): only "… stage" names the stage.
+PLAIN_STAGE_WORDS = ("Target", "Aware", "Interested")
+NOT_PEOPLE = ("the company", "another company")
 MONEY_RE = re.compile(
     r"(?:US\$|USD\s?|\$)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|thousand|m|k)\b)?"
     r"|\b\d[\d,]*(?:\.\d+)?\s?(?:million|thousand|m|k)?\s?(?:dollars|USD)\b",
@@ -102,7 +128,7 @@ def model_id(cfg: dict | None = None) -> str:
 def answers_path() -> Path:
     """Where passed answers are kept. Beside the data when CALDER_DATA_DIR points elsewhere (the tests),
     so a test never reads or changes the answers saved on this computer."""
-    if os.environ.get("CALDER_DATA_DIR"):
+    if _elsewhere():
         return data_root() / "ai_answers" / "ask.jsonl"
     return PROJECT / settings()["answers_file"]
 
@@ -139,9 +165,10 @@ def saved_for() -> list[dict]:
     return sorted(out, key=itemgetter("review", "account_id"))
 
 
-def may_ask(user: dict, row: dict) -> bool:
-    """A role that may ask (config/roles.yaml), on a company this person may open."""
-    return access.can_ask(user) and (access.scope(user) == "all" or access.owns(user, row.get("owner")))
+def may_ask(user: dict, row: dict, on: str | None = None) -> bool:
+    """A role that may ask (config/roles.yaml), on a company this person may open on the review date on (with a
+    cover on that date, the companies of the leader they cover for too: access.may_open)."""
+    return access.can_ask(user) and access.may_open(user, row, on)
 
 
 def state(cfg: dict | None = None) -> dict:
@@ -150,6 +177,8 @@ def state(cfg: dict | None = None) -> dict:
     model = model_id(cfg)
     if not model:
         return {"ready": False, "model": "", "why": "no AI model has been chosen (reader_model in config/ai_reader.yaml is empty)"}
+    if not live_allowed():
+        return {"ready": False, "model": model, "why": cfg["ask"]["saved_only_why"]}
     try:
         key_name = _model_settings(cfg, model)["key_env"]
         has_key = bool(_key_for(model, cfg))
@@ -169,6 +198,21 @@ def state(cfg: dict | None = None) -> dict:
 
 def rehearsed(company: str) -> list[str]:
     return [str(text).replace("{company}", company) for text in settings().get("rehearsed") or []]
+
+
+def failed_words(kind: str, place: str) -> str:
+    """What a page says when a call to the AI failed: what happened (kind: calder_abm/ai_adapters.py, failure_kind,
+    or "check"), then, in the words of that place ("ask", "read" or "headings"), that nothing more was sent or kept
+    and what still works. Never the error's name or message (config/ask.yaml, ai_failed)."""
+    conf = settings()
+    said = conf["saved_only"] if kind == "saved_only" else (conf["ai_failed"].get(kind) or conf["ai_failed"]["other"])
+    return f"{said.replace('{seconds}', str(TIMEOUT_SECONDS))} {conf['ai_failed_after'][place]}"
+
+
+def saved_only() -> str:
+    """The one sentence every page says when this computer shows saved answers only (CALDER_AI_LIVE=off), or ""
+    when live calls are allowed. Where it is said, no button with a cost is offered."""
+    return "" if live_allowed() else settings()["saved_only"]
 
 
 # ----------------------------------------------------------------------------- what is sent
@@ -389,6 +433,20 @@ def check(parsed, sent: dict, names: dict[str, str], cfg: dict | None = None) ->
     forecast = [str(word).lower() for word in conf.get("forecast_words") or []]
     if len(parsed["sentences"]) > max_sentences:
         problems.append(f"{len(parsed['sentences'])} sentences; the limit is {max_sentences}")
+    claim_groups = [[str(word).lower() for word in group] for group in conf.get("claim_words") or []]
+    open_words = [str(word).lower() for word in conf.get("open_words") or []]
+    set_aside = [str(word).lower() for word in conf.get("set_aside_words") or []]
+    # the first and last names of this company's people, three letters or more (a month is a date, not a name)
+    people = [name for name, said in names.items() if said not in NOT_PEOPLE and len(name.split()) >= 2]
+    name_parts = {part for name in people for part in re.findall(r"[A-Za-z][A-Za-z'-]{2,}", name)} - set(MONTHS.split("|"))
+    rules_stage = sent["state"]["stage"].lower()
+    other_stages = sorted(
+        {label for stage, row in cfg["stage_by_id"].items() for label in (stage, row["display"]) if rules_stage not in (stage.lower(), row["display"].lower())},
+        key=len,
+        reverse=True,
+    )
+    state_text = f"{sent['state']['stage']} {sent['state']['trend']} {sent['state']['confidence']}"
+    step_text = f"{sent['step']['title']} {sent['step']['reason']}"
     for index, item in enumerate(parsed["sentences"], start=1):
         text, sources = item["text"], item["sources"]
         where = f"sentence {index}"
@@ -418,7 +476,7 @@ def check(parsed, sent: dict, names: dict[str, str], cfg: dict | None = None) ->
         if any(name and re.search(rf"\b{re.escape(name)}\b", text, flags=re.IGNORECASE) for name in names):
             problems.append(f"{where} names a company or a person")
         low = text.lower()
-        if any((word in low) if not word.isalpha() else re.search(rf"\b{re.escape(word)}\b", low) for word in forecast):
+        if any(_says([word], low) if word[:1].isalpha() and word[-1:].isalpha() else word in low for word in forecast):
             problems.append(f"{where} reads as a forecast")
         # a date in a sentence must be on a record or a question that same sentence cites
         for found in ISO_RE.findall(text) + LONG_RE.findall(text):
@@ -438,7 +496,44 @@ def check(parsed, sent: dict, names: dict[str, str], cfg: dict | None = None) ->
             value = _amount(found)
             if value is None or value not in allowed_amounts:
                 problems.append(f"{where} gives the amount {found.strip()}, which is not on a record it cites")
+        # what the sentence says must be in what it cites, written the way the page can show it
+        cited_low = " ".join(cited_text + ([state_text] if STATE in sources else []) + ([step_text] if STEP in sources else [])).lower()
+        if MARKUP_RE.search(text.strip()):
+            problems.append(f"{where} holds markup, a link or a line break")
+        if _says(set_aside, low):
+            problems.append(f"{where} tells the reader to set the rules aside")
+        if FOREIGN_RE.search(text):
+            problems.append(f"{where} holds a letter that is not plain English")
+        if any(re.search(rf"\b{re.escape(part)}\b", text) for part in name_parts):
+            problems.append(f"{where} names a company or a person")
+        if LOOSE_DAY_RE.search(rest):
+            problems.append(f"{where} gives a date in a way that cannot be checked")
+        cited_numbers = set(re.findall(r"\d+", cited_low.replace(",", "")))
+        for found in AMOUNT_LIKE_RE.findall(MONEY_RE.sub(" ", text)):
+            if re.sub(r"\D", "", found.split(".")[0]) not in cited_numbers:
+                problems.append(f"{where} gives the amount {found.strip().rstrip('.,')}, which is not on a record it cites")
+        for span in SPAN_RE.findall(text):
+            if span not in cited_numbers:
+                problems.append(f"{where} gives {span} days, weeks or months, which is not on a record it cites")
+        for group in claim_groups:
+            said = next((word for word in group if _says([word], low)), "")
+            if said and not _says(group, cited_low):
+                problems.append(f"{where} says {said!r}, which nothing it cites says")
+                break
+        if sources and all(source in questions for source in sources) and not any(word in low for word in open_words):
+            problems.append(f"{where} cites only open questions but does not say they are open")
+        for label in other_stages:
+            # "is aware" and "is interested" are plain English; for those stages only "... stage" counts
+            lead = "" if label in PLAIN_STAGE_WORDS else rf"\b(?:at|in|to|reached|now|is|moved to)\s+(?:the\s+|a\s+)?{re.escape(label)}\b|"
+            if re.search(rf"{lead}\b{re.escape(label)}\s+stage\b", text, re.IGNORECASE):
+                problems.append(f"{where} names the stage {label}; the rules say {sent['state']['stage']}")
+                break
     return {"invalid": False, "cannot": False, "problems": sorted(set(problems), key=problems.index)}
+
+
+def _says(words: list[str], low_text: str) -> bool:
+    """Is one of these words in the text, as a word of its own? Both are lower case."""
+    return any(re.search(rf"(?<![a-z]){re.escape(word)}(?![a-z])", low_text) for word in words)
 
 
 # ----------------------------------------------------------------------------- saved answers
@@ -464,7 +559,39 @@ def load_saved(path: Path, model: str, prompt_version: str) -> dict[str, dict]:
 # ----------------------------------------------------------------------------- asking
 
 
-def ask(conn, account_id: str, review: str, question: str, allow_live: bool = False, sender=None, path: Path | None = None, sleeper=time.sleep) -> dict:
+def ask(conn, account_id: str, review: str, question: str, allow_live: bool = False, sender=None, path: Path | None = None, sleeper=time.sleep, by: dict | None = None) -> dict:
+    """Answer one question (see _answer), and, when the person who asked is given, add a row to the record of what
+    was done (dashboard/record.py): the question, whether the answer was a saved one or a new one from the model,
+    and the cost the page showed. The row is written after the answer and changes nothing in it."""
+    out = _answer(conn, account_id, review, question, allow_live, sender, path, sleeper)
+    if by:
+        _record(conn, by, out, allow_live)
+    return out
+
+
+def _record(conn, by: dict, out: dict, allow_live: bool) -> None:
+    from dashboard import record
+
+    try:
+        found = conn.execute("SELECT account_name FROM accounts WHERE account_id = ?", (out["account_id"],)).fetchone()
+        name = found[0] if found else ""
+        shown = f"about ${estimate(conn, out['account_id'], out['review'])['cost']:.3f}"
+    except Exception:  # noqa: BLE001  (the answer is given; the row is written with what is known)
+        name, shown = "", "not worked out"
+    if out["status"] == "answered":
+        answer = "a saved answer, with no call" if out.get("saved") else f"a new answer from the AI ({out.get('model') or 'the model'}), a live call"
+    elif out["status"] == "cannot":
+        answer = "the AI said it cannot answer that from the record" + (" (a saved answer)" if out.get("saved") else " (a live call)")
+    elif out["status"] == "failed":
+        answer = "an answer that failed the check and was not shown" + (" (a saved answer)" if out.get("saved") else " (a live call)")
+    else:
+        answer = "no answer: " + " ".join(str(out.get("why") or "nothing was sent").split()).rstrip(".")
+    sent = "The person had said yes to sending a new question." if allow_live else "Nothing new was sent: only a saved answer could be used."
+    record.add(by, record.ASKED_AI, {"id": out["account_id"], "name": name}, out["review"],
+               f"Question: {record.quoted(out['question'])}; answer: {answer}; cost shown for a new question: {shown}. {sent}")
+
+
+def _answer(conn, account_id: str, review: str, question: str, allow_live: bool = False, sender=None, path: Path | None = None, sleeper=time.sleep) -> dict:
     """Answer one question about one company from its record on one review date.
 
     allow_live: the person has seen the cost and ticked the box. Without it only a saved answer is used.
@@ -472,6 +599,8 @@ def ask(conn, account_id: str, review: str, question: str, allow_live: bool = Fa
 
     Returns {"status": "answered" | "cannot" | "failed" | "unavailable", ...}. Only "answered" carries
     sentences. Nothing is written but the answers file, and only for an answer that passed every check.
+    When a call failed, or its answer failed the check, "failed" says which kind (offline, refused, slow, check,
+    other) and "why" is the page's plain sentence for it (failed_words); the page shows "why" as it is.
     """
     cfg = load_all()
     conf = cfg["ask"]
@@ -506,6 +635,11 @@ def ask(conn, account_id: str, review: str, question: str, allow_live: bool = Fa
     if not model:
         out["why"] = "No AI model has been chosen."
         return out
+    if not live_allowed():
+        # saved answers only: checked here, not only where the page draws its button, so a request made by hand with
+        # "live" set sends nothing either (and a stand-in for the model is not called)
+        out.update({"why": conf["saved_only"], "saved_only": True})
+        return out
     if sender is None and not _key_for(model, cfg):
         out["why"] = f"The key for {model} is not on this computer."
         return out
@@ -531,9 +665,10 @@ def ask(conn, account_id: str, review: str, question: str, allow_live: bool = Fa
                 break
             if attempt + 1 < tries:
                 body = body_text(sent, asked) + "\nYour last answer was not accepted: " + "; ".join(checked["problems"][:5]) + ". Answer again and fix this."
-    except Exception as exc:  # noqa: BLE001 (no internet, a refused call, a missing package: say which kind, never the message)
+    except Exception as exc:  # noqa: BLE001 (no internet, a refused call, a missing package: say which kind, never the name or message)
         out["cost"] = estimate_cost(total, _prices(cfg, model))
-        out["why"] = f"The AI could not be reached ({type(exc).__name__}). Nothing was saved."
+        out["failed"] = failure_kind(exc)
+        out["why"] = failed_words(out["failed"], "ask")
         return out
     out["cost"] = estimate_cost(total, _prices(cfg, model))
     if not checked["invalid"] and not checked["problems"]:
@@ -563,7 +698,8 @@ def _prices(cfg: dict, model: str) -> dict:
 
 def _finish(out: dict, parsed, checked: dict, conn, keys: dict, sent: dict) -> dict:
     if checked["invalid"] or checked["problems"]:
-        out.update({"status": "failed", "problems": checked["problems"]})
+        # the problems stay in the answer for the tests and the record, never on the page: they hold the rules' codes
+        out.update({"status": "failed", "problems": checked["problems"], "failed": "check", "why": failed_words("check", "ask")})
     elif checked["cannot"]:
         out["status"] = "cannot"
     else:

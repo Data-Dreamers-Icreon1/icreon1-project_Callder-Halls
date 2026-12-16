@@ -1,0 +1,90 @@
+# My notes: the settings of dashboard/my_notes.py (the notes), dashboard/tidy.py (the button "Tidy with AI") and
+# dashboard/views/my_notes.py (the words of the box).
+#
+# An account leader jots their own thoughts about one of their own companies on its page ("CFO prefers calls in the
+# morning"). These are NOT the notes of Write back: no rule, stage, step, attention word, forecast input, count or AI
+# reading ever reads them (AGENTS.md rule 38). They are kept in a file of their own for each person, outside
+# supplied/ and outside the demonstration files, and only the person who wrote them sees them: not management, and
+# not a colleague who covers for them.
+#
+# This file is not part of the build stamp: it changes what a page offers, not what a build writes.
+folder: my-notes               # in the project; beside the data when CALDER_DATA_DIR points elsewhere (the tests)
+max_chars: 500                 # one note
+max_notes: 30                  # on one company
+
+words:
+  title: "My notes"
+  # under the title: who sees them and what they count for
+  private: "Only you see these. They count for nothing: no rule reads them."
+  empty: "No note on this company yet."
+  add_label: "Add a note"
+  placeholder: "CFO prefers calls in the morning"
+  add: "Add"
+  adding: "Saving…"
+  edit: "Edit"
+  edit_label: "Your note"
+  save: "Save"
+  cancel: "Cancel"
+  delete: "Delete"
+  delete_yes: "Yes, delete it"
+  delete_no: "Keep it"
+  # said once a change is done (shown in the box, and said to a screen reader through the page's live region)
+  added: "Your note was added."
+  saved: "Your note was saved."
+  deleted: "Your note was deleted."
+  edited: "edited {day}"
+  tidied: "Tidied with AI"
+  # the call sheet (Prepare the call) prints them under this heading, after the step
+  sheet_title: "Your own notes"
+  sheet_line: "Only you see these; they count for nothing in the rules."
+  # what is refused, one sentence each
+  no_text: "Type a note first."
+  too_long: "The note is {count} characters long. Keep it under {limit}."
+  too_many: "This company has {limit} notes of yours, which is the most kept. Delete one first."
+  not_yours: "Your own notes are kept only on your own companies."
+  gone: "That note is no longer there."
+  # {file}: the file by its name in the data folder (my-notes/<person>.json), never the whole path on the computer
+  cannot_read: "Your own notes are not shown and none is saved, because the file {file} cannot be read ({why}); nothing in it was changed."
+  not_saved: "Your note could not be saved, and your notes are as they were."
+
+# Tidy with AI: one press sends the words of the person's notes on this one company, and nothing else, to the model
+# Ask uses (ask_model in config/ask.yaml, else reader_model in config/ai_reader.yaml), with its time limit
+# (calder_abm/ai_adapters.py, TIMEOUT_SECONDS). The company's name and the names of its people on file are replaced
+# by marks ([Name 1]) before anything is sent and put back afterwards. The button carries the cost and is the yes;
+# nothing is sent before the press. The answer is a draft beside the notes: only "Use this" replaces them. Code
+# checks the draft (dashboard/tidy.py, check) and a draft that fails is not shown. No draft is saved anywhere: there
+# is no saved answer for this button, so where no key is, or with CALDER_AI_LIVE=off, the button is not drawn.
+tidy:
+  prompt_version: tidy-v1
+  max_output_tokens: 900
+  retries: 1                   # one more try when a draft fails the check; the cost shown counts it
+  # a draft may be this much longer than the notes together (it tidies, it does not add): the share, and a few
+  # characters of room for a short note
+  longer_by: 0.2
+  longer_room: 40
+  words:
+    button: "Tidy with AI ({cost})"
+    busy: "Tidying…"
+    help: "Sends only these notes to {model}, with the names on file replaced. Nothing is sent before you press."
+    tag: "Draft"
+    draft_title: "A tidier version"
+    draft_line: "Written by {model} just now, for about ${cost}. Your notes are unchanged until you press Use this."
+    use: "Use this"
+    using: "Replacing your notes…"
+    leave: "Leave my notes as they are"
+    used: "Your notes were replaced by the tidier version."
+    none: "There is no note to tidy."
+    changed: "Your notes changed after this draft was written, so it is not used. Press Tidy with AI again."
+    # after the plain sentence for the kind of failure (config/ask.yaml, ai_failed: the same words as the other AI places)
+    failed_after: "Nothing more was sent and nothing was saved; your notes are as they were."
+    no_key: "A tidier version needs the key on this computer."
+  instructions: |
+    You tidy one person's private working notes about one client. You are given the notes, numbered.
+    Rewrite them as a shorter, clearer list. Rules:
+    - Keep every fact. Add nothing: no fact, name, date, number, advice or opinion that is not in the notes.
+    - Merge notes that say the same thing. Fix spelling and grammar. Use plain, short sentences.
+    - Each tidy note is one line of plain text with no markup.
+    - With each tidy note list the numbers of the notes it was written from. Every note given must be listed
+      at least once.
+    - A mark in square brackets such as [Name 1] stands for a name. Copy it exactly as it is and never invent one.
+    - Do not write more than you were given.
