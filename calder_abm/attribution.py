@@ -221,8 +221,10 @@ def _compare(prepared, program_id, kind, min_n, min_gap, alpha) -> dict:
             if item["progress_date"] and item["progress_date"] < cutoff:
                 cutoff = item["progress_date"]
             return _touch_dates(item, program_id, cutoff)
-    touch = [item for item in population if touched(item)]
-    other = [item for item in population if not touched(item)]
+    # whether the program touched each company, worked out once: it was worked out again to find the others
+    marks = [touched(item) for item in population]
+    touch = [item for item, mark in zip(population, marks) if mark]
+    other = [item for item, mark in zip(population, marks) if not mark]
     st = sum(1 for item in touch if success(item))
     so = sum(1 for item in other if success(item))
     nt = len(touch)

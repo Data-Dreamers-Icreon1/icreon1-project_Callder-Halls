@@ -15,13 +15,12 @@ from pathlib import Path
 
 from calder_abm.ai_reader import (
     AIReaderError,
-    _answers_path,
     _model_settings,
     _unmatched_notes,
     body_sha256,
     build_instructions,
     estimate_cost,
-    load_saved,
+    saved_answers,
 )
 from calder_abm.util import loads
 
@@ -33,7 +32,7 @@ def _reader_row(conn, cfg: dict, builds: int) -> dict:
     model_id = (settings.get("reader_model") or "").strip()
     if not model_id:
         raise AIReaderError("No model has been chosen yet. Set reader_model after the comparison. Nothing was written.")
-    saved = load_saved(_answers_path(cfg, None), model_id, settings["prompt_version"])
+    saved = saved_answers(cfg)  # the readings that come with the tool and this computer's own, as the build reads them
     bodies = []
     for note in _unmatched_notes(conn):
         body = loads(note["attributes_json"]).get("note_body") or ""

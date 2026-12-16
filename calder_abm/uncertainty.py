@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import functools
+
 from calder_abm.config_loader import funnel_rank, load_all
 from calder_abm.db import insert_many
 from calder_abm.stages import is_decider
@@ -37,25 +39,15 @@ def run(conn, review: str) -> None:
     for assessment in assessments:
         account = accounts[assessment["account_id"]]
         rows = [row for row in by_account.get(assessment["account_id"], []) if _visible(row, review)]
+        # the signal types of the confident rows: an open question closes on one of them (_closed)
+        confident_types = {row.get("signal_type") for row in rows if row.get("match_confidence") == "confident"}
         flags = loads(assessment["flags_json"])
         for row in rows:
             meta = model.get(row["signal_type"], {})
-            template = meta.get("known") or "{date}: {label}."
-            extra = loads(row.get("attributes_json"))
-            extra["label"] = meta.get("label") or row["signal_type"]
-            if extra.get("read_by") == "ai":
-                text = ai_read_sentence(row.get("occurred_at"), extra.get("quote") or "", extra["label"])
-                statements.append(_stmt(assessment, "INFERRED", "AI-READ", text, f"signal {row['signal_id']}"))
-                continue
-            if row["signal_type"] == "crm_stage_claim" and not (extra.get("crm_stage") or "").strip():
-                text = unknown_sentence(
-                    "UNK-CRM-STAGE",
-                    f"The CRM has a deal record on {long_date(row.get('occurred_at'))} with no stage.",
-                )
-                statements.append(_stmt(assessment, "UNKNOWN", "UNK-CRM-STAGE", text, f"signal {row['signal_id']}"))
-                continue
-            text = known_sentence(template, row.get("occurred_at"), extra)
-            statements.append(_stmt(assessment, "KNOWN", row["signal_type"], text, f"signal {row['signal_id']}"))
+            kind, rule_id, text = _signal_sentence(
+                row["signal_type"], row.get("occurred_at"), row.get("attributes_json"), meta.get("known") or "{date}: {label}.", meta.get("label") or row["signal_type"]
+            )
+            statements.append(_stmt(assessment, kind, rule_id, text, f"signal {row['signal_id']}"))
         stage_text = _stage_text(cfg, assessment, flags)
         statements.append(_stmt(assessment, "INFERRED", assessment["stage_rule"], inferred_sentence(assessment["stage_rule"], stage_text), assessment["stage_rule"]))
         trend_text = _trend_text(cfg, assessment["trend_rule"])
@@ -85,7 +77,7 @@ def run(conn, review: str) -> None:
         for unknown in cfg["stage_rules"]["unknowns"]:
             if unknown["id"] in ("UNK-HEDGED", "UNK-DENIED"):
                 continue
-            if _unknown_open(cfg, unknown, assessment, flags, rows, account):
+            if _unknown_open(cfg, unknown, assessment, flags, rows, account, confident_types):
                 statements.append(
                     _stmt(
                         assessment,
@@ -109,13 +101,39 @@ def run(conn, review: str) -> None:
     insert_many(conn, "statements", statements)
 
 
+@functools.lru_cache(maxsize=1 << 15)
+def _signal_sentence(signal_type: str, occurred_at: str | None, attributes_json: str | None, template: str, label: str) -> tuple[str, str, str]:
+    """What a signal says on every review date it is visible on: (kind, rule id, sentence). It depends on these values
+    alone, so it is worked out once for each signal, not again for every later date: 16,642 sentences for 2,623
+    signals over the seven dates of the demo's list after three weeks."""
+    extra = loads(attributes_json)
+    extra["label"] = label
+    if extra.get("read_by") == "ai":
+        return "INFERRED", "AI-READ", ai_read_sentence(occurred_at, extra.get("quote") or "", extra["label"])
+    if signal_type == "crm_stage_claim" and not (extra.get("crm_stage") or "").strip():
+        text = unknown_sentence(
+            "UNK-CRM-STAGE",
+            f"The CRM has a deal record on {long_date(occurred_at)} with no stage.",
+        )
+        return "UNKNOWN", "UNK-CRM-STAGE", text
+    if extra.get("date_basis"):
+        # the export gave only the day the record was last changed: what it says is not Known on that day (rule 2)
+        rule = (load_all()["source_mappings"].get("intake") or {}).get("stage_date") or {}
+        body = known_sentence(template, occurred_at, extra)[len("Known. "):]
+        return "INFERRED", rule.get("rule_id") or "INF-STAGE-DATE", inferred_sentence(rule.get("rule_id") or "INF-STAGE-DATE", f"{body} {(rule.get('notes') or {}).get(extra['date_basis']) or rule.get('note') or ''}".strip())
+    return "KNOWN", signal_type, known_sentence(template, occurred_at, extra)
+
+
 def _visible(row, review: str) -> bool:
     occurred = (row.get("occurred_at") or "")[:10]
     received = (row.get("received_at") or "")[:10]
     return bool(occurred and received and occurred <= review and received <= review)
 
 
-def _unknown_open(cfg, unknown, assessment, flags, rows, account) -> bool:
+def _unknown_open(cfg, unknown, assessment, flags, rows, account, confident_types: set | None = None) -> bool:
+    """confident_types: the signal types of the confident rows among rows, when the caller has them."""
+    if confident_types is None:
+        confident_types = {row.get("signal_type") for row in rows if row.get("match_confidence") == "confident"}
     stage = assessment["stage"]
     funnel = flags.get("funnel_stage") or stage
     rank = max(funnel_rank(cfg, stage if stage not in ("Stalled", "Lost") else funnel), funnel_rank(cfg, funnel))
@@ -141,11 +159,11 @@ def _unknown_open(cfg, unknown, assessment, flags, rows, account) -> bool:
             return False
     if applies == "hedged_note":
         return False
-    if _closed(cfg, unknown, rows):
+    if _closed(cfg, unknown, confident_types):
         return False
     if unknown["id"] == "UNK-DECIDER" and any(is_decider(row.get("role"), cfg) for row in rows if row.get("match_confidence") == "confident"):
         return False
-    if unknown["id"] == "UNK-INDEPENDENCE" and (flags.get("independence_blocked") or _has(rows, "independence_cleared")):
+    if unknown["id"] == "UNK-INDEPENDENCE" and (flags.get("independence_blocked") or "independence_cleared" in confident_types):
         return False
     if unknown["id"] == "UNK-SECOND-QUOTE" and not flags.get("second_quote_open"):
         return False
@@ -155,20 +173,9 @@ def _unknown_open(cfg, unknown, assessment, flags, rows, account) -> bool:
     return True
 
 
-def _closed(cfg, unknown, rows) -> bool:
-    closers = set(unknown.get("closes_on") or [])
-    if not closers:
-        return False
-    for row in rows:
-        if row.get("match_confidence") != "confident":
-            continue
-        if row.get("signal_type") in closers:
-            return True
-    return False
-
-
-def _has(rows, signal_type: str) -> bool:
-    return any(row.get("signal_type") == signal_type and row.get("match_confidence") == "confident" for row in rows)
+def _closed(cfg, unknown, confident_types: set) -> bool:
+    """The question is answered: a confident row is of a type that closes it."""
+    return not confident_types.isdisjoint(unknown.get("closes_on") or [])
 
 
 def _stage_text(cfg, assessment, flags) -> str:

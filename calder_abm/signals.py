@@ -62,6 +62,40 @@ def run(conn) -> None:
             continue
         attrs = loads(row["attributes_json"])
         built = _types_for(row, attrs)
+        outcome = activity_outcome(cfg["source_mappings"].get("intake") or {}, row["source_file"], row.get("signal_hint"), attrs.get("outcome")) if row["record_type"] == "activity" else ""
+        if outcome:
+            # The export says the meeting did not take place, or says it in a word the settings do not know:
+            # no signal is made from the row, and it is logged (rule 10). Nothing is guessed.
+            written = (attrs.get("outcome") or "").strip()
+            built, unknown_code = [], ""
+            issues.append(
+                {
+                    "raw_id": row.get("raw_id"),
+                    "record_id": row["record_id"],
+                    "issue_code": "MEETING_NOT_HELD" if outcome == "not_held" else "UNKNOWN_ACTIVITY_OUTCOME",
+                    "severity": "note",
+                    "detail": (
+                        f"The outcome of this activity is '{written}': it did not take place, so no signal was made from this row."
+                        if outcome == "not_held"
+                        else f"The value '{written}' is not an outcome the settings know, so no signal was made from this row. If it should count, add it under outcomes in config/source_mappings.yaml."
+                    ),
+                    "source_file": row["source_file"],
+                    "occurred_at": row.get("occurred_at"),
+                }
+            )
+        if _closed_without_a_day(row, attrs):
+            # Won or lost, and the export says only when the record was last changed: what the CRM says, no more.
+            issues.append(
+                {
+                    "raw_id": row.get("raw_id"),
+                    "record_id": row["record_id"],
+                    "issue_code": "CLOSED_STAGE_NO_DAY",
+                    "severity": "note",
+                    "detail": f"A deal is written as '{(attrs.get('crm_stage') or row.get('signal_hint') or '').strip()}', and the export has only the day its record was last changed, not the day it was won or lost. It is kept as what the CRM says and moves no stage.",
+                    "source_file": row["source_file"],
+                    "occurred_at": row.get("occurred_at"),
+                }
+            )
         unknown_code = _unknown_hint_code(row)
         if unknown_code and not built:
             issues.append(
@@ -84,6 +118,9 @@ def run(conn) -> None:
                 occurred = (attrs.get("left_date") or "2024-11-12")[:10]
                 received = received or "2024-11-12"
             summary = _summary(meta.get("known") or signal_type, occurred, attrs)
+            if attrs.get("date_basis"):
+                dated = (cfg["source_mappings"].get("intake") or {}).get("stage_date") or {}
+                summary = f"{summary} {(dated.get('notes') or {}).get(attrs['date_basis']) or dated.get('note') or ''}".strip()
             signals.append(
                 {
                     "signal_id": signal_id,
@@ -107,6 +144,10 @@ def run(conn) -> None:
                             "crm_stage": attrs.get("crm_stage") or "",
                             "fee": attrs.get("fee") or "",
                             "referrer": attrs.get("referrer") or "",
+                            # the day is the day the record was last changed, not the day it happened (intake > stage_date)
+                            **({"date_basis": attrs["date_basis"]} if attrs.get("date_basis") else {}),
+                            # the tool's stage name a CRM's own word is read as (intake > stage_aliases)
+                            **({"crm_stage_read": attrs["crm_stage_read"]} if attrs.get("crm_stage_read") else {}),
                         }
                     ),
                 }
@@ -168,10 +209,38 @@ def _unknown_stage_word(row: dict, attrs: dict, cfg: dict) -> bool:
     A closed stage that was read as the deal's outcome (won, lost) was understood, so it is not logged.
     """
     word = (attrs.get("crm_stage") or "").strip()
-    if not word or word in cfg["stage_by_id"]:
+    if not word or word in cfg["stage_by_id"] or (attrs.get("crm_stage_read") or "") in cfg["stage_by_id"]:
         return False
     hint = (row.get("signal_hint") or "").strip()
     return hint != "signed" and hint not in LOSS_HINTS
+
+
+def activity_outcome(intake: dict, source_file: str, hint, written) -> str:
+    """What an activity row's outcome column says about a row that claims something happened: "" (it took place, or
+    nothing is said, or the row's type is not one the outcome is looked at for), "not_held", or "unknown" (a word
+    that is not in the settings). The words are in config/source_mappings.yaml, intake > outcomes. The intake's
+    screening and the build both ask here, so what is said before an add is what is done."""
+    from calder_abm.clean import _alias_value
+
+    rules = (intake.get("outcomes") or {}).get(source_file) or {}
+    written = str(written or "").strip()
+    if not rules or not written:
+        return ""
+    kind = _alias_value(((intake.get("value_aliases") or {}).get(source_file) or {}), str(hint or "").strip())
+    if kind not in set(rules.get("for") or []):
+        return ""
+    read = _alias_value(rules.get("aliases") or {}, written)
+    if read == "held":
+        return ""
+    return "not_held" if read == "not_held" else "unknown"
+
+
+def _closed_without_a_day(row: dict, attrs: dict) -> bool:
+    """A deal written as won or lost in an export that has only the day the record was last changed (intake >
+    stage_date). Nothing in the file says when it was won or lost, so it is a claim: it makes no signing and no
+    loss, counts for no stage and moves none (AGENTS.md rules 2 and 5)."""
+    hint = (row.get("signal_hint") or "").strip()
+    return row["record_type"] == "opportunity" and bool(attrs.get("date_basis")) and (hint == "signed" or hint in LOSS_HINTS)
 
 
 def _unknown_hint_code(row: dict) -> str:
@@ -232,6 +301,8 @@ def _types_for(row: dict, attrs: dict) -> list[tuple[str, bool | None]]:
         return [(mapped, None)] if mapped else []
     if kind == "opportunity":
         crm = ("crm_stage_claim", False)
+        if _closed_without_a_day(row, attrs):
+            return [crm]
         if hint == "signed":
             return [("agreement_signed", None), crm]
         if hint in LOSS_HINTS:
@@ -247,7 +318,12 @@ def _types_for(row: dict, attrs: dict) -> list[tuple[str, bool | None]]:
         mapped = CHECK_MAP.get(((attrs.get("check_type") or "").lower(), (attrs.get("check_status") or "").lower()))
         return [(mapped, None)] if mapped else []
     if kind == "contact" and attrs.get("left_date"):
-        return [("champion_left", False)]
+        from calder_abm.util import parse_date
+
+        # A leaving day that is not a day makes no signal: it could never be compared with a review date. The
+        # intake refuses such a row before it is added (intake.DAY_COLUMNS); this holds for any file read without it.
+        day = str(attrs.get("left_date")).strip()
+        return [("champion_left", False)] if parse_date(day) == day[:10] else []
     return []
 
 

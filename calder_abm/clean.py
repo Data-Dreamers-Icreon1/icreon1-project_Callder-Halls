@@ -25,6 +25,7 @@ def run(conn) -> None:
     mappings = cfg["source_mappings"]["files"]
     canonical = {item.lower() for item in mappings.get("canonical_relationship") or []}
     value_aliases = ((cfg["source_mappings"].get("intake") or {}).get("value_aliases") or {})
+    stage_aliases = ((cfg["source_mappings"].get("intake") or {}).get("stage_aliases") or {})
     raw_rows = conn.execute("SELECT * FROM raw_records ORDER BY raw_id").fetchall()
     records = []
     issues = []
@@ -47,6 +48,13 @@ def run(conn) -> None:
             outcome = _alias_value(value_aliases.get(raw["source_file"]) or {}, mapped["crm_stage"])
             if outcome in {"signed", "lost", "lost_orals", "lost_shortlist"}:
                 mapped["signal_hint"] = outcome
+        if spec["record_type"] == "opportunity" and mapped.get("crm_stage"):
+            # A CRM's own word for a stage (qualifiedtobuy, Needs Analysis) is read as the tool's stage name the
+            # settings give it (intake > stage_aliases). The word stays as written, and is shown as written; the
+            # stage it is read as is kept beside it, only to compare the CRM's claim with the evidence.
+            stage = _alias_value(stage_aliases, mapped["crm_stage"])
+            if stage != mapped["crm_stage"]:
+                mapped["crm_stage_read"] = stage
         occurred = parse_date(mapped.get("occurred_at"))
         received = parse_date(mapped.get("received_at")) or occurred
         needs_date = spec["record_type"] not in {"target_account", "contact"}
@@ -54,6 +62,8 @@ def run(conn) -> None:
             issues.append(_issue(raw, None, "MISSING_DATE", "This row has no usable date, so it was not used."))
             continue
         attributes = {key: value for key, value in mapped.items() if key not in COLUMN_FIELDS and value != ""}
+        if attributes.get("date_basis"):
+            issues.append(_issue(raw, None, "INFERRED_STAGE_DATE", "This deal's day is the day its record was last changed: the export has no day for when the stage began. It counts from that day at the latest and is marked Inferred.", occurred))
         is_bot = _bot(attributes)
         if is_bot:
             attributes["is_bot"] = "1"
@@ -115,6 +125,8 @@ def run(conn) -> None:
             # a second stage or a second fee for the same deal on the same day is a change, not a copy
             attributes.get("crm_stage") or "",
             attributes.get("fee") or "",
+            # two of the firm's tasks are two tasks unless they are one task exported twice (the same task id)
+            (attributes.get("source_id") or "") if spec["record_type"] == "firm_task" else "",
         )
         if spec["record_type"] not in {"target_account", "contact"} and key in seen and key[2]:
             issues.append(_issue(raw, None, "DUPLICATE_ROW", "This row repeats an earlier row. The extra copy was not used."))

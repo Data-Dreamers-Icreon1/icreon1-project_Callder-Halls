@@ -16,7 +16,16 @@ from calder_abm.text import COPY, stage_guide_line, stage_guide_number, stage_la
 from calder_abm.util import loads
 
 
-def build(conn: sqlite3.Connection) -> dict:
+def ai_label(cfg: dict | None = None) -> str:
+    """The one line of the page that depends on the AI switch as it is set now (CALDER_AI): which of the two AI
+    steps ran live, replayed saved answers, or was off."""
+    cfg = cfg or load_all()
+    return status_line(cfg) + " · " + draft_status_line(cfg)
+
+
+def build(conn: sqlite3.Connection, label: str | None = None) -> dict:
+    """label: the AI line as the build of this database said it (ai_label), for a page written after the build
+    (dashboard/book.py, page_path). Left out, it is read from the switch as it is set now."""
     from calder_abm.db import build_reviews
 
     cfg = load_all()
@@ -243,12 +252,12 @@ def build(conn: sqlite3.Connection) -> dict:
         "trace_rules": rule_texts(cfg),
         # finished sentences only: no {template} reaches the page
         "trace_words": {key: value for key, value in ((cfg.get("trace") or {}).get("words") or {}).items() if "{" not in str(value)},
-        "ai": {"label": status_line(cfg) + " · " + draft_status_line(cfg)},
+        "ai": {"label": ai_label(cfg) if label is None else label},
     }
 
 
-def dumps(conn: sqlite3.Connection) -> str:
-    return json.dumps(build(conn), ensure_ascii=False, separators=(",", ":"))
+def dumps(conn: sqlite3.Connection, label: str | None = None) -> str:
+    return json.dumps(build(conn, label), ensure_ascii=False, separators=(",", ":"))
 
 
 def _group(conn, sql: str, key: str) -> dict:

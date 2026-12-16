@@ -14,14 +14,18 @@ import hashlib
 import json
 import os
 import re
+import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 from calder_abm.ai_adapters import (
     AIReaderError,
+    SavedOnly,
     USAGE_KEYS,
     empty_usage,
+    failure_kind,
     findings_schema,
     live_client,
     parse_response,
@@ -30,10 +34,11 @@ from calder_abm.ai_adapters import (
 )
 from calder_abm.ai_mode import mode
 from calder_abm.config_loader import load_all
-from calder_abm.db import insert_many
+from calder_abm.db import connect, insert_many
 from calder_abm.notes import _doubt
-from calder_abm.paths import PROJECT
+from calder_abm.paths import PROJECT, data_root
 from calder_abm.util import dumps, loads
+from calder_abm.paths import elsewhere as _elsewhere
 
 PROVIDER_PACKAGES = ("anthropic", "openai", "google.genai", "google.generativeai")
 
@@ -259,10 +264,34 @@ def _parse_json(text: str):
 # ----------------------------------------------------------------------------- saved answers
 
 
-def _answers_path(cfg: dict, override: Path | None) -> Path:
+def _repository_answers(cfg: dict) -> Path:
+    """The readings that come with the tool, in the project (an answers_file written as a whole path is kept as it is)."""
+    return PROJECT / cfg["ai_reader"]["answers_file"]
+
+
+def _answers_path(cfg: dict, override: Path | None = None) -> Path:
+    """Where a new reading is written: the override; else beside the data when CALDER_DATA_DIR points elsewhere (the
+    tests, a private list), so they never change the project's file, as Ask's answers do (dashboard/ask.py,
+    answers_path); else the project's file, which is the one the presenting computer has always used."""
     if override is not None:
         return override
-    return PROJECT / cfg["ai_reader"]["answers_file"]
+    name = Path(cfg["ai_reader"]["answers_file"])
+    if _elsewhere() and not name.is_absolute():
+        return data_root() / "ai_answers" / name.name
+    return _repository_answers(cfg)
+
+
+def saved_answers(cfg: dict, override: Path | None = None, model_id: str | None = None) -> dict[str, dict]:
+    """Every saved reading for the model (the chosen one by default): those that come with the tool, then this
+    computer's own, which win. With an override, only that file."""
+    settings = cfg["ai_reader"]
+    model_id = (model_id or settings.get("reader_model") or "").strip()
+    if not model_id:
+        return {}
+    own = _answers_path(cfg, override)
+    found = {} if override is not None or own == _repository_answers(cfg) else load_saved(_repository_answers(cfg), model_id, settings["prompt_version"])
+    found.update(load_saved(own, model_id, settings["prompt_version"]))
+    return found
 
 
 def load_saved(path: Path, model_id: str, prompt_version: str) -> dict[str, dict]:
@@ -272,7 +301,12 @@ def load_saved(path: Path, model_id: str, prompt_version: str) -> dict[str, dict
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
-        row = json.loads(line)
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:  # a line cut off when the file was written: that answer is not saved
+            continue
+        if not isinstance(row, dict) or "body_sha256" not in row:
+            continue
         if row.get("model") != model_id or row.get("prompt_version") != prompt_version:
             continue
         if int(row.get("run") or 0) != 1:
@@ -282,9 +316,32 @@ def load_saved(path: Path, model_id: str, prompt_version: str) -> dict[str, dict
 
 
 def append_answer(path: Path, row: dict) -> None:
+    held = getattr(_HELD, "rows", None)
+    if held is not None:  # inside answers_held: written only when the work it belongs to has finished
+        held.append((path, row))
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+_HELD = threading.local()
+
+
+@contextmanager
+def answers_held():
+    """Keep every answer this thread writes (readings, and the adviser's drafts, which write through append_answer
+    too) until the work inside has finished; when it stops with an error, none is kept. Read with AI on Open data
+    builds the whole list live, and a call that failed part-way used to leave the answers that came back before it
+    in the answers files, so "nothing was saved" was not true (dashboard/views/read_ai.py, read_everything)."""
+    held: list = []
+    _HELD.rows = held
+    try:
+        yield
+    finally:
+        _HELD.rows = None
+    for path, row in held:  # only when the work finished: an error above leaves this loop unreached
+        append_answer(path, row)
 
 
 def _now() -> str:
@@ -295,16 +352,113 @@ def _stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
-def _load_env_file() -> None:
-    path = PROJECT / ".env"
-    if not path.exists():
-        return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        text = line.strip()
-        if not text or text.startswith("#") or "=" not in text:
+# The switches a line in .env may turn off. They only ever take something away (a live call, the microphone's button),
+# so a line for one of them that cannot be understood counts as off, and the window says so at the start.
+ON_WORDS = ("", "on", "yes", "true", "1")
+OFF_WORDS = ("off", "no", "false", "0")
+OFF_SWITCHES = {"CALDER_AI_LIVE": "saved answers only, no live AI call", "CALDER_VOICE": "no Speak the note"}
+NOT_UNDERSTOOD = "not understood"  # what a switch is set to then: no word of ON_WORDS, so it is off
+ENV_LINE_UNCLEAR = "The key file (.env) has a line for {name} that could not be understood (line {line}). It counts as off: {meaning}. Write it as {name}=off or {name}=on, on a line of its own."
+ENV_TWICE = "The key file (.env) sets {name} more than once, on and off (lines {lines}). It counts as off: {meaning}. Keep one line."
+ENV_UNREADABLE = "The key file (.env) could not be read. {name} counts as off: {meaning}. Save the file as plain text (UTF-8), then start again."
+_ENV_LOCK = threading.Lock()
+_FROM_FILE: dict[str, str] = {}  # what the last reading of .env put into the environment, so a changed line is read again
+_ENV_NOTES: list[str] = []
+_ENV_LINE = re.compile(r"^(?:(?:export|set|setx)\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$", re.IGNORECASE)
+
+
+def _env_text(path: Path) -> str | None:
+    """The words of .env, or None when they cannot be read. A byte-order mark is not part of the first name (Notepad
+    writes one), and a file saved as "Unicode" (UTF-16) is read too."""
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    try:
+        if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+            return raw.decode("utf-16")
+        if b"\x00" in raw:
+            return None
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return None
+
+
+def _unquoted(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1].strip()
+    return value.strip('"').strip("'")
+
+
+def read_env_text(text: str | None) -> tuple[dict[str, str], list[str]]:
+    """(the settings a .env file holds, a sentence for each switch line that was not understood). A line is NAME=value;
+    "export " (or "set ") before the name, spaces around the "=" and quotes around the value are taken off. The first
+    line for a name counts, as before. For the switches that turn something off (OFF_SWITCHES) nothing is passed over
+    in silence: a line that names one and is not NAME=on or NAME=off (lower case, a colon, a word that is neither), the
+    name set both on and off, or a file that cannot be read all count as off, and each is one sentence. A sentence
+    names the switch and the line's number, never what the line holds (a key may be on it)."""
+    if text is None:
+        return {name: NOT_UNDERSTOOD for name in OFF_SWITCHES}, [ENV_UNREADABLE.format(name=name, meaning=meaning) for name, meaning in OFF_SWITCHES.items()]
+    found: dict[str, str] = {}
+    notes: list[str] = []
+    seen: dict[str, list[tuple[int, bool]]] = {name: [] for name in OFF_SWITCHES}  # each switch: (line, is it on?)
+    unclear: dict[str, int] = {}
+    for number, line in enumerate(text.splitlines(), start=1):
+        line = line.strip()
+        if not line or line.startswith("#"):
             continue
-        key, value = text.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+        match = _ENV_LINE.match(line)
+        key = match.group(1) if match else ""
+        if key in OFF_SWITCHES:
+            word = _unquoted(match.group(2).split("#", 1)[0]).lower()  # "off  # no live call in class" is off
+            if word in ON_WORDS or word in OFF_WORDS:
+                seen[key].append((number, word in ON_WORDS))
+            else:
+                unclear.setdefault(key, number)
+            continue
+        for name in OFF_SWITCHES:  # the name is on the line, but the line does not set it: say so, and count it as off
+            if name in line.upper():
+                unclear.setdefault(name, number)
+        if match:
+            found.setdefault(key, _unquoted(match.group(2)))
+    for name, meaning in OFF_SWITCHES.items():
+        lines = seen[name]
+        if name in unclear:
+            found[name] = NOT_UNDERSTOOD
+            notes.append(ENV_LINE_UNCLEAR.format(name=name, line=unclear[name], meaning=meaning))
+        elif lines and len({on for _number, on in lines}) > 1:
+            found[name] = "off"
+            notes.append(ENV_TWICE.format(name=name, lines=" and ".join(str(number) for number, _on in lines), meaning=meaning))
+        elif lines:
+            found[name] = "on" if lines[0][1] else "off"
+    return found, notes
+
+
+def _load_env_file() -> None:
+    """Put the lines of .env into the environment. What the environment already holds wins over the file. The file is
+    read again each time, so a switch written, changed or taken out while the copy runs counts on the next page."""
+    path = PROJECT / ".env"
+    with _ENV_LOCK:
+        found, notes = read_env_text(_env_text(path)) if path.exists() else ({}, [])
+        for key, was in list(_FROM_FILE.items()):
+            if os.environ.get(key) == was and found.get(key) != was:  # ours, and the file no longer says it
+                del os.environ[key]
+            if os.environ.get(key) != was or key not in found:
+                del _FROM_FILE[key]
+        for key, value in found.items():
+            if key not in os.environ:
+                os.environ[key] = value
+                _FROM_FILE[key] = value
+        _ENV_NOTES[:] = [note for note in notes if any(name in _FROM_FILE and name in note for name in OFF_SWITCHES)]
+
+
+def env_notes() -> list[str]:
+    """What the start says about the switches in .env: one sentence for each line that was not understood and so
+    counts as off. Nothing when the environment sets the switch itself (it wins), and never a line's own words."""
+    _load_env_file()
+    with _ENV_LOCK:
+        return list(_ENV_NOTES)
 
 
 def _model_settings(cfg: dict, model_id: str) -> dict:
@@ -316,13 +470,30 @@ def _model_settings(cfg: dict, model_id: str) -> dict:
     raise AIReaderError(f"{model_id} is not in the candidate list or the step-up list.")
 
 
+# Saved answers only: CALDER_AI_LIVE=off, in the environment or as a line in .env, and no page calls a model, as if no
+# key were on this computer; a saved answer still shows. Off by default: live calls are allowed where a key is.
+LIVE_SETTING = "CALDER_AI_LIVE"
+SAVED_ONLY = "This computer shows saved answers only (CALDER_AI_LIVE is off), so no model is called. Nothing was written."
+
+
+def live_allowed() -> bool:
+    """May this computer call a model at all? Any value of CALDER_AI_LIVE but on, yes, true, 1 or nothing means saved
+    answers only, so a mistyped value never opens a live call."""
+    _load_env_file()
+    return (os.environ.get(LIVE_SETTING) or "").strip().lower() in ON_WORDS
+
+
 def _key_for(model_id: str, cfg: dict) -> str:
     _load_env_file()
     settings = _model_settings(cfg, model_id)
+    if not live_allowed():
+        return ""  # saved answers only: every page then behaves as if no key were here, and offers nothing that costs
     return (os.environ.get(settings["key_env"]) or "").strip()
 
 
 def _require_key(model_id: str, cfg: dict) -> str:
+    if not live_allowed():
+        raise SavedOnly(SAVED_ONLY)
     key = _key_for(model_id, cfg)
     if not key:
         key_name = _model_settings(cfg, model_id)["key_env"]
@@ -399,8 +570,60 @@ def run(conn, sender=None, answers_path: Path | None = None, sleeper=time.sleep)
             raise AIReaderError("No model has been chosen yet. Set reader_model after the comparison. Nothing was written.")
         if sender is None:
             _require_key(model_id, cfg)
-    saved = load_saved(path, model_id, settings["prompt_version"]) if model_id else {}
+    saved = saved_answers(cfg, answers_path) if model_id else {}
     return _apply(conn, cfg, notes, model_id, saved, path, sender=sender, sleeper=sleeper, write_answers=mode() == "live")
+
+
+class _Reader:
+    """One request to the notes reader for one note: the same instructions, schema, output limit and reasoning setting
+    for every note, whether a live build sends it (_apply) or the page does before it builds (read_waiting)."""
+
+    def __init__(self, cfg: dict, model_id: str, sender=None, sleeper=time.sleep) -> None:
+        self.cfg, self.model_id, self.sender, self.sleeper = cfg, model_id, sender, sleeper
+        self.settings = cfg["ai_reader"]
+        self.instructions = build_instructions(cfg)
+        self.schema = findings_schema_from(set(allowed_signal_types(cfg)))
+        try:
+            self.reasoning = (_model_settings(cfg, model_id).get("reasoning") or {}) if model_id else {}
+        except AIReaderError:
+            self.reasoning = {}
+        self.client = None
+
+    def payload(self, body: str) -> dict:
+        return request_for(self.model_id, self.instructions, body, self.schema, int(self.settings["max_output_tokens"]), self.reasoning)
+
+    def send(self, body: str) -> tuple[str, dict, str]:
+        if self.sender is not None:
+            return self.sender(body)
+        if self.client is None:
+            self.client = live_client(self.model_id, _require_key(self.model_id, self.cfg))
+        return call_model(self.model_id, self.payload(body), self.client, self.sleeper)
+
+    def answer(self, note: dict, body: str, text, usage: dict, finish) -> dict:
+        """The saved row of one answer, as it is written to the answers file ("invalid" is never written)."""
+        parsed, invalid_text = _parse_json(text)
+        return {
+            "note_id": note["note_id"],
+            "body_sha256": body_sha256(body),
+            "model": self.model_id,
+            "prompt_version": self.settings["prompt_version"],
+            "schema_sha256": schema_sha256(self.schema),
+            "run": 1,
+            "raw_text": text,
+            "findings": parsed.get("findings") if isinstance(parsed, dict) else [],
+            "invalid": invalid_text,
+            "finish_reason": finish,
+            "usage": usage,
+            "created_at": _now(),
+        }
+
+    def pace(self) -> None:
+        if float(self.settings.get("pace_seconds") or 0):
+            self.sleeper(float(self.settings["pace_seconds"]))
+
+
+def _note_body(note: dict) -> str:
+    return loads(note["attributes_json"]).get("note_body") or ""
 
 
 def _apply(conn, cfg, notes, model_id, saved, path, sender, sleeper, write_answers: bool) -> dict:
@@ -408,55 +631,25 @@ def _apply(conn, cfg, notes, model_id, saved, path, sender, sleeper, write_answe
     allowed = set(allowed_signal_types(cfg))
     doubt = cfg["notes_phrases"]["doubt_words"]
     signal_model = cfg["signal_by_id"]
-    instructions = build_instructions(cfg)
-    schema = findings_schema_from(allowed)
+    reader = _Reader(cfg, model_id, sender, sleeper)
     cap = int(settings["max_calls_per_run"])
     calls = 0
     total = empty_usage()
     next_signal = conn.execute("SELECT COALESCE(MAX(signal_id), 0) FROM signals").fetchone()[0] + 1
     signals = []
     findings = []
-    client = None
-    reasoning = {}
-    if model_id:
-        try:
-            reasoning = _model_settings(cfg, model_id).get("reasoning") or {}
-        except AIReaderError:
-            reasoning = {}
     for note in notes:
-        attrs = loads(note["attributes_json"])
-        body = attrs.get("note_body") or ""
+        body = _note_body(note)
         digest = body_sha256(body)
         answer = saved.get(digest)
         if answer is None and mode() == "live" and calls < cap and model_id:
-            if sender is None:
-                if client is None:
-                    client = live_client(model_id, _require_key(model_id, cfg))
-                payload = request_for(model_id, instructions, body, schema, int(settings["max_output_tokens"]), reasoning)
-                text, usage, finish = call_model(model_id, payload, client, sleeper)
-            else:
-                text, usage, finish = sender(body)
+            text, usage, finish = reader.send(body)
             calls += 1
             _add_usage(total, usage)
-            parsed, invalid_text = _parse_json(text)
-            answer = {
-                "note_id": note["note_id"],
-                "body_sha256": digest,
-                "model": model_id,
-                "prompt_version": settings["prompt_version"],
-                "schema_sha256": schema_sha256(schema),
-                "run": 1,
-                "raw_text": text,
-                "findings": parsed.get("findings") if isinstance(parsed, dict) else [],
-                "invalid": invalid_text,
-                "finish_reason": finish,
-                "usage": usage,
-                "created_at": _now(),
-            }
+            answer = reader.answer(note, body, text, usage, finish)
             if write_answers:
                 append_answer(path, {key: value for key, value in answer.items() if key != "invalid"})
-            if float(settings.get("pace_seconds") or 0):
-                sleeper(float(settings["pace_seconds"]))
+            reader.pace()
         elif answer is None:
             findings.append(_finding(note, "ai_missing", "", "", "no saved AI answer"))
             continue
@@ -464,7 +657,15 @@ def _apply(conn, cfg, notes, model_id, saved, path, sender, sleeper, write_answe
             findings.append(_finding(note, "ai_invalid", "", "", "invalid answer"))
             continue
         raw = answer.get("raw_text")
-        parsed = json.loads(raw) if isinstance(raw, str) and raw.strip() else {"findings": answer.get("findings") or []}
+        if isinstance(raw, str) and raw.strip():
+            # a saved answer cut off mid-way (the provider stopped) is an invalid answer, as when it arrived, and the
+            # list is still built (found November 26, 2026: it stopped every later data package)
+            parsed, cut = _parse_json(raw)
+            if cut:
+                findings.append(_finding(note, "ai_invalid", "", "", "invalid answer"))
+                continue
+        else:
+            parsed = {"findings": answer.get("findings") or []}
         checked = check_answer(body, parsed, allowed, doubt, cfg)
         if checked["invalid"]:
             findings.append(_finding(note, "ai_invalid", "", "", "; ".join(checked["problems"])[:240]))
@@ -521,6 +722,69 @@ def _apply(conn, cfg, notes, model_id, saved, path, sender, sleeper, write_answe
     if mode() == "live":
         print(f"AI notes reader: {calls} calls, usage {total}, estimated cost ${cost:.4f} (upper bound).")
     return {"calls": calls, "usage": total, "cost": cost}
+
+
+def read_waiting(db_path: Path, sender=None, sleeper=time.sleep, answers_path: Path | None = None) -> dict:
+    """Read with AI, as the page does it (dashboard/views/read_ai.py, read): ask the model about the notes of this
+    built list that the rules could not read and that have no saved reading, and save the answers. A build in saved
+    mode then reads them with no call. These are the notes a live build would send, in its order and up to its cap,
+    each with the same request (_Reader); a body that two notes share is sent once.
+
+    It holds no lock and builds nothing, so a slow provider holds up this one card and never another page (found
+    November 26, 2026: the live build held the list's lock through every call, and every page waited with it).
+
+    All or nothing: a call that fails, or an answer that comes back cut off or not in the agreed shape, ends the read.
+    Nothing more is sent and nothing is saved, so the list is as it was and the note can be read again later.
+    Returns {"status": "read" | "failed" | "nothing", "failed": the kind ("check", or calder_abm/ai_adapters.py,
+    failure_kind), "notes": how many were to be read, "calls", "cost"}."""
+    cfg = load_all()
+    settings = cfg["ai_reader"]
+    model_id = (settings.get("reader_model") or "").strip()
+    out = {"status": "nothing", "failed": "", "notes": 0, "calls": 0, "cost": 0.0}
+    saved = saved_answers(cfg, answers_path)
+    conn = connect(db_path)
+    try:
+        waiting = {}
+        for note in _unmatched_notes(conn):
+            body = _note_body(note)
+            if body_sha256(body) not in saved:
+                waiting.setdefault(body_sha256(body), (note, body))
+    finally:
+        conn.close()
+    notes = list(waiting.values())[: int(settings["max_calls_per_run"])]
+    out["notes"] = len(notes)
+    if not notes:
+        return out
+    total, rows = empty_usage(), []
+    try:
+        prices = _model_settings(cfg, model_id)["price_per_million"]
+        reader = _Reader(cfg, model_id, sender, sleeper)
+        for note, body in notes:
+            text, usage, finish = reader.send(body)
+            out["calls"] += 1
+            _add_usage(total, usage)
+            row = reader.answer(note, body, text, usage, finish)
+            parsed, _cut = _parse_json(text)
+            if row["invalid"] or validate_findings(parsed):  # cut off, or not in the agreed shape: the build would say ai_invalid
+                out.update({"status": "failed", "failed": "check", "cost": estimate_cost(total, prices)})
+                return out
+            rows.append(row)
+            reader.pace()
+    except Exception as exc:  # noqa: BLE001 (no internet, a refusal, a call past the limit: the kind only, never the message)
+        out.update({"status": "failed", "failed": failure_kind(exc), "cost": estimate_cost(total, _prices_of(cfg, model_id))})
+        return out
+    path = _answers_path(cfg, answers_path)
+    for row in rows:
+        append_answer(path, {key: value for key, value in row.items() if key != "invalid"})
+    out.update({"status": "read", "cost": estimate_cost(total, prices)})
+    return out
+
+
+def _prices_of(cfg: dict, model_id: str) -> dict:
+    try:
+        return _model_settings(cfg, model_id)["price_per_million"]
+    except AIReaderError:
+        return {}
 
 
 def _finding(note, category, quote, signal_type, sentence) -> dict:
@@ -1197,7 +1461,7 @@ def evaluate_notes_file(path: Path, truth: dict, model_id: str | None = None, co
         return "CALDER_AI is off. The phrase reader is unchanged, and this command did not call a model."
     if not chosen:
         return "No model has been chosen yet. reader_model is empty, so there is no saved answer to score."
-    saved = load_saved(_answers_path(cfg, None), chosen, cfg["ai_reader"]["prompt_version"])
+    saved = saved_answers(cfg, model_id=chosen)
     allowed = set(allowed_signal_types(cfg))
     doubt = cfg["notes_phrases"]["doubt_words"]
     known_hit = known = hedge = hedge_ok = invalid = rejected = negated = 0

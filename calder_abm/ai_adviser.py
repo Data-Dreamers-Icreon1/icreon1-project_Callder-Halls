@@ -349,6 +349,24 @@ def run(conn, review: str, sender=None, answers_path: Path | None = None, sleepe
         # own to it can still take the update. A new answer is only ever written to the answers file.
         for digest, row in load_saved(path.with_name(f"{path.stem}_redated{path.suffix}"), model_id, settings["prompt_version"]).items():
             saved.setdefault(digest, row)
+    if mode("adviser") != "live" and not any(row.get("review_date") == review for row in saved.values()):
+        # No saved draft carries this review date, and every packet holds its review date, so none can match: write
+        # the same "missing" rows as the loop below would, without building 123 packets first. A quarter of every
+        # wait after a data package was this (found November 26, 2026); the rows are word for word the same.
+        rows = conn.execute(
+            """
+            SELECT r.account_id, r.action_id FROM recommendations r
+            JOIN account_assessments a ON a.account_id = r.account_id AND a.review_date = r.review_date
+            WHERE r.review_date = ? ORDER BY r.account_id
+            """,
+            (review,),
+        ).fetchall()
+        drafts = [
+            _draft_row(row["account_id"], review, {"action": {"action_id": row["action_id"]}}, model_id, settings, "missing", None, [], ["no saved AI answer"])
+            for row in rows
+        ]
+        insert_many(conn, "ai_drafts", drafts)
+        return {"calls": 0, "usage": empty_usage(), "cost": 0.0, "drafts": 0}
     schema = draft_schema()
     instructions = settings["instructions"].strip()
     reasoning = {}

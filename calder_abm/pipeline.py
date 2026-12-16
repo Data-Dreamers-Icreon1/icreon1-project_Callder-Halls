@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from datetime import datetime, timezone
 
 from calder_abm import (
@@ -10,6 +11,7 @@ from calder_abm import (
     clean,
     evaluate,
     failures,
+    firm_activity,
     identity,
     ingest,
     marketing_measures,
@@ -25,7 +27,7 @@ from calder_abm import (
     uncertainty,
 )
 from calder_abm.config_loader import load_all
-from calder_abm.db import init_db, insert_many
+from calder_abm.db import init_db, insert_many, mark_built
 from calder_abm.paths import data_root
 from calder_abm.util import dumps
 
@@ -80,9 +82,25 @@ def run_pipeline(
     _digest(messy_db, reviews[-1] if reviews else None)
 
 
-def _build(source, db_path, variant: str, reviews: list[str], cfg: dict, spend: dict | None = None, extra_issues: list[dict] | None = None) -> None:
-    """extra_issues: data problems found before the files were read (the one account list logs renamed ids here)."""
-    print(f"Building {variant} database from {source}")
+def _build(
+    source,
+    db_path,
+    variant: str,
+    reviews: list[str],
+    cfg: dict,
+    spend: dict | None = None,
+    extra_issues: list[dict] | None = None,
+    progress=None,
+    off_list_ids: dict[str, str] | None = None,
+) -> None:
+    """off_list_ids: the ids companies off the list keep in this build (calder_abm/identity.py run, kept_ids).
+    extra_issues: data problems found before the files were read (the one account list logs renamed ids here).
+    progress: called as each stage starts, progress(stage, done, total), so a page can say which one is under way
+    (dashboard/book.py, busy): "matching" before the companies are matched, then "rules" before each review date
+    (done of total dates finished), and "rules" once more when the last date is done. It decides nothing."""
+    progress = progress or (lambda stage, done=0, total=0: None)
+    if not os.environ.get("CALDER_QUIET_BUILD"):  # the service sets it: these lines scrolled its address out of the window
+        print(f"Building {variant} database from {source}")
     conn = init_db(db_path)
     insert_many(
         conn,
@@ -100,9 +118,11 @@ def _build(source, db_path, variant: str, reviews: list[str], cfg: dict, spend: 
     clean.run(conn)
     if extra_issues:
         insert_many(conn, "data_quality_issues", extra_issues)
-    identity.run(conn)
+    progress("matching")
+    identity.run(conn, off_list_ids)
     signals.run(conn)
     notes.run(conn)
+    firm_activity.problems(conn)  # the firm's own tasks: their problems with the files' others, before the rules
     from calder_abm.ai_mode import mode as ai_mode
 
     if ai_mode() == "live" and spend is not None and not spend["asked"]:
@@ -116,7 +136,8 @@ def _build(source, db_path, variant: str, reviews: list[str], cfg: dict, spend: 
 
         read_ai_notes(conn)
     tone.read(conn)
-    for review in reviews:
+    for done, review in enumerate(reviews):
+        progress("rules", done, len(reviews))
         stages.run(conn, review)
         uncertainty.run(conn, review)
         recommend.run(conn, review)
@@ -132,6 +153,9 @@ def _build(source, db_path, variant: str, reviews: list[str], cfg: dict, spend: 
             from calder_abm.ai_adviser import run as draft_next_steps
 
             draft_next_steps(conn, review)
+    progress("rules", len(reviews), len(reviews))
+    firm_activity.run(conn)  # the firm's own tasks, into their own table: after every rule, so none reads it
+    mark_built(conn)  # last: a build stopped before this line leaves no stamp, so it is built again
     conn.commit()
     conn.close()
 
@@ -183,10 +207,20 @@ def main() -> None:
     parser.add_argument("--messy", action="store_true", help="Messy data only: no clean twin and no evaluation.")
     parser.add_argument("--yes", action="store_true", help="Live mode: print the cost estimate and start without asking.")
     args = parser.parse_args()
-    if args.messy:
-        run_pipeline(messy=True, clean_twin=False, do_evaluate=False, yes=args.yes)
-    else:
-        run_pipeline(yes=args.yes)
+    from calder_abm.config_loader import SettingsError, explain
+
+    try:
+        if args.messy:
+            run_pipeline(messy=True, clean_twin=False, do_evaluate=False, yes=args.yes)
+        else:
+            run_pipeline(yes=args.yes)
+    except SettingsError as exc:  # the file and the line, in words, not a traceback of 50 lines
+        raise SystemExit(str(exc)) from None
+    except (TypeError, ValueError) as exc:  # a value from a settings file the rules cannot use: its file and place
+        said = explain(exc)
+        if said is None:
+            raise  # not a setting: the traceback is what a person fixing the code needs
+        raise SystemExit(said) from None
 
 
 if __name__ == "__main__":

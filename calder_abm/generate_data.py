@@ -18,7 +18,7 @@ import pandas as pd
 
 from calder_abm.config_loader import load_all
 from calder_abm.paths import data_root
-from calder_abm.util import name_score, norm_name
+from calder_abm.util import days_between, name_score, norm_name
 
 REVIEWS = ["2025-05-12", "2025-11-11", "2026-05-12", "2026-11-11"]
 FILES = [
@@ -38,6 +38,7 @@ FILES = [
     "notes.csv",
     "market_context.csv",
     "client_replies.csv",
+    "crm_tasks.csv",  # the firm's own tasks and calls: written last (_crm_tasks), no other file changes
 ]
 
 # Each company has its own people. A name is picked from the company's number and the person's place in that
@@ -801,6 +802,7 @@ def generate() -> None:
     _second_pass(book, companies)
     _billing_and_contacts(book, companies)
     _client_replies(book, companies)
+    _crm_tasks(book, companies, cfg)  # last: reads every record above and changes none
     _write(book, companies, cfg)
     print(f"Wrote synthetic data for {len(companies)} companies.")
 
@@ -1530,6 +1532,7 @@ def _write(book: Book, companies: list[Company], cfg: dict) -> None:
         _frame(rows).to_csv(clean_dir / name, index=False)
     messy = deepcopy(book.tables)
     _apply_mess(messy, companies)
+    _mess_tasks(messy[TASKS], cfg)
     for name, rows in messy.items():
         _frame(rows).to_csv(raw_dir / name, index=False)
     _write_key(key_dir, book, companies)
@@ -1792,6 +1795,411 @@ def _write_key(folder: Path, book: Book, companies: list[Company]) -> None:
         writer.writeheader()
         for item in checklist:
             writer.writerow({"issue": item})
+
+
+# ----------------------------------------------------------------------------- the firm's own tasks and calls
+# One row for each thing a person at the firm did for a company, as a CRM exports its tasks and events: who did it
+# (the owner), what kind of thing, the day it was done, the day it was entered, the client's person, and the record
+# it answers or prepares for (regarding). It is written last, from the records that already exist, with its own
+# hash tokens ("ways:..."), so no other file changes by a byte. Each account leader works in their own way, written
+# in config/scenario.yaml (leader_ways). PLANTED there, so the tool has something to find: in sales that were later
+# lost, the follow-up after the proposal thins out earlier than the leader's own usual. On real records the tool
+# finds whatever is there.
+
+TASKS = "crm_tasks.csv"
+TASK_COLUMNS = ["task_id", "company_name", "opportunity_id", "owner", "task_type", "done_at", "logged_at", "contact_name", "contact_role", "regarding", "subject"]
+_MEETING_WORDS = {"meeting_decider": "Meeting", "discovery_meeting": "Discovery meeting", "meeting_staff": "Working session"}
+# Subjects as a person types them. {who} is "the CFO"; {what} is the kind of meeting or check.
+_TASK_WORDS = {
+    "setup_call": ["Called {who} to set up a first meeting", "Call with {who}: agreed a first meeting"],
+    "setup_email": ["Emailed {who} to set up a first meeting", "Email to {who} about a first meeting"],
+    "prep": ["Prep for the {what} with {who}", "Read up before the {what} with {who}", "Prepared questions for {who}"],
+    "meeting": ["{What} with {who}"],
+    "attended": ["{What}: {who} joined", "{What} with {who} and the team"],
+    "joined": ["Joined the {what} with {who}"],
+    "summary": ["Sent {who} notes from the meeting", "Follow-up email to {who} after the meeting"],
+    "yes": ["Call with {who}: they said yes"],
+    "inquiry": ["Called {who} back about their inquiry"],
+    "check": ["Asked the risk team for the {what} check", "Requested the {what} check"],
+    "draft": ["Drafted the proposal", "First draft of the proposal"],
+    "draft2": ["Second draft of the proposal"],
+    "review": ["Internal review of the proposal", "Reviewed the proposal with the team"],
+    "scope_review": ["Scope review before the proposal"],
+    "partner_review": ["Partner review of the proposal"],
+    "orals_prep": ["Prep for the orals"],
+    "orals": ["Orals with {who}"],
+    "shortlist": ["Call with {who}: we are on the shortlist"],
+    "touch_call": ["Call with {who} about their AI controls", "Intro call with {who}"],
+    "touch_email": ["Emailed {who} an overview", "Intro email to {who}"],
+    "chase_call": ["Called {who} about the proposal", "Call with {who}: questions on the proposal"],
+    "chase_email": ["Emailed {who} about the proposal", "Checking in with {who} on the proposal"],
+    "checkin_call": ["Check-in call with {who}", "Called {who} to keep in touch"],
+    "checkin_email": ["Check-in email to {who}", "Sent {who} a short update"],
+    "reply": ["Replied to {who}", "Answered {who}'s email"],
+    "closing": ["Closing note to {who}: thanks, and asked for feedback"],
+}
+
+
+def _u(*parts) -> float:
+    """A number from 0 to 1, the same every time for the same parts. The token starts with "ways:", so it is no
+    other draw in this file and adding it moves no other record."""
+    token = ("ways:" + ":".join(str(part) for part in parts)).encode()
+    return int(hashlib.sha256(token).hexdigest(), 16) / float(1 << 256)
+
+
+def _bag(values: list, *parts):
+    """One of the values, each as likely as any other."""
+    return values[min(int(_u(*parts) * len(values)), len(values) - 1)]
+
+
+def _chance(share, *parts) -> bool:
+    return _u(*parts) < float(share)
+
+
+def _off(day: str, way: dict) -> bool:
+    """A day the leader does not work: a holiday, or a weekend for a leader who does not work weekends."""
+    if any(start <= day <= end for start, end in way.get("holidays") or []):
+        return True
+    return not way.get("weekends") and date.fromisoformat(day).weekday() >= 5
+
+
+def _working(day: str, way: dict, step: int) -> str:
+    """The nearest day the leader works, moving by step: 1 later (a reply waits), -1 earlier (a draft is done before)."""
+    for _ in range(40):
+        if not _off(day, way):
+            return day
+        day = add_days(day, step)
+    return day
+
+
+def _say(word: str, parts: tuple, who: tuple | None = None, what: str = "") -> str:
+    text = _bag(_TASK_WORDS[word], "say", word, *parts)
+    person = f"the {who[1]}" if who and who[1] else (who[0] if who else "the client")
+    return text.format(who=person, what=what.lower(), What=what[:1].upper() + what[1:])
+
+
+def _crm_tasks(book: Book, companies: list[Company], cfg: dict) -> None:
+    """The firm's own tasks and calls (crm_tasks.csv). Reads the records that already exist and changes none of
+    them, and uses no random numbers, so every other file stays as it was."""
+    ways = cfg["scenario"]["leader_ways"]
+    at_firm = {user["name"] for user in cfg["roles"]["users"]}
+    if ways["partner"] not in at_firm or not set(ways["leaders"]) <= at_firm:
+        raise ValueError("leader_ways in config/scenario.yaml names a person who is not in config/roles.yaml.")
+    tables = book.tables
+    by_name = {co.name: co for co in companies}
+    canonical: dict[str, Company | None] = {}
+
+    def company_of(name: str) -> Company | None:
+        """The company a row is about. A row under a mistyped name (Fenwik Goods) is about the one it was written for."""
+        if name not in canonical:
+            found = by_name.get(name)
+            if found is None and name:
+                best = max(companies, key=lambda co: name_score(name, co.name))
+                found = best if name_score(name, best.name) >= 0.84 else None
+            canonical[name] = found
+        return canonical[name]
+
+    first_day: dict[str, str] = {}
+    known_from: dict[tuple[str, str], str] = {}
+    for name, rows in tables.items():
+        if name in {TASKS, "target_accounts.csv", "crm_contacts.csv"}:
+            continue
+        for row in rows:
+            co = company_of(row.get("company_name") or "")
+            when = row.get("occurred_at") or ""
+            if co is None or not when:
+                continue
+            first_day[co.name] = min(first_day.get(co.name, when), when)
+            if row.get("person_name"):
+                person = (co.name, row["person_name"])
+                known_from[person] = min(known_from.get(person, when), when)
+
+    def grouped(table: str, column: str) -> dict[str, list[dict]]:
+        out: dict[str, list[dict]] = {}
+        for row in tables[table]:
+            out.setdefault(row.get(column) or "", []).append(row)
+        for rows in out.values():
+            rows.sort(key=lambda row: (row["occurred_at"], row.get("activity_id") or row.get("proposal_id") or row.get("check_id") or ""))
+        return out
+
+    messages: dict[str, list[dict]] = {}
+    for row in sorted(tables["client_replies.csv"], key=lambda row: (row["occurred_at"], row["reply_id"])):
+        co = company_of(row["company_name"])
+        if co is not None:
+            messages.setdefault(co.name, []).append(row)
+    gone: dict[str, str] = {}  # the day a note says a person at the client left: the leader turns to someone else
+    for row in tables["notes.csv"]:
+        co = company_of(row["company_name"])
+        if co is not None and " left" in (row.get("body") or ""):
+            gone[co.name] = min(gone.get(co.name, row["occurred_at"]), row["occurred_at"])
+    ctx = {
+        "ways": ways,
+        "deals": grouped("crm_opportunities.csv", "opportunity_id"),
+        "activities": grouped("crm_activities.csv", "opportunity_id"),
+        "proposals": grouped("proposals.csv", "opportunity_id"),
+        "checks": grouped("firm_checks.csv", "opportunity_id"),
+        "messages": messages,
+        "first_day": first_day,
+        "known_from": known_from,
+        "gone": gone,
+    }
+    owner_of = {row["company_name"]: row["account_owner"] for row in tables["target_accounts.csv"]}
+    found: list[tuple] = []
+    for opp_id in sorted(ctx["deals"]):
+        co = company_of(ctx["deals"][opp_id][0]["company_name"])
+        owner = owner_of.get(co.name, "") if co is not None and co.on_list else ""
+        if owner in ways["leaders"]:
+            found.extend(_tasks_for_sale(ctx, co, opp_id, owner))
+    found.sort(key=lambda item: item[0])
+    for number, (_order, row) in enumerate(found, start=1):
+        tables[TASKS].append({"task_id": f"TK-{number:05d}", **row})
+
+
+def _tasks_for_sale(ctx: dict, co: Company, opp_id: str, owner: str) -> list[tuple]:
+    """Every task of one sale, in the way of its account leader: [(sort key, row)]."""
+    ways = ctx["ways"]
+    way = ways["leaders"][owner]
+    planted = ways["planted"]
+    partner = ways["partner"]
+    export = ways["export_date"]
+    key = opp_id
+    deal_rows = ctx["deals"][opp_id]
+    start = deal_rows[0]["occurred_at"]
+    closed = next((row for row in deal_rows if row.get("outcome") in ("signed", "lost")), None)
+    outcome = closed["outcome"] if closed else "open"
+    end = closed["occurred_at"] if closed else ""
+    activities = ctx["activities"].get(opp_id, [])
+    meetings = [row for row in activities if row["activity_type"] in _MEETING_WORDS]
+    proposals = ctx["proposals"].get(opp_id, [])
+    sent = [row for row in proposals if row["event"] == "sent"]
+    moment = sent[0]["occurred_at"] if sent else next((row["occurred_at"] for row in deal_rows if row["crm_stage"] == "Proposal / RFP"), "")
+    messages = ctx["messages"].get(co.name, [])
+    first = ctx["first_day"].get(co.name, start)
+    known_from = ctx["known_from"]
+    contacts = [person for person in co.people if person.role in INTERNAL and not person.stale and not person.left_date]
+    cfo_row = next((person for person in contacts if person.role == "CFO"), contacts[0] if contacts else None)
+    lead = (meetings[0]["person_name"], meetings[0]["role"]) if meetings else ((cfo_row.name, cfo_row.role) if cfo_row else None)
+    pool = sorted((person for person in contacts if lead is None or person.name != lead[0]), key=lambda person: _u(key, "others", person.name))
+    others = pool[: int(_bag(way["others"], key, "others"))]
+    gone = ctx["gone"].get(co.name, "")
+
+    def known(person: Person, day: str) -> bool:
+        """A person a story brings in later (ABC Corp's General Counsel) is not contacted before the records name them."""
+        return known_from.get((co.name, person.name), "") <= day
+
+    def talk_to(day: str) -> tuple | None:
+        if gone and day >= gone:
+            someone = next((person for person in pool if known(person, day)), None)
+            return (someone.name, someone.role) if someone else None
+        return lead
+
+    out: list[dict] = []
+
+    def add(kind: str, day: str, who: tuple | None, regarding: str, subject: str, by: str = "", flex: int = 0, company: str = "", closing: bool = False) -> None:
+        if flex:
+            day = _working(day, way, flex)
+        out.append({"kind": kind, "day": day, "who": who, "regarding": regarding, "subject": subject, "by": by or owner, "flex": flex, "company": company or co.name, "closing": closing})
+
+    # Before the first meeting: the first contact with the person met.
+    if meetings:
+        meeting = meetings[0]
+        person = (meeting["person_name"], meeting["role"])
+        phone = _chance(way["setup_call_share"], key, "setup-phone")
+        day = add_days(meeting["occurred_at"], -int(_bag(way["setup_days"], key, "setup")))
+        add("call" if phone else "email", day, person, meeting["activity_id"], _say("setup_call" if phone else "setup_email", (key,), person), flex=-1, company=meeting["company_name"])
+    # Each client meeting that happened: preparation, the meeting, who else was there, and a summary.
+    for index, meeting in enumerate(meetings):
+        day = meeting["occurred_at"]
+        person = (meeting["person_name"], meeting["role"])
+        what = _MEETING_WORDS[meeting["activity_type"]]
+        where = meeting["company_name"]
+        mid = meeting["activity_id"]
+        if _chance(way["prep"], key, "prep", index):
+            ahead = int(_bag(way["prep_days"], key, "prep-days", index))
+            add("meeting_prep", add_days(day, -ahead), person, mid, _say("prep", (key, index), person, what), flex=-1, company=where)
+        add("client_meeting", day, person, mid, _say("meeting", (key, index), person, what), company=where)
+        there = [someone for someone in others if known(someone, day)]
+        for number in range(min(int(_bag(way["at_meetings"], key, "at", index)), len(there))):
+            someone = there[(index + number) % len(there)]
+            add("client_meeting", day, (someone.name, someone.role), mid, _say("attended", (key, index, number), (someone.name, someone.role), what), company=where)
+        if _chance(way["partner_meetings"], key, "partner-meeting", index):
+            add("client_meeting", day, person, mid, _say("joined", (key, index), person, what), by=partner, company=where)
+        if _chance(way["summary"], key, "summary", index):
+            after = int(_bag(way["summary_days"], key, "summary-days", index))
+            add("follow_up", add_days(day, after), person, mid, _say("summary", (key, index), person), flex=1, company=where)
+    for row in activities:
+        person = (row["person_name"], row["role"])
+        if row["activity_type"] == "verbal_yes":
+            add("call", row["occurred_at"], person, row["activity_id"], _say("yes", (key, row["activity_id"]), person), company=row["company_name"])
+        elif row["activity_type"] == "inbound_inquiry":
+            wait = int(_bag(way["reply_days"], key, "inquiry", row["activity_id"]))
+            add("call", add_days(row["occurred_at"], wait), person, row["activity_id"], _say("inquiry", (key,), person), flex=1, company=row["company_name"])
+    # The firm's own checks, asked for by the leader.
+    for row in ctx["checks"].get(opp_id, []):
+        if row["status"] == "opened":
+            ahead = int(_bag(way["check_days"], key, "check", row["check_id"]))
+            add("check_request", add_days(row["occurred_at"], -ahead), None, row["check_id"], _say("check", (key, row["check_id"]), what=row["check_type"]), flex=-1)
+    # Each proposal sent: the drafts and the internal reviews before it.
+    for number, row in enumerate(sent):
+        day = row["occurred_at"]
+        pid = row["proposal_id"]
+        draft = add_days(day, -int(_bag(way["draft_days"], key, "draft", number)))
+        add("proposal_draft", draft, None, pid, _say("draft", (key, number)), flex=-1)
+        if int(way["drafts"]) > 1:
+            add("proposal_draft", add_days(draft, max(1, days_between(draft, day) // 2)), None, pid, _say("draft2", (key, number)), flex=-1)
+        if _chance(way["review_share"], key, "review", number):
+            for step, ahead in enumerate(way["reviews"]):
+                when = _working(add_days(day, -int(_bag(ahead, key, "review-days", number, step))), way, -1)
+                word = "scope_review" if len(way["reviews"]) > 1 and step == 0 else "review"
+                add("internal_review", when, None, pid, _say(word, (key, number, step)))
+                if step == len(way["reviews"]) - 1 and _chance(way["partner_reviews"], key, "partner-review", number):
+                    add("internal_review", when, None, pid, _say("partner_review", (key, number)), by=partner)
+    for row in proposals:
+        day = row["occurred_at"]
+        person = talk_to(day)
+        if row["event"] == "orals":
+            ahead = int(_bag(way["prep_days"], key, "orals-prep", row["proposal_id"]))
+            add("meeting_prep", add_days(day, -ahead), person, row["proposal_id"], _say("orals_prep", (key,)), flex=-1)
+            add("client_meeting", day, person, row["proposal_id"], _say("orals", (key,), person))
+            if _chance(ways["partner_orals"], key, "partner-orals"):
+                add("client_meeting", day, person, row["proposal_id"], _say("joined", (key, "orals"), person, "orals"), by=partner)
+        elif row["event"] == "shortlist":
+            add("call", day, person, row["proposal_id"], _say("shortlist", (key,), person))
+    # More people at the client, before the proposal (or the end, or the export when there is neither).
+    since = meetings[0]["occurred_at"] if meetings else start
+    until = moment or end or export
+    for someone in others:
+        begin = max(since, known_from.get((co.name, someone.name), since))
+        if begin >= until:
+            continue
+        width = days_between(begin, until)
+        for touch in range(1 + int(_chance(0.5, key, "touch-twice", someone.name))):
+            phone = _chance(way["call_share"], key, "touch-phone", someone.name, touch)
+            day = add_days(begin, int(_u(key, "touch-day", someone.name, touch) * width))
+            who = (someone.name, someone.role)
+            add("call" if phone else "email", day, who, "", _say("touch_call" if phone else "touch_email", (key, someone.name, touch), who), flex=1)
+    # After the proposal: follow-ups at the leader's own pace. PLANTED: in a sale that thins out, after a few
+    # follow-ups the gaps grow and more are skipped, and from then on the client's messages wait longer.
+    thins = _chance(planted[outcome]["thins"], key, "thins")
+    after = int(_bag(planted["lost"]["after"], key, "after"))
+    onset = ""
+    chased_until = ""
+    if moment:
+        chased_until = min(end or export, add_days(moment, int(way["chase_for_days"])))
+        day = moment
+        number = 0
+        while True:
+            thin = thins and number >= after
+            if thin and not onset:
+                onset = day
+            gap = int(_bag(way["chase_days"], key, "gap", number))
+            day = add_days(day, int(round(gap * float(planted["lost"]["slower"]))) if thin else gap)
+            if day > chased_until:
+                break
+            skip = max(float(way["chase_skip"]), float(planted["lost"]["skip"])) if thin else float(way["chase_skip"])
+            if not _chance(skip, key, "skip", number):
+                person = talk_to(day)
+                ready = [someone for someone in others if known(someone, day)]
+                if ready and _chance(way["chase_others"], key, "chase-other", number):
+                    someone = ready[number % len(ready)]
+                    person = (someone.name, someone.role)
+                phone = _chance(way["call_share"], key, "chase-phone", number)
+                add("follow_up", day, person, sent[0]["proposal_id"] if sent else "", _say("chase_call" if phone else "chase_email", (key, number), person), flex=1)
+            number += 1
+    # The client's messages: a reply in the leader's own time, or none.
+    for row in messages:
+        slow = bool(onset) and row["occurred_at"] >= onset
+        missed = float(way["reply_missed"]) + (float(planted["lost"]["reply_missed"]) if slow else 0.0)
+        if _chance(missed, key, "missed", row["reply_id"]):
+            continue
+        wait = int(_bag(way["reply_days"], key, "reply", row["reply_id"]))
+        if slow:
+            wait = int(round((wait + 1) * float(planted["lost"]["reply_slower"]))) - 1
+        person = (row["person_name"], row["role"])
+        add("reply", add_days(row["occurred_at"], wait), person, row["reply_id"], _say("reply", (key, row["reply_id"]), person), flex=1)
+    # Between the client's own events, a check-in now and then; with no word from the client for long, none.
+    events = sorted({row["occurred_at"] for row in activities + proposals + deal_rows + messages})
+    stop = end or export
+    quiet = int(ways["stop_after_quiet_days"])
+    for number, here in enumerate(events):
+        following = events[number + 1] if number + 1 < len(events) else stop
+        day = here
+        for count in range(int(way["checkin_max"])):
+            day = add_days(day, int(_bag(way["checkin_days"], key, "checkin", here, count)))
+            if day >= add_days(following, -2) or days_between(here, day) > quiet or day > stop:
+                break
+            if moment and moment < day <= chased_until:
+                break  # after the proposal, the follow-ups above take this time
+            phone = _chance(way["call_share"], key, "checkin-phone", here, count)
+            person = talk_to(day)
+            add("call" if phone else "email", day, person, "", _say("checkin_call" if phone else "checkin_email", (key, here, count), person), flex=1)
+    if outcome == "lost" and _chance(way["closing_note"], key, "closing"):
+        day = add_days(end, int(_bag(ways["closing_note_days"], key, "closing-days")))
+        add("email", day, talk_to(day), "", _say("closing", (key,), talk_to(day)), closing=True)
+    # What the export holds: nothing before the company's first record, after the export, or after a lost sale's
+    # end but a closing note; each task entered in the owner's own time, and only if entered by the export.
+    partner_way = {"log_days": ways["partner_log_days"], "log_fridays": False}
+    rows = []
+    done_once: set[tuple] = set()
+    for position, task in enumerate(out):
+        day = task["day"]
+        if day < first:
+            if task["flex"] >= 0:
+                continue
+            day = first  # prepared on the day the company first appears in the records
+        once = (task["kind"], day, task["by"], task["who"], task["regarding"])
+        if once in done_once:
+            continue  # two of the same on one day (a holiday moved one onto the other): the leader does it once
+        done_once.add(once)
+        if day > export or (outcome == "lost" and day > end and not task["closing"]):
+            continue
+        if outcome == "signed" and day > add_days(end, int(ways["signed_after_days"])):
+            continue
+        logger = way if task["by"] == owner else partner_way
+        if logger.get("log_fridays"):
+            done = date.fromisoformat(day)
+            logged = (done + timedelta(days=(4 - done.weekday()) % 7)).isoformat()
+        else:
+            logged = add_days(day, int(_bag(logger["log_days"], key, "log", position)))
+        if logged > export:
+            continue  # not yet entered when the CRM was exported
+        who = task["who"]
+        row = {
+            "company_name": task["company"],
+            "opportunity_id": opp_id if day >= start else "",
+            "owner": task["by"],
+            "task_type": task["kind"],
+            "done_at": day,
+            "logged_at": logged,
+            "contact_name": who[0] if who else "",
+            "contact_role": who[1] if who else "",
+            "regarding": task["regarding"],
+            "subject": task["subject"],
+        }
+        rows.append(((day, co.account_id, opp_id, position), row))
+    return rows
+
+
+def _mess_tasks(rows: list[dict], cfg: dict) -> None:
+    """The planted problems of the messy export (leader_ways, messy, in config/scenario.yaml): a few tasks entered
+    weeks late, after the leader's holiday, and two rows under a company name typed wrongly. The clean twin keeps
+    the same tasks without them."""
+    ways = cfg["scenario"]["leader_ways"]
+    messy = ways["messy"]
+    leader = messy["late_leader"]
+    holidays = ways["leaders"][leader].get("holidays") or []
+
+    def holiday_after(day: str) -> str:
+        """The last day of the leader's holiday that starts within ten days after this day, or ""."""
+        return next((last for begin, last in holidays if add_days(begin, -10) <= day < begin), "")
+
+    late = [row for row in rows if row["owner"] == leader and holiday_after(row["done_at"]) and add_days(holiday_after(row["done_at"]), 2) <= ways["export_date"]]
+    for row in sorted(late, key=lambda row: _u("mess-late", row["task_id"]))[: int(messy["late_entries"])]:
+        row["logged_at"] = max(row["logged_at"], add_days(holiday_after(row["done_at"]), 2))
+    for right, wrong in messy["look_alikes"].items():
+        named = [row for row in rows if row["company_name"] == right]
+        for row in sorted(named, key=lambda row: _u("mess-name", row["task_id"]))[:1]:
+            row["company_name"] = wrong
 
 
 def main() -> None:

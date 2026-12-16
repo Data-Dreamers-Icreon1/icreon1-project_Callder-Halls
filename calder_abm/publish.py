@@ -49,7 +49,11 @@ def _copy_aside(dest: Path) -> Path | None:
     backup = _backup_path(dest)
     if backup.exists():
         backup.unlink()
-    shutil.copy2(dest, backup)
+    try:
+        shutil.copy2(dest, backup)
+    except Exception:
+        _drop_copy(backup)  # a copy cut short (the disk is full) is not left behind to take the room that is left
+        raise
     return backup
 
 

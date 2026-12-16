@@ -102,8 +102,8 @@ def run(conn, review: str) -> None:
             "PRI-SUMMARY",
             inferred_sentence(
                 "PRI-SUMMARY",
-                f"{immediate} companies are in the immediate-attention band. "
-                f"{outside} companies sit outside the ideal customer profile and stay on the list. "
+                f"{immediate} {'company is' if immediate == 1 else 'companies are'} in the immediate-attention band. "
+                f"{outside} {'company sits' if outside == 1 else 'companies sit'} outside the ideal customer profile and {'stays' if outside == 1 else 'stay'} on the list. "
                 "A profile miss does not close a pursuit. The score is a sum of written rules, not a probability.",
             ),
         )

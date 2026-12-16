@@ -8,11 +8,71 @@ config/ai_reader.yaml, which are the lowest each provider documents for that mod
 from __future__ import annotations
 
 
+import errno
+
+
 class AIReaderError(RuntimeError):
     """A live run stopped before it wrote an answer."""
 
 
+class SavedOnly(AIReaderError):
+    """This computer shows saved answers only (CALDER_AI_LIVE=off), so no model is called (calder_abm/ai_reader.py,
+    live_allowed)."""
+
+
 USAGE_KEYS = ("input", "output", "cache_read", "cache_write", "thinking")
+
+# The kinds of failed call a page names in plain words (config/ask.yaml, ai_failed). "check" is not an error: it is an
+# answer that came back cut off or failed the code check, and the code that checks it says so itself.
+FAILURE_KINDS = ("offline", "refused", "slow", "check", "saved_only", "other")
+_NO_ROUTE = {errno.ECONNREFUSED, errno.ECONNRESET, errno.ECONNABORTED, errno.ENETDOWN, errno.ENETUNREACH, errno.EHOSTDOWN, errno.EHOSTUNREACH}
+
+
+def _chain(exc: BaseException) -> list[BaseException]:
+    """The error and every error behind it (raised from it, or while handling it)."""
+    found, todo = [], [exc]
+    while todo:
+        item = todo.pop(0)
+        if item is None or any(item is seen for seen in found):
+            continue
+        found.append(item)
+        todo += [item.__cause__, item.__context__]
+    return found
+
+
+def _status(exc: BaseException) -> int | None:
+    """The HTTP status a provider answered with, when the error carries one: status_code (Anthropic, OpenAI, httpx's
+    response), code (Google's APIError). Never the message."""
+    for value in (getattr(exc, "status_code", None), getattr(exc, "code", None), getattr(getattr(exc, "response", None), "status_code", None)):
+        if isinstance(value, int) and not isinstance(value, bool) and 400 <= value <= 599:
+            return value
+    return None
+
+
+def failure_kind(exc: BaseException) -> str:
+    """Which kind of failure a call that raised was, from the kind of error alone, never its message (a provider's
+    message can hold a web address, a quota or a key's name):
+      slow       no answer within the time limit (TIMEOUT_SECONDS below)
+      refused    the provider answered with a refusal or said it is busy: a rate limit, a 4xx or a 5xx
+      offline    the provider could not be reached: no connection, no name, a connection that broke
+      saved_only this computer shows saved answers only (CALDER_AI_LIVE=off), so nothing was sent
+      other      anything else (a provider package that is missing, a bug)
+    It reads class names and status codes, so it needs no provider package (httpx, google-genai, anthropic, openai
+    all name their errors this way)."""
+    chain = _chain(exc)
+    if any(isinstance(item, SavedOnly) for item in chain):
+        return "saved_only"
+    names = [cls.__name__.lower() for item in chain for cls in type(item).__mro__]
+    if any("timeout" in name or "timedout" in name or "deadline" in name for name in names):
+        return "slow"
+    if any(_status(item) for item in chain):
+        return "refused"
+    if any(
+        "connect" in name or "network" in name or "proxy" in name or "protocolerror" in name or name in ("gaierror", "herror")
+        for name in names
+    ) or any(getattr(item, "errno", None) in _NO_ROUTE for item in chain):
+        return "offline"
+    return "other"
 
 
 def split_model(model_id: str) -> tuple[str, str]:
@@ -188,19 +248,27 @@ def parse_response(model_id: str, response) -> tuple[str, dict, str]:
     raise AIReaderError(f"No adapter for provider {provider}.")
 
 
+# The longest a page waits for the provider. The chosen model answered in 0.9 s in the middle of about 440 measured
+# calls and in 24 s at worst (November 7, 2026); with no limit (the SDKs' own default for Google) one silent provider
+# froze every page for as long as it kept the line open (found November 26, 2026). Past this, the call fails and the
+# page says the AI could not be reached; nothing is saved. Retries on a rate limit stay in ai_reader.call_model.
+TIMEOUT_SECONDS = 30
+
+
 def live_client(model_id: str, api_key: str):
     """Import a provider SDK. Call this only from live mode."""
     provider, _name = split_model(model_id)
     if provider == "anthropic":
         import anthropic
 
-        return anthropic.Anthropic(api_key=api_key)
+        return anthropic.Anthropic(api_key=api_key, timeout=TIMEOUT_SECONDS, max_retries=0)
     if provider == "openai":
         import openai
 
-        return openai.OpenAI(api_key=api_key)
+        return openai.OpenAI(api_key=api_key, timeout=TIMEOUT_SECONDS, max_retries=0)
     if provider == "google":
         from google import genai
+        from google.genai import types
 
-        return genai.Client(api_key=api_key)
+        return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=TIMEOUT_SECONDS * 1000))
     raise AIReaderError(f"No adapter for provider {provider}.")

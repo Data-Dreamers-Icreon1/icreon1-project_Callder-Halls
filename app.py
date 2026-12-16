@@ -20,29 +20,26 @@ from dashboard.queries import (
     account_tones,
     ai_draft,
     contacts,
-    credit_notice,
     failures,
-    marketing,
-    marketing_measures,
     measurements,
     newer_records,
     open_db,
     pipeline_rows,
-    program_touches,
     quality,
     reviews,
     signals_for,
-    stage_counts_by_review,
     stage_history,
     statements,
-    summary,
     tone_texts,
     trace,
 )
 from dashboard.views import account as account_view
 from dashboard.views import frame, monday, pipeline, sign_in, today
+from dashboard.views.words import covering_lines, owner_chip
 from dashboard.views.words import long_dates as _long_dates
 from dashboard.views.words import name_list as _name_list
+from dashboard.views.words import review_label
+from dashboard.views import overview as overview_view
 
 # Every page the app can build. Which of them a person sees is decided by their role (config/roles.yaml).
 CLOSED_STAGES = ("Signed Agreement", "Lost")
@@ -68,6 +65,11 @@ def main() -> None:
     user = access.find(st.session_state.get("user_id"))
     if not user:
         _sign_in()
+        return
+    try:
+        access.covers()  # a cover in config/roles.yaml that cannot be used is said, and no page is drawn
+    except access.CoverError as exc:
+        st.error(str(exc))
         return
     try:
         with st.spinner("Adding your files to the account list…"):
@@ -102,6 +104,7 @@ def main() -> None:
         who, out = st.columns([2.4, 1], vertical_alignment="center")
         who.markdown(f"**{_md(user['name'])}**  \n{_md(access.role_label(user))}", unsafe_allow_html=True)
         if out.button("Sign out", key="sign_out"):
+            sign_in.left(user)
             _sign_out()
             st.rerun()
         # the pages as a menu: the style sheet draws the one that is open as a tab and hides the round marks
@@ -137,6 +140,8 @@ def main() -> None:
 def _sign_in() -> None:
     """One view per kind of user. A prototype sign-in: the people and passcodes are in config/roles.yaml."""
     people = access.offered()
+    for line in access.problems():  # a setting in config/roles.yaml that matches nothing, as the React start says it
+        st.error(line)
     left, right = st.columns([1.1, 1.4], gap="large")
     if len(people) == 1:
         # one user, the account leader: the four answers the tool gives for each company, as the read-me says them
@@ -194,6 +199,13 @@ def _md(text: str) -> str:
     return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", body)
 
 
+def _cover(lines: list[str]) -> None:
+    """"Covering for Daniel Reyes until December 14, 2026": said on a page where a company seen through a cover
+    appears (config/roles.yaml, cover; the words are dashboard/views/words.py's, as on the React pages)."""
+    for line in lines:
+        st.info(line)
+
+
 def _say(text: str) -> None:
     st.markdown(_md(text), unsafe_allow_html=True)
 
@@ -207,13 +219,7 @@ def _html(markup: str) -> None:
 
 
 def _review_label(iso: str, last: str = "") -> str:
-    months = {"2025-05-12": "month 6", "2025-11-11": "month 12", "2026-05-12": "month 18", "2026-11-11": "month 24"}
-    extra = months.get(iso)
-    label = ui.long_date(iso)
-    if not extra and iso > max(months):
-        # later than the demonstration: a day on which added records start to count; the last is the newest record's day
-        extra = "newest record" if iso == last or not last else "added records"
-    return f"{label} ({extra})" if extra else label
+    return review_label(iso, last)  # the same words as the React pages (dashboard/views/words.py)
 
 
 def _labels() -> dict[str, str]:
@@ -245,9 +251,9 @@ def _monday(conn, dates: list[str], review: str, user: dict, info: dict | None =
 
     _html(
         f'<div class="ch-head"><h2>Good morning, {ui.esc(first_name)}.</h2></div>'
-        f'<p class="ch-lede">Your briefing as of {ui.esc(ui.long_date(review))}. '
-        f"{len(rows)} companies are yours. {len(needed)} need you this week.</p>"
+        f'<p class="ch-lede">{ui.esc(monday.briefing(review, found))}</p>'
     )
+    _cover(covering_lines(user, review, rows))
     # the one-word headings, and under each the playbook's own sentence for that attention label
     words = monday.words()
     head = words["headings"]
@@ -276,7 +282,7 @@ def _monday(conn, dates: list[str], review: str, user: dict, info: dict | None =
     # what the file added from the sidebar this morning held, or what went back after Start again
     _morning_said()
     if access.can_start_again(user):
-        _removed_card()
+        _removed_card(user)
 
     # first what he has to do, under one coloured word each; what arrived and the proof come after it
     number = 0
@@ -358,13 +364,16 @@ def _morning_file(user: dict) -> None:
         return
     turn = st.session_state.get("morning_turn", 0)  # a new number after each file gives an empty uploader
     by = user.get("name") or ""
-    packages = _data_packages()
+    state = today.package_state()
+    packages = state["waiting"]
     if packages:
         # the morning files that came with the tool: one press, no file chooser
         st.selectbox("This week's data package", [name for name, _path in packages], format_func=_package_words, key=f"morning_package_{turn}")
         st.button("Add the data package", type="primary", key="morning_add_package", on_click=_morning_add_package, args=(by, turn))
-    elif _package_folder().is_dir():
+    elif state["found"] and not state["missing"]:
         st.caption("Every data package is on the list.")
+    if state["note"]:  # a week not in the folder, a file there that is not a package, or no folder: the same sentence as Today
+        st.caption(state["note"])
     with st.expander("Add a file of your own"):
         uploads = st.file_uploader(
             "Add a file of your own",
@@ -424,6 +433,7 @@ def _start_again(user: dict) -> None:
 
 def _start_again_yes(first_page: str) -> None:
     """Start again was confirmed: everything that was added leaves the list, and the person is on their first page."""
+    today.clear_leftovers()  # an add stopped part-way left a folder and nothing on the list
     runs = today.added_runs()
     st.session_state.pop("confirm_start_again", None)
     if runs and _take_off(runs, today.start_again_what(runs), spin=False):
@@ -440,7 +450,7 @@ def _take_off(chosen: list[dict], what: str, spin: bool = True) -> bool:
 
     try:
         with st.spinner("Building the list again…") if spin else nullcontext():
-            gone = today.take_off(chosen, what)
+            gone = today.take_off(chosen, what, by=access.find(st.session_state.get("user_id")) or "")
     except (open_data.OpenDataError, book.BookError) as exc:
         st.session_state["morning_result"] = {"error": str(exc)} if not spin else st.session_state.get("morning_result")
         if spin:
@@ -613,6 +623,7 @@ def _pipeline(conn, review: str, info: dict, user: dict) -> None:
         st.info(found["empty"])
         return
     st.subheader(found["title"])
+    _cover(found["cover"])
     _html(ui.stage_bar({stage["stage"]: stage["n"] for stage in found["stages"]}, _labels()))
     left, mid, right = st.columns([3, 1.3, 1.6])
     left.text_input(found["search"]["label"], key="pipeline_query", placeholder=found["search"]["placeholder"])
@@ -668,7 +679,7 @@ def _pipeline_cells(line: dict) -> dict[str, str]:
 
 
 def _account(conn, review: str, info: dict, user: dict) -> None:
-    rows = access.visible(user, pipeline_rows(conn, review))
+    rows = access.visible(user, pipeline_rows(conn, review), review)
     names = [row["account_name"] for row in rows]
     if not names:
         st.info("No companies on this review date." if access.scope(user) == "all" else "No company on the list names you as its owner on this date.")
@@ -703,8 +714,11 @@ def _account(conn, review: str, info: dict, user: dict) -> None:
         chips.append('<span class="ch-chip files">A note written here</span>')
     if access.scope(user) == "all":
         chips.append(f'<span class="ch-chip outline">Account leader: {ui.esc(row["owner"] or NO_OWNER)}</span>')
+    elif access.covered_owner(user, row, review):
+        chips.append(f'<span class="ch-chip outline">{ui.esc(owner_chip(access.covered_owner(user, row, review)))}</span>')
     with head:
         _html(f'<div class="ch-head"><h2>{ui.esc(name)}</h2><div class="ch-chips">{"".join(chips)}</div></div>')
+    _cover(covering_lines(user, review, [row]))
     if row["land_expand_note"]:
         _note(row["land_expand_note"])
     # On the last review date only: records dated after it are on file but nothing on this page counts them.
@@ -763,7 +777,7 @@ def _account(conn, review: str, info: dict, user: dict) -> None:
                 f'<p class="ch-note" style="margin:0 0 12px"><b>From the files that were added</b> ({ui.esc(_name_list(item["labels"]))}). '
                 f"{_fresh_line(item, review, named=False)}{compared}</p>"
             )
-        time_line, people, tone_tab, priority, how, history, facts, team = st.tabs(PROOF_TABS)
+        time_line, people, tone_tab, priority, how, history, facts, team, forecast_tab = st.tabs(PROOF_TABS)
         with time_line:
             chart = ui.company_chart(signals_for(conn, account_id, review), stage_history(conn, account_id, review), review, _labels(), written=written)
             _html(f'<div class="ch-card"><h3>The record on a time line</h3>{chart}</div>' if chart else '<p class="ch-note">No dated record on or before this review date.</p>')
@@ -827,11 +841,13 @@ def _account(conn, review: str, info: dict, user: dict) -> None:
             _html(_facts(inferred))
         with team:
             _team(row, chain, draft, said)
+        with forecast_tab:
+            _forecast(conn, row, review, user)
 
 
 QUESTIONS_SHOWN = 3
 PROOF = "Background and proof"
-PROOF_TABS = ["Time line", "People", "Tone", "Priority and profile", "How we got here", "Full history", "Facts", "For the team"]
+PROOF_TABS = ["Time line", "People", "Tone", "Priority and profile", "How we got here", "Full history", "Facts", "For the team", "Forecast"]
 ACTIONS = account_view.ACTIONS
 
 
@@ -849,9 +865,9 @@ def _actions(conn, row: dict, review: str, user: dict, written: list[dict]) -> N
     state = st.session_state.get("account_panel") or {}
     panel = state.get("panel") if state.get("key") == key else None
     options = ["call"]
-    if ask.may_ask(user, row):
+    if ask.may_ask(user, row, review):
         options.append("ask")
-    if write_back.may_write(user, row):
+    if write_back.may_write(user, row, review):
         options.append("write")
     elif written:
         options.append("notes")
@@ -911,7 +927,7 @@ def _ask(conn, row: dict, review: str, user: dict) -> None:
     before shows its saved answer with no call. One starter question is offered; the others follow an answer."""
     from dashboard import ask
 
-    if not ask.may_ask(user, row):
+    if not ask.may_ask(user, row, review):
         return
     account_id = row["account_id"]
     result = st.session_state.get("ask_result")
@@ -931,7 +947,7 @@ def _ask(conn, row: dict, review: str, user: dict) -> None:
         )
     else:
         agree = False
-        st.caption(_md(f"Only saved answers show on this computer. {_ask_saved_hint(conn, account_id, review)}"), unsafe_allow_html=True, help=f"A new question cannot be sent: {ready['why']}.")
+        st.caption(_md(f"Only saved answers show on this computer. {_ask_saved_hint(conn, account_id, review, user)}"), unsafe_allow_html=True, help=f"A new question cannot be sent: {ready['why']}.")
     with st.form("ask_form", border=False):
         box, send = st.columns([6, 1])
         typed = box.text_input(
@@ -946,7 +962,7 @@ def _ask(conn, row: dict, review: str, user: dict) -> None:
     if pressed or asked:
         try:
             with st.spinner("Reading the record…"):
-                result = ask.ask(conn, account_id, review, asked, allow_live=agree or (yes_now and ready["ready"]))
+                result = ask.ask(conn, account_id, review, asked, allow_live=agree or (yes_now and ready["ready"]), by=user)
         except ask.AskError as exc:
             st.error(str(exc))
             result = None
@@ -959,7 +975,9 @@ def _ask(conn, row: dict, review: str, user: dict) -> None:
             st.button(text, key="ask_offered_0", on_click=_ask_next, args=(text,), use_container_width=True)
         return
     waiting = result["status"] == "unavailable"
-    _ask_result(result, row, review, hint="" if ready["ready"] or not waiting else "A new answer needs the key on this computer.")
+    from dashboard.views import ask_ai
+
+    _ask_result(result, row, review, hint="" if ready["ready"] or not waiting else ask_ai.hint())
     if waiting and ready["ready"]:
         # no saved answer fits the record as it is now: one press sends this question, and the press is the yes to its cost
         again = "Answer again from the new records" if result.get("changed") else "Send this question"
@@ -978,19 +996,12 @@ def _ask(conn, row: dict, review: str, user: dict) -> None:
                 column.button(text, key=f"ask_offered_{offered.index(text)}", use_container_width=True, on_click=_ask_next, args=(text,))
 
 
-def _ask_saved_hint(conn, account_id: str, review: str) -> str:
+def _ask_saved_hint(conn, account_id: str, review: str, user: dict) -> str:
     """Where a saved answer can be seen, when this computer cannot ask a new question: the company and the
-    review date of each answer that came with the tool or was saved here."""
-    from dashboard import ask
+    review date of each saved answer for a company this person may open (the React page's own function)."""
+    from dashboard.views import ask_ai
 
-    saved = ask.saved_for()
-    if not saved:
-        return "No answer is saved yet."
-    names = {row["account_id"]: row["account_name"] for row in conn.execute("SELECT account_id, account_name FROM accounts")}
-    if any(item["account_id"] == account_id and item["review"] == review for item in saved):
-        return "A saved answer is here for this company on this date: press the question below."
-    where = [f"{names.get(item['account_id'], item['account_id'])} as of {ui.long_date(item['review'])}" for item in saved]
-    return f"Saved answers need no key. There is one for {_name_list(where, limit=4)}."
+    return ask_ai.saved_hint(conn, account_id, review, user)
 
 
 def _cited(item: dict, row: dict) -> tuple[str, str]:
@@ -1025,11 +1036,7 @@ def _ask_result(result: dict, row: dict, review: str, hint: str = "") -> None:
         _html(f'<div class="ch-card ch-ai">{head}<p>{ui.esc(result["why"])}</p>{more}</div>')
         return
     if status != "answered":
-        why = (
-            "Nothing in the record answers this."
-            if status == "cannot"
-            else "An answer was written, but it did not pass the fact check, so it is not shown: " + "; ".join(result["problems"][:4]) + "."
-        )
+        why = "Nothing in the record answers this." if status == "cannot" else result["why"]  # the same plain sentence as the React page
         _html(f'<div class="ch-card ch-ai">{head}<p><b>{ui.esc(words["cannot"])}</b></p><p class="ch-note">{ui.esc(why)}</p></div>')
         return
     numbers = {item["id"]: item["n"] for item in result["cited"]}
@@ -1073,7 +1080,7 @@ def _write_back(conn, row: dict, review: str, user: dict, notes: list[dict]) -> 
         # another company or another date is open: what was said about the last note is put away
         st.session_state.pop("write_back_result", None)
         result = None
-    may = write_back.may_write(user, row)
+    may = write_back.may_write(user, row, review)
     if not may and not notes and not result:
         return
     span = write_back.window(dates, review)
@@ -1129,7 +1136,7 @@ def _write_back(conn, row: dict, review: str, user: dict, notes: list[dict]) -> 
         read_as = " ".join(write_back.reading_lines(note))
         with words:
             _html(
-                f'<p style="margin:0 0 2px"><span class="ch-note">{ui.esc(ui.long_date(note["day"]))} · written at the firm by {ui.esc(note["author"] or "a person not named")}</span><br>'
+                f'<p style="margin:0 0 2px"><span class="ch-note">{ui.esc(ui.long_date(note["day"]))} · written at the firm by {ui.esc(account_view.written_by(note["author"], row.get("owner")))}</span><br>'
                 f'“{ui.esc(note["body"])}”</p><p class="ch-note" style="margin:0 0 10px">{ui.esc(read_as)}</p>'
             )
         if may and note["author"] == user.get("name") and press.button("Delete", key=f"write_back_delete_{note['note_id']}", help="Take this note back. The list is built again without it."):
@@ -1320,6 +1327,33 @@ def _facts(lines: list[str]) -> str:
     return f'<ul class="ch-facts">{"".join(items)}</ul>'
 
 
+def _forecast(conn, row: dict, review: str, user: dict) -> None:
+    """The Forecast tab, drawn from the same function as the React page's (dashboard/forecast.py, company)."""
+    from dashboard import forecast
+
+    said = forecast.company(conn, row, review, user)
+    moved = "".join(f"<li>{ui.esc(item['text'])} <span class=\"ch-note\">({ui.esc(item['effect'])})</span></li>" for item in said["moved"])
+    _html(
+        f'<div class="ch-card"><h3>{ui.esc(said["title"])} <span class="ch-tag">{ui.esc(said["tag"])}</span></h3>'
+        + (f"<p>{ui.esc(said['empty'])}</p>" if said["empty"] else f"<p><b>{ui.esc(said['line'])}</b></p>")
+        + (f'<p class="ch-note">{ui.esc(said["which"])}</p>' if said["which"] else "")
+        + (f"<h4>{ui.esc(said['moved_title'])}</h4><ul>{moved}</ul>" if moved else "")
+        + (f'<p class="ch-note">{ui.esc(said["moved_note"])}</p>' if said["moved_note"] else "")
+        + "".join(f'<p class="ch-note">{ui.esc(line)}</p>' for line in said["unseen"])
+        + (f"<h4>{ui.esc(said['totals_title'])}</h4>" + "".join(f"<p>{ui.esc(line)}</p>" for line in said["totals"]) if said["totals"] else "")
+        + f'<p class="ch-note">{ui.esc(said["not"])}</p>'
+        + (f'<p class="ch-note">{ui.esc(said["forward"])}</p>' if said["forward"] else "")
+        + (
+            f'<details class="ch-more"><summary>{ui.esc(said["how_title"])}</summary>'
+            + "".join(f'<p class="ch-note">{ui.esc(line)}</p>' for line in said["how"])
+            + "</details>"
+            if said["how"]
+            else ""
+        )
+        + "</div>"
+    )
+
+
 def _team(row: dict, chain: dict, draft: dict, said: list[dict]) -> None:
     lines = [f"Next step: action {row.get('action_id') or 'none'}."]
     if chain:
@@ -1340,37 +1374,33 @@ def _team(row: dict, chain: dict, draft: dict, said: list[dict]) -> None:
 
 
 def _overview(conn, dates: list[str], review: str) -> None:
+    """Where the whole practice stands, from overview.page, the function the React page reads: the same numbers,
+    orders and words. Only the drawing is here."""
     import altair as alt
     import pandas as pd
 
-    rows = pipeline_rows(conn, review)
-    measures = {m["measure_key"]: m for m in marketing_measures(conn, review) if m["scope"] == "firm" and m["window_days"] is None}
-    goal = COPY["goal"].split(" The figures on this page")[0]
-    st.subheader(f"Where the practice stands on {ui.long_date(review)}")
-    _note(goal)
-    signed = sum(1 for row in rows if row["stage"] == "Signed Agreement")
-    act = sum(1 for row in rows if row["attention"] == "Act now")
-    a, b, c, d = st.columns(4)
-    a.metric("Signed companies", signed, help="Companies at Signed on this date. The goal was 12 signed engagements by May 12, 2026.")
-    b.metric("Act now", act, help="Companies where a proposal or a verbal yes is in motion and the evidence is strong enough to act.")
-    if "pipeline_value" in measures:
-        c.metric("Recorded fees on open pursuits", f"${int(measures['pipeline_value']['value_num'] or 0):,}", help=_md(measures["pipeline_value"]["detail"]))
-    if "cycle_days" in measures and measures["cycle_days"]["value_num"]:
-        d.metric("Median pursuit, signed companies", f"{int(measures['cycle_days']['value_num'])} days", help=_md(measures["cycle_days"]["value_text"]))
+    found = overview_view.page(conn, dates, review, access.find(st.session_state.get("user_id")) or {}, {})
+    st.subheader(found["heading"])
+    _note(found["goal"])
+    if found.get("empty"):
+        st.info(found["empty"])
+        return
+    for column, tile in zip(st.columns(4), found["tiles"], strict=False):
+        column.metric(tile["label"], tile["value"], help=_md(tile["help"]))
 
-    order = [stage_label(stage) for stage in ui.STAGE_ORDER]
-    colors = [ui.STAGE_COLORS[stage] for stage in ui.STAGE_ORDER]
-    counts = pd.DataFrame(stage_counts_by_review(conn))
+    dated = found["stages"]["bars"]
+    counts = pd.DataFrame(
+        [{"Review": bar["label"], "Stage": part["label"], "n": part["n"], "order": ui.STAGE_ORDER.index(part["stage"])} for bar in dated for part in bar["parts"]]
+    )
     if not counts.empty:
-        counts["Stage"] = counts["stage"].map(stage_label)
-        counts["Review"] = counts["review_date"].map(_review_label)
-        counts["order"] = counts["stage"].map({stage: i for i, stage in enumerate(ui.STAGE_ORDER)})
-        st.markdown("**Companies at each stage on each review date**")
+        order = [stage_label(stage) for stage in ui.STAGE_ORDER]
+        colors = [ui.STAGE_COLORS[stage] for stage in ui.STAGE_ORDER]
+        st.markdown(f"**{found['stages']['title']}**")
         chart = (
             alt.Chart(counts)
             .mark_bar()
             .encode(
-                y=alt.Y("Review:N", sort=[_review_label(d) for d in dates], title=None, axis=alt.Axis(labelLimit=260)),
+                y=alt.Y("Review:N", sort=[bar["label"] for bar in dated], title=None, axis=alt.Axis(labelLimit=260)),
                 x=alt.X("sum(n):Q", title="Companies"),
                 color=alt.Color("Stage:N", scale=alt.Scale(domain=order, range=colors), legend=alt.Legend(orient="bottom", columns=5, title=None)),
                 order=alt.Order("order:Q"),
@@ -1382,26 +1412,23 @@ def _overview(conn, dates: list[str], review: str) -> None:
 
     left, right = st.columns([1.25, 1])
     with left:
-        st.markdown("**Then and now**")
-        others = [d for d in dates if d != review] or dates
-        earlier = st.selectbox("Compare with", others, index=0, format_func=_review_label)
-        before = Counter(row["stage"] for row in pipeline_rows(conn, earlier))
-        now = Counter(row["stage"] for row in rows)
-        table = []
-        for stage in ui.STAGE_ORDER:
-            if before.get(stage) or now.get(stage):
-                change = now.get(stage, 0) - before.get(stage, 0)
-                table.append({"Stage": stage_label(stage), ui.short_date(earlier): before.get(stage, 0), ui.short_date(review): now.get(stage, 0), "Change": f"{change:+d}" if change else "0"})
-        st.dataframe(table, use_container_width=True, hide_index=True)
+        then_now = found["then_now"]
+        st.markdown(f"**{then_now['title']}**")
+        labels = {option["review"]: option["label"] for option in then_now["options"]}
+        if then_now["none"]:
+            _note(then_now["none"])
+        earlier = st.selectbox(then_now["choose"], list(labels), index=0, format_func=labels.get) if labels else None
+        table = next((item for item in then_now["tables"] if item["earlier"] == earlier), None)
+        if table:
+            st.dataframe([dict(zip(table["head"], [row["label"], row["then"], row["now"], row["change"]], strict=True)) for row in table["rows"]], use_container_width=True, hide_index=True)
     with right:
-        st.markdown("**What each company needs now**")
-        att = Counter(row["attention"] for row in rows)
-        counted = pd.DataFrame([{"Attention": key, "Companies": att.get(key, 0)} for key in ui.ATTENTION_ORDER])
+        st.markdown(f"**{found['attention']['title']}**")
+        counted = pd.DataFrame([{"Attention": row["label"], "Companies": row["n"]} for row in found["attention"]["rows"]])
         bars = (
             alt.Chart(counted)
             .mark_bar(color="#1e4a6e", cornerRadiusEnd=2)
             .encode(
-                y=alt.Y("Attention:N", sort=ui.ATTENTION_ORDER, title=None),
+                y=alt.Y("Attention:N", sort=list(counted["Attention"]), title=None),
                 x=alt.X("Companies:Q", title="Companies", scale=alt.Scale(domain=[0, max(counted["Companies"].max() * 1.12, 1)])),
                 tooltip=["Attention", "Companies"],
             )
@@ -1411,46 +1438,18 @@ def _overview(conn, dates: list[str], review: str) -> None:
         st.altair_chart(bars + text, use_container_width=True)
     left, right = st.columns([1.25, 1])
     with left:
-        st.markdown("**Account leaders**")
-        tones = account_tones(conn, review)
-        by_owner: dict[str, list[dict]] = {}
-        for row in rows:
-            by_owner.setdefault(row["owner"] or NO_OWNER, []).append(row)
-        st.dataframe(
-            [
-                {
-                    "Account leader": owner,
-                    "Companies": len(items),
-                    "Act now": sum(1 for row in items if row["attention"] == "Act now"),
-                    "Tone cooling": sum(1 for row in items if (tones.get(row["account_id"]) or {}).get("direction") == "Cooling"),
-                    "Open pursuits": sum(1 for row in items if row["stage"] in OPEN_STAGES),
-                    "Signed": sum(1 for row in items if row["stage"] == "Signed Agreement"),
-                }
-                for owner, items in sorted(by_owner.items(), key=lambda pair: (pair[0] == NO_OWNER, pair[0]))
-            ],
-            use_container_width=True,
-            hide_index=True,
-        )
-        _note(
-            "To see one leader's companies, open Pipeline and choose the account leader. "
-            "Tone cooling counts companies whose newest message reads less positive than the ones before; it is a reading of words, not evidence."
-        )
+        leaders = found["leaders"]
+        st.markdown(f"**{leaders['title']}**")
+        st.dataframe([dict(zip(leaders["head"], row["cells"], strict=True)) for row in leaders["rows"]], use_container_width=True, hide_index=True)
+        _note(leaders["note"])
     with right:
-        st.markdown("**Marketing programs: the verdicts**")
-        programs = sorted(marketing(conn, review), key=lambda p: (-(p["spend"] or 0), p["program_name"]))
-        st.dataframe(
-            [{"Program": p["program_name"], "Budget": f"${int(p['spend']):,}", "Verdict": p["verdict"]} for p in programs],
-            use_container_width=True,
-            hide_index=True,
-        )
-        _note(COPY["association"] + " The evidence behind each verdict is on the Marketing page.")
-    with st.expander("The summary in words"):
-        skip = {"goal", "counts_note", "notes", "quality", "credit", "stage_counts", "attention"}
-        for item in summary(conn, review):
-            key = item.get("item_key") or ""
-            if key in skip or key.startswith("budget-"):
-                continue
-            _say(ui.plain(item["text"]))
+        programs = found["programs"]
+        st.markdown(f"**{programs['title']}**")
+        st.dataframe([dict(zip(programs["head"], [row["name"], row["budget"], row["verdict"]], strict=True)) for row in programs["rows"]], use_container_width=True, hide_index=True)
+        _note(programs["note"])
+    with st.expander(found["words"]["title"]):
+        for line in found["words"]["lines"]:
+            _say(line)
 
 
 # ----------------------------------------------------------------------------- For the partners
@@ -1473,6 +1472,7 @@ def _partners(conn, dates: list[str], review: str, user: dict, info: dict | None
         f'<p class="action">{ui.esc(page["headline"])}</p><p class="who"><b>{ui.esc(page["more"])}</b></p></div>'
         f'<p class="why">{ui.esc(page["aside"])}</p></div>'
     )
+    _cover(page["cover"])
     if page["moved_date"]:
         _note(page["moved_date"])  # today follows the data: the same sentence as in the sidebar
 
@@ -1632,124 +1632,82 @@ def _partners_line(item: dict, group: str = "") -> None:
 # ----------------------------------------------------------------------------- Marketing
 
 
-_MONEY = {"campaign_cost", "pipeline_value", "average_deal_size", "primary_deal_size", "cost_per_lead", "acquisition_cost"}
-_COUNTS = {"leads", "mqls", "sqls", "opportunities", "probable_left_out", "deals"}
-
-
-def _big(row: dict) -> str:
-    """The one number a tile leads with, when the measure has one that reads alone."""
-    value = row.get("value_num")
-    if value is None:
-        return ""
-    if row["measure_key"] in _MONEY:
-        return f"${int(value):,}"
-    if row["measure_key"] in _COUNTS:
-        return f"{int(value):,}"
-    if row["measure_key"] == "cycle_days":
-        return f"{int(value)} days"
-    return ""
-
-
-def _tiles(rows: list[dict], strip_window: bool = False) -> str:
-    tiles = []
-    for row in rows:
-        label = re.sub(r",\s*\d+ days$", "", row["label"]) if strip_window else row["label"]
-        big = _big(row)
-        number = f'<p class="big">{ui.esc(big)}</p>' if big else ""
-        detail = f'<p class="detail" title="{ui.esc(row["detail"])}">{ui.esc(row["detail"])}</p>' if row.get("detail") else ""
-        tiles.append(
-            f'<div class="ch-tile"><p class="label"><span>{ui.esc(label)}</span><span class="ch-tag">{ui.esc(row["kind"])}</span></p>'
-            f'{number}<p class="value">{ui.esc(row["value_text"])}</p>{detail}</div>'
+def _tiles(tiles: list[dict]) -> str:
+    """Measures as tiles, as dashboard/views/marketing.py lays them out (the React page draws the same)."""
+    drawn = []
+    for item in tiles:
+        number = f'<p class="big">{ui.esc(item["big"])}</p>' if item["big"] else ""
+        detail = f'<p class="detail" title="{ui.esc(item["detail"])}">{ui.esc(item["detail"])}</p>' if item["detail"] else ""
+        drawn.append(
+            f'<div class="ch-tile"><p class="label"><span>{ui.esc(item["label"])}</span><span class="ch-tag">{ui.esc(item["kind"])}</span></p>'
+            f'{number}<p class="value">{ui.esc(item["value"])}</p>{detail}</div>'
         )
-    return f'<div class="ch-tiles">{"".join(tiles)}</div>'
+    return f'<div class="ch-tiles">{"".join(drawn)}</div>'
 
 
 def _marketing(conn, review: str) -> None:
-    measures = marketing_measures(conn, review)
-    programs = marketing(conn, review)
-    st.subheader(f"Marketing on {ui.long_date(review)}")
-    _note(COPY["association"])
+    """The Marketing page, drawn from dashboard/views/marketing.py: the same words, numbers and order as the React page."""
+    from dashboard.views import marketing as marketing_view
+
+    made = marketing_view.page(conn, reviews(conn), review)
+    st.subheader(made["title"])
+    _note(made["association"])
+    measures = made["measures"]
     if not measures:
-        st.info("No marketing measures for this date.")
+        st.info(made["no_measures"])
     else:
-        firm = [row for row in measures if row["scope"] == "firm" and row["window_days"] is None]
-        _html(_tiles(firm))
-        _note(COPY["measures_unweighted"] + " " + COPY["measures_illustration"])
-        st.markdown("**Companies that first reached a stage in the last 30 and 330 days**")
-        left, right = st.columns(2)
-        for column, window in ((left, 30), (right, 330)):
+        _html(_tiles(measures["tiles"]))
+        _note(measures["note"])
+        st.markdown(f"**{measures['windows_title']}**")
+        for column, window in zip(st.columns(len(measures["windows"])), measures["windows"], strict=True):
             with column:
-                window_rows = [row for row in measures if row["scope"] == "firm" and row["window_days"] == window]
-                st.markdown(f"*{window} days*")
-                if window_rows:
-                    _html(_tiles(window_rows, strip_window=True))
+                st.markdown(f"*{window['title']}*")
+                if window["tiles"]:
+                    _html(_tiles(window["tiles"]))
                 else:
-                    st.info(f"No {window}-day counts for this date.")
-        _note(COPY["measures_windows"])
+                    st.info(window["empty"])
+        _note(measures["windows_note"])
+    programs = made["programs"]
     if not programs:
-        st.info("No marketing comparison for this date.")
+        st.info(made["no_programs"])
         return
-    st.markdown("**Programs: budget, verdict and companies touched in the last 30 and 330 days**")
+    st.markdown(f"**{programs['title']}**")
+    names = [item["name"] for item in programs["head"]]
+    keys = ["name", "budget", "verdict", "d30", "d330", "cost", "signed"]
     st.dataframe(
-        _program_window_table(measures, programs),
+        [dict(zip(names, [row[key] for key in keys], strict=True)) for row in programs["rows"]],
         use_container_width=True,
         hide_index=True,
         column_config={
-            "30 days": st.column_config.NumberColumn("30 days", help="Companies the program touched in the 30 days before the review date."),
-            "330 days": st.column_config.NumberColumn("330 days", help="Companies the program touched in the 330 days before the review date."),
+            item["name"]: (st.column_config.NumberColumn if item["name"].endswith(" days") else st.column_config.TextColumn)(item["name"], help=item["help"])
+            for item in programs["head"]
+            if item["help"]
         },
     )
-    with st.expander("What each program is associated with"):
-        for program in programs:
-            text = program["text"].replace(COPY["association"], "").replace("  ", " ").strip()
-            _say(f"**{program['program_name']}** · ${int(program['spend']):,} · {program['evidence_level']} · **{program['verdict']}**")
-            _say(text)
-    _note(ui.plain(credit_notice(conn, review)))
-    st.markdown("**Which companies a program touched**")
-    by_name = {program["program_name"]: program for program in sorted(programs, key=lambda p: p["program_name"])}
+    with st.expander(programs["evidence_title"]):
+        for item in programs["evidence"]:
+            _say(f"**{item['name']}** · {item['budget']} · {item['level']} · **{item['verdict']}**")
+            _say(item["text"])
+    _note(programs["credit"])
+    st.markdown(f"**{programs['touched_title']}**")
+    by_name = {item["name"]: item["id"] for item in programs["choices"]}
     left, right = st.columns([2, 1])
     name = left.selectbox("Program", list(by_name), key="touch_program")
-    windows = {"Last 30 days": 30, "Last 330 days": 330, "Since the launch": None}
-    window = windows[right.selectbox("When", list(windows), index=1, key="touch_window")]
-    touched = program_touches(conn, by_name[name]["program_id"], review, window)
-    if not touched:
-        st.info(f"{name} touched no company in this period.")
+    periods = {item["label"]: item["key"] for item in marketing_view.PERIODS}
+    keys_shown = list(periods.values())
+    chosen = right.selectbox(marketing_view.PERIODS_LABEL, list(periods), index=keys_shown.index(marketing_view.DEFAULT_PERIOD), key="touch_window")
+    box = marketing_view.touched(conn, review, by_name[name])
+    period = next(item for item in box["periods"] if item["key"] == periods[chosen])
+    if not period["rows"]:
+        st.info(period["empty"])
     else:
         st.dataframe(
-            [
-                {
-                    "Company": row["account_name"],
-                    "Stage on this date": stage_label(row["stage"]) if row["stage"] else "",
-                    "First touch": ui.short_date(row["first_touch"]),
-                    "Last touch": ui.short_date(row["last_touch"]),
-                    "Touches": row["touches"],
-                }
-                for row in touched
-            ],
+            [dict(zip(box["head"], [row["name"], row["stage"], row["first"], row["last"], row["touches"]], strict=True)) for row in period["rows"]],
             use_container_width=True,
             hide_index=True,
-            height=min(35 * (len(touched) + 1) + 4, 420),
+            height=min(35 * (len(period["rows"]) + 1) + 4, 420),
         )
-    _note(f"{len(touched)} companies. A touch is a recorded signal for this program that had arrived by the review date. A touch is not a sale.")
-
-
-def _program_window_table(measures: list[dict], programs: list[dict]) -> list[dict]:
-    table = []
-    for program in sorted(programs, key=lambda p: (-(p["spend"] or 0), p["program_name"])):
-        owned = [row for row in measures if row["scope"] == program["program_id"]]
-        by_window = {row["window_days"]: int(row["value_num"] or 0) for row in owned if row["measure_key"] == "companies_touched"}
-        cost = next((row for row in owned if row["measure_key"] == "cost_per_lead" and row["window_days"] is None), None)
-        table.append(
-            {
-                "Program": program["program_name"],
-                "Budget": f"${int(program['spend']):,}",
-                "Verdict": program["verdict"],
-                "30 days": by_window.get(30),
-                "330 days": by_window.get(330),
-                "Cost per lead": f"${int(cost['value_num']):,}" if cost and cost.get("value_num") is not None else (cost["value_text"] if cost else ""),
-            }
-        )
-    return table
+    _note(period["said"])
 
 
 # ----------------------------------------------------------------------------- Open data
@@ -1791,7 +1749,7 @@ def _add_files(conn, review: str, user: dict) -> None:
         except (open_data.OpenDataError, book.BookError) as exc:
             st.error(str(exc))
             return
-    _removed_card()
+    _removed_card(user)
     result = st.session_state.get("open_result")
     if result:
         _added_card(result)
@@ -1896,31 +1854,17 @@ def _sets_list() -> None:
                 st.rerun()
 
 
-def _removed_card() -> None:
-    """After a data set was taken off the list: what went back. Both sides are the rules' own answers."""
+def _removed_card(user: dict | None = None) -> None:
+    """After a data set was taken off the list: what went back. Both sides are the rules' own answers, in the words of
+    today.went_back, which names only the companies this person may open (AGENTS rules 13 and 27)."""
     gone = st.session_state.get("removed_result")
     if not gone:
         return
-    lines = [f"{gone['what']} taken off the list, and the list was built again from what is left."]
-    if gone["last_was"] != gone["last_now"]:
-        first = ui.long_date(gone["last_was"]) if gone["last_was"][:4] != gone["last_now"][:4] else ui.long_date(gone["last_was"]).rsplit(",", 1)[0]
-        lines.append(f"The review date went back from {first} to {ui.long_date(gone['last_now'])}.")
-    else:
-        lines.append(f"The review date is still {ui.long_date(gone['last_now'])}.")
-    changed = gone["changed"]
-    if changed:
-        lines.append(f"{len(changed)} {'company is' if len(changed) == 1 else 'companies are'} different now:")
-    else:
-        lines.append("No company's stage, attention or next step is different.")
-    items = "".join(
-        f"<li><b>{ui.esc(item['name'])}</b>: "
-        + (f"was {ui.esc(item['was'])}, now {ui.esc(item['now'])}." if item["was"] != item["now"] else f"still {ui.esc(item['now'])}; its attention or next step is different.")
-        + "</li>"
-        for item in changed[:12]
-    )
-    more = f'<li class="ch-note">And {len(changed) - 12} more.</li>' if len(changed) > 12 else ""
-    left = f"<p>{len(gone['gone'])} {'company that came' if len(gone['gone']) == 1 else 'companies that came'} from those files left the list: {ui.esc(_name_list(gone['gone']))}.</p>" if gone["gone"] else ""
-    _html(f'<div class="ch-card ch-files"><h3>What went back</h3><p>{ui.esc(" ".join(lines))}</p><ul class="ch-facts">{items}{more}</ul>{left}</div>')
+    said = today.went_back(gone, user)
+    items = "".join(f"<li><b>{ui.esc(item['name'])}</b>: {ui.esc(item['text'])}</li>" for item in said["items"])
+    more = f'<li class="ch-note">{ui.esc(said["more"])}</li>' if said["more"] else ""
+    left = f"<p>{ui.esc(said['left'])}</p>" if said["left"] else ""
+    _html(f'<div class="ch-card ch-files"><h3>{ui.esc(said["title"])}</h3><p>{ui.esc(said["text"])}</p><ul class="ch-facts">{items}{more}</ul>{left}</div>')
 
 
 def _read_with_ai() -> None:
@@ -1946,12 +1890,14 @@ def _read_with_ai() -> None:
     st.code(est["text"], language=None)
     sure = st.checkbox(f"Yes, spend up to about ${est['total']:.2f} and read the list with AI")
     if st.button("Read with AI", disabled=not sure):
+        from dashboard.views import read_ai
+
         try:
             with st.spinner("Reading with AI…"):
-                book.rebuild(ai="live")
+                read_ai.read_everything()  # nothing is kept when a call fails part-way
             st.rerun()
-        except book.BookError as exc:
-            st.error(str(exc))
+        except read_ai.NotRead as exc:
+            st.error(exc.text)  # one plain sentence, never the provider's message
 
 
 _ISSUE_WORDS = {
@@ -2009,4 +1955,14 @@ def _data_health(conn, review: str) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    from calder_abm.config_loader import SettingsError, explain
+
+    try:
+        main()
+    except SettingsError as exc:  # a settings file that cannot be read, or lacks a key: its sentence, not a traceback
+        st.error(str(exc))
+    except (TypeError, ValueError) as exc:  # a value from a settings file the page cannot use: its file and place
+        said = explain(exc)
+        if said is None:
+            raise
+        st.error(said)

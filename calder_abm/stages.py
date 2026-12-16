@@ -9,6 +9,9 @@ from calder_abm.util import days_between, dumps, loads
 
 LOSS_FLOOR = 100
 
+SAID_ONE_BY_ONE = 3  # signed agreements (or deals a CRM only claims) said each in a sentence; more are counted
+
+
 
 def is_decider(role: str | None, cfg: dict) -> bool:
     if not role:
@@ -178,6 +181,9 @@ def assess_signals(
         claim_stage = (loads(claim.get("attributes_json")) if isinstance(claim.get("attributes_json"), str) else (claim.get("attributes") or {})).get("crm_stage") or ""
         if not claim_stage:
             claim_stage = (claim.get("attributes") or {}).get("crm_stage") or ""
+        # a CRM's own word (qualifiedtobuy) is compared as the stage the settings read it as; it stays a claim
+        read_as = (loads(claim.get("attributes_json")) if isinstance(claim.get("attributes_json"), str) else (claim.get("attributes") or {})).get("crm_stage_read") or ""
+        claim_stage = read_as or claim_stage
     claim_rank = ranking(claim_stage) if claim_stage and claim_stage not in ("Lost", "Stalled") else (-1 if claim_stage in ("Lost", "Stalled", "") else ranking(claim_stage))
     compare_rank = pure_rank
     crm_ahead = bool(claim_stage) and claim_rank > compare_rank and shown not in ("Signed Agreement",)
@@ -771,11 +777,16 @@ def _rollup(cfg, account, signals, opps, review: str, revisions: dict | None = N
         return [row for row in signals if not row.get("opportunity_id") or row.get("opportunity_id") == opp_id]
 
     live_opps = []
+    # deals with nothing of their own but what the CRM says of them, on a day that is only the day the record was
+    # last changed (intake > stage_date: every such sentence is Inferred)
+    only_claimed: set[str] = set()
     for opp in opps:
         bucket = tagged(opp["opportunity_id"], len(opps) > 1)
         own = [row for row in bucket if row.get("opportunity_id") == opp["opportunity_id"] and _visible(row, review)]
         if not own:
             continue
+        if all(row.get("signal_type") == "crm_stage_claim" and '"date_basis"' in (row.get("attributes_json") or "") for row in own):
+            only_claimed.add(opp["opportunity_id"])
         known_fee = fee_as_of(revisions.get(opp["opportunity_id"], []), review)
         result = assess_signals(
             bucket,
@@ -819,14 +830,40 @@ def _rollup(cfg, account, signals, opps, review: str, revisions: dict | None = N
             when = result["flags"].get("signed_date") or opp.get("opened_at")
             amount = fee_text(known_fee_of(opp))
             label = opp.get("opportunity_name") or "an engagement"
-            parts.append(f"{label} for {amount} was signed on {long_date(when)}.")
-        return " ".join(parts)
+            parts.append((when or "", f"{label} for {amount} was signed on {long_date(when)}."))
+        if len(parts) <= SAID_ONE_BY_ONE:
+            return " ".join(said for _when, said in parts)
+        # Many signed agreements (a client of years, in a CRM's export of every deal): how many, from when to when,
+        # what they add up to, and the newest in full. Each one said in turn filled the page (found December 6, 2026,
+        # with a public sales export: 36 sentences on one company).
+        parts.sort()
+        days = [when for when, _said in parts if when]
+        span = f", from {long_date(days[0])} to {long_date(days[-1])}" if days else ""
+        fees = known_fees(pairs)
+        total = f", for {fee_text(sum(fees))} in all" if fees else ""
+        return f"{len(parts)} agreements were signed{span}{total}. The newest: {parts[-1][1]}"
 
     note = ""
     land = len(live_opps) > 1
     prefix = ""
     if not on_list:
         prefix = f"{account['account_name']} was not on the original target list. "
+    # A CRM's stage is a claim, never evidence. A deal that has nothing of its own but that claim, with no day for
+    # its stage (a CRM's deals export lists a new deal at a client who signed), does not take the signed agreement
+    # off the page: the stage shown stays the signed one, and the note says the CRM lists another deal. A second
+    # deal with a dated stage or a record of its own is the open pursuit shown, as before (land and expand).
+    claimed = [pair for pair in open_ones if pair[0]["opportunity_id"] in only_claimed]
+    if signed and claimed and len(claimed) == len(open_ones):
+        primary_opp, primary = signed[-1]
+        if len(claimed) <= SAID_ONE_BY_ONE:
+            names = " and ".join(opp.get("opportunity_name") or opp["opportunity_id"] for opp, _result in claimed)
+            also = f" The CRM also lists {names}, with no record of its own and no day for its stage. That is a claim, so the stage shown is the signed agreement."
+        else:
+            also = f" The CRM also lists {len(claimed)} other deals, with no record of their own and no day for their stage. Those are claims, so the stage shown is the signed agreement."
+        note = prefix + signed_bits(signed) + also
+        return primary, primary_opp["opportunity_id"], note.strip(), land
+    if signed and claimed:
+        open_ones = [pair for pair in open_ones if pair[0]["opportunity_id"] not in only_claimed]
     if open_ones:
         primary_opp, primary = max(open_ones, key=lambda pair: (funnel_rank(cfg, pair[1]["funnel_stage"]), pair[1]["flags"].get("signed_date") or ""))
         if signed:

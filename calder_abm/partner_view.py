@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from calder_abm.db import connect
@@ -13,9 +14,11 @@ STYLE = PROJECT / "dashboard" / "partner_view" / "style.css"
 SCRIPT = PROJECT / "dashboard" / "partner_view" / "app.js"
 
 
-def write_partner_view(db_path: Path, html_path: Path | None = None) -> Path:
+def write_partner_view(db_path: Path, html_path: Path | None = None, ai_label: str | None = None) -> Path:
+    """ai_label: the page's AI line as the build of this database said it, for a page written after the build
+    (payload.ai_label). Left out, the line is read from the AI switch as it is set now."""
     conn = connect(db_path)
-    data = script_safe(dumps(conn))
+    data = script_safe(dumps(conn, ai_label))
     conn.close()
     html = SHELL.read_text(encoding="utf-8")
     css = STYLE.read_text(encoding="utf-8")
@@ -26,7 +29,8 @@ def write_partner_view(db_path: Path, html_path: Path | None = None) -> Path:
     html = html.replace("/*__DATA__*/null", data)
     path = html_path or partner_html_path()
     path.write_text(html, encoding="utf-8")
-    print(f"Wrote {path}")
+    if not os.environ.get("CALDER_QUIET_BUILD"):  # as in calder_abm/pipeline.py, _build
+        print(f"Wrote {path}")
     return path
 
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from calder_abm.paths import CONFIG, PROJECT, SCHEMA, data_root
 
 # Settings that change who may see a page or what a page offers, not what the build writes.
-_NOT_IN_BUILD = {"roles.yaml", "write_back.yaml", "ask.yaml", "today.yaml", "headings.yaml"}
+_NOT_IN_BUILD = {"roles.yaml", "write_back.yaml", "ask.yaml", "today.yaml", "headings.yaml", "forecast.yaml", "way.yaml", "emails.yaml", "voice.yaml", "my_notes.yaml", "search.yaml"}  # read by the pages, not the build
 
 
 def connect(path: Path | str) -> sqlite3.Connection:
@@ -26,15 +26,25 @@ def init_db(path: Path | str) -> sqlite3.Connection:
     if path.exists():
         path.unlink()
     conn = connect(path)
-    conn.executescript(SCHEMA.read_text())
-    conn.execute(f"PRAGMA user_version = {build_stamp()}")
+    # No stamp yet: a build stopped part-way (the window closed, the laptop slept, a setting failed) must leave a file
+    # that is_current refuses, so the starter builds again. mark_built writes the stamp once every row is in.
+    #
+    # The whole schema is one transaction. Run as a bare script, SQLite commits after every statement, and each
+    # commit waits for the disk: about 290 waits for one added file (two new databases), which was 1 to 4 seconds
+    # of every add on a busy disk and nothing on a quiet one (measured November 27, 2026). The tables are the same.
+    conn.executescript("BEGIN;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version = 0;\nCOMMIT;")
     return conn
+
+
+def mark_built(conn: sqlite3.Connection) -> None:
+    """Stamp a database whose build has finished. Called last, just before the build commits."""
+    conn.execute(f"PRAGMA user_version = {build_stamp()}")
 
 
 def build_stamp() -> int:
     """A number that changes whenever the schema, the rules code or the rule settings change.
 
-    It is written into every database when it is built (PRAGMA user_version). A database whose number differs
+    It is written into every database when its build has finished (PRAGMA user_version, by mark_built). A database whose number differs
     was built by another version of the tool: its columns may be missing, and its answers are not today's rules.
     """
     crc = 0

@@ -7,6 +7,12 @@ from calder_abm.db import insert_many
 from calder_abm.util import add_days, days_between, loads, long_date, money
 
 
+def _companies(count: int) -> str:
+    """"1 company", "3 companies": a count of companies in the measures' sentences, never "1 companies" (found on the
+    Marketing page, November 30, 2026)."""
+    return f"{count} {'company' if count == 1 else 'companies'}"
+
+
 def run(conn, review: str) -> None:
     cfg = load_all()
     rules = cfg["marketing_measures"]
@@ -237,20 +243,20 @@ def _firm_snapshot(facts: list[dict], programs: list[dict], review: str, rules: 
              f"The recorded marketing budget is {money(budget)}.",
              "This is the full budget on file. The files do not say how much had been spent by this date."),
         _count(review, None, "leads", "Leads", len(leads),
-               f"{len(leads)} companies had reached Identified — aware or further by {when}.",
+               f"{_companies(len(leads))} had reached Identified — aware or further by {when}.",
                "Identified — target alone is not a lead. Signed counts as further along."),
         _count(review, None, "mqls", "Marketing-qualified", len(mqls),
-               f"{len(mqls)} companies had reached Qualified by {when}.",
+               f"{_companies(len(mqls))} had reached Qualified by {when}.",
                "Marketing-qualified means the record reached Qualified. The stage name is unchanged."),
         _count(review, None, "sqls", "Sales-qualified", len(sqls),
-               f"{len(sqls)} companies had reached Discovery by {when}.",
+               f"{_companies(len(sqls))} had reached Discovery by {when}.",
                "Sales-qualified means the record reached Discovery. The stage name is unchanged."),
         _count(review, None, "opportunities", "Opportunities", len(with_opp),
                f"{len(with_opp)} leads have an opportunity dated on or before {when}.",
                "An opportunity counts only from a confidently matched record that had both happened and arrived by the review date."),
         _left_out(review, left_out),
         _count(review, None, "deals", "Signed agreements", len(signed),
-               f"{len(signed)} companies were at Signed on {when}.",
+               f"{_companies(len(signed))} {'was' if len(signed) == 1 else 'were'} at Signed on {when}.",
                "This is the stage on this date. It does not mean each company signed on this date. It is a count, not a forecast."),
         _ratio(review, None, "lead_to_opportunity", "Lead to opportunity", len(with_opp), len(leads), minimum, thin,
                f"{len(with_opp)} of {len(leads)} leads have an opportunity on the file.",
@@ -291,8 +297,9 @@ def _firm_window(facts: list[dict], review: str, window: int, rules: dict) -> li
                 key,
                 f"{label}, {window} days",
                 len(chosen),
-                (f"{len(chosen)} companies had their first recorded signature in the {window} days before {when}."
-                 if key == "deals" else f"{len(chosen)} companies first reached {words} in the {window} days before {when}."),
+                # "1 company", never "1 companies" (found on the Marketing page, November 30, 2026)
+                (f"{_companies(len(chosen))} had {'its' if len(chosen) == 1 else 'their'} first recorded signature in the {window} days before {when}."
+                 if key == "deals" else f"{_companies(len(chosen))} first reached {words} in the {window} days before {when}."),
                 ("For Signed, this is the first confidently matched signature known by the review date; a follow-on contract does not count as another first signature. "
                  "A signed discovery counts even while that company's larger follow-on pursuit is open. The snapshot Signed count uses the current primary pursuit's stage. "
                  if key == "deals" else "The date is the first dated stage in the history that meets the line. ")
@@ -329,6 +336,9 @@ def _program(program: dict, by_id: dict[str, dict], signals: list[dict], review:
             scope=program_id,
         )
     )
+    # the same companies, the same reach test; only those at Signed on this date
+    signed_touched = [account_id for account_id in touched_by_review if by_id.get(account_id, {}).get("signed")]
+    rows.append(_cost_per_signed(review, program_id, name, spend, len(signed_touched), minimum, thin, rules["program_cost_per_signed"]))
     for window in rules["windows"]:
         touched = {
             row["account_id"]
@@ -342,12 +352,24 @@ def _program(program: dict, by_id: dict[str, dict], signals: list[dict], review:
                 "companies_touched",
                 f"Companies touched, {window} days",
                 len(touched),
-                f"{name} touched {len(touched)} companies in the {window} days before {long_date(review)}.",
+                f"{name} touched {_companies(len(touched))} in the {window} days before {long_date(review)}.",
                 "A touch is a recorded signal for this program in the window. The signal had to have arrived by the review date. A touch is not a sale.",
                 scope=program_id,
             )
         )
     return rows
+
+
+def _cost_per_signed(review: str, program_id: str, name: str, budget: int, count: int, minimum: int, thin: str, words: dict) -> dict:
+    """The program's whole budget on file divided by the companies it reached by this date that are at Signed on
+    this date. The words are the settings' (program_cost_per_signed); fewer than the minimum gives no number."""
+    fill = {"name": name, "count": count, "date": long_date(review), "too_few": thin}
+    if count < minimum:
+        return _thin(review, None, "cost_per_signed", words["label"], thin,
+                     f"{words['detail']} {words['too_few'].format(**fill)}", scope=program_id)
+    amount = int(round(budget / count))
+    return _row(review, program_id, None, "cost_per_signed", words["label"], amount, "Inferred",
+                words["sentence"].format(**fill, amount=money(amount)), words["detail"])
 
 
 def _pipeline(review: str, priced: list[int], missing_fee: int, open_rows: list[dict]) -> dict:
@@ -451,7 +473,7 @@ def _return(review: str, fees: list[int], signed: list[dict], budget: int, minim
 
 def _per(review, window, key, label, budget: int, count: int, minimum: int, thin: str, sentence: str, detail: str, scope: str = "firm") -> dict:
     if count < minimum:
-        return _thin(review, window, key, label, thin, f"{detail} {count} companies is {thin}.", scope=scope)
+        return _thin(review, window, key, label, thin, f"{detail} {_companies(count)} is {thin}.", scope=scope)
     amount = int(round(budget / count))
     return _row(review, scope, window, key, label, amount, "Inferred", f"{sentence} The figure is {money(amount)}.", detail)
 

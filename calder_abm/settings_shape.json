@@ -1,0 +1,5282 @@
+{
+ "action_playbook": {
+  "closed": true,
+  "keys": {
+   "attention_order": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "label": "text",
+      "text": "text"
+     }
+    }
+   },
+   "rules": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "channel": "text",
+      "id": "text",
+      "match": "text",
+      "reason_short": "text",
+      "template": "text",
+      "tier": "text",
+      "title": "text",
+      "title_short": "text",
+      "who": "text"
+     }
+    }
+   }
+  }
+ },
+ "ai_adviser": {
+  "closed": true,
+  "keys": {
+   "adviser_model": "text",
+   "answers_file": "text",
+   "instructions": "text",
+   "max_calls_per_run": "number",
+   "max_output_tokens": "number",
+   "max_reasons": "number",
+   "max_records_sent": "number",
+   "max_words_per_sentence": "number",
+   "pace_seconds": "number",
+   "prompt_version": "text",
+   "review_dates": "text"
+  }
+ },
+ "ai_reader": {
+  "closed": false,
+  "keys": {
+   "answers_file": "text",
+   "candidates": {
+    "closed": false,
+    "keys": {
+     "anthropic:claude-haiku-5-5": {
+      "closed": true,
+      "keys": {
+       "key_env": "text",
+       "price_per_million": {
+        "closed": true,
+        "keys": {
+         "input": "number",
+         "output": "number"
+        }
+       },
+       "reasoning": {
+        "closed": true,
+        "keys": {
+         "effort": "text",
+         "thinking": "text"
+        }
+       }
+      }
+     },
+     "google:gemini-3.1-flash-lite": {
+      "closed": true,
+      "keys": {
+       "key_env": "text",
+       "price_per_million": {
+        "closed": true,
+        "keys": {
+         "input": "number",
+         "output": "number"
+        }
+       },
+       "reasoning": {
+        "closed": true,
+        "keys": {
+         "thinking_level": "text"
+        }
+       }
+      }
+     },
+     "openai:gpt-6-luna": {
+      "closed": true,
+      "keys": {
+       "key_env": "text",
+       "price_per_million": {
+        "closed": true,
+        "keys": {
+         "input": "number",
+         "output": "number"
+        }
+       },
+       "reasoning": {
+        "closed": true,
+        "keys": {
+         "effort": "text",
+         "temperature": "number"
+        }
+       }
+      }
+     }
+    }
+   },
+   "fixture": "text",
+   "fixture_rows": "number",
+   "fixture_sha256": "text",
+   "instructions": "text",
+   "max_calls_per_run": "number",
+   "max_output_tokens": "number",
+   "min_quote_words_for_stage": "number",
+   "negation_words": {
+    "items": "text"
+   },
+   "pace_seconds": "number",
+   "pick_rule": {
+    "closed": true,
+    "keys": {
+     "close_call": "number",
+     "cost_decimals": "number",
+     "known_total": "number",
+     "max_invalid": "number",
+     "max_wrong_extras": "number",
+     "pass_mark": "number",
+     "runs": "number"
+    }
+   },
+   "prompt_version": "text",
+   "reader_model": "text",
+   "runs_dir": "text",
+   "step_up": {
+    "closed": false,
+    "keys": {
+     "anthropic:claude-sonnet-5-5": {
+      "closed": true,
+      "keys": {
+       "key_env": "text",
+       "price_per_million": {
+        "closed": true,
+        "keys": {
+         "input": "number",
+         "output": "number"
+        }
+       },
+       "reasoning": {
+        "closed": true,
+        "keys": {
+         "effort": "text",
+         "thinking": "text"
+        }
+       }
+      }
+     },
+     "google:gemini-3.8-flash": {
+      "closed": true,
+      "keys": {
+       "key_env": "text",
+       "price_per_million": {
+        "closed": true,
+        "keys": {
+         "input": "number",
+         "output": "number"
+        }
+       },
+       "reasoning": {
+        "closed": true,
+        "keys": {
+         "thinking_level": "text"
+        }
+       }
+      }
+     },
+     "openai:gpt-6.1-sol": {
+      "closed": true,
+      "keys": {
+       "key_env": "text",
+       "price_per_million": {
+        "closed": true,
+        "keys": {
+         "input": "number",
+         "output": "number"
+        }
+       },
+       "reasoning": {
+        "closed": true,
+        "keys": {
+         "effort": "text"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "ask": {
+  "closed": true,
+  "keys": {
+   "ai_failed": {
+    "closed": true,
+    "keys": {
+     "check": "text",
+     "offline": "text",
+     "other": "text",
+     "refused": "text",
+     "slow": "text"
+    }
+   },
+   "ai_failed_after": {
+    "closed": true,
+    "keys": {
+     "ask": "text",
+     "headings": "text",
+     "read": "text"
+    }
+   },
+   "answers_file": "text",
+   "ask_model": "text",
+   "claim_words": {
+    "items": null
+   },
+   "forecast_words": {
+    "items": "text"
+   },
+   "instructions": "text",
+   "leave_out": {
+    "items": "text"
+   },
+   "max_output_tokens": "number",
+   "max_question_chars": "number",
+   "max_records_sent": "number",
+   "max_sentences": "number",
+   "max_words_per_sentence": "number",
+   "open_words": {
+    "items": "text"
+   },
+   "prompt_version": "text",
+   "rehearsed": {
+    "items": "text"
+   },
+   "retries": "number",
+   "saved_none_yours": "text",
+   "saved_only": "text",
+   "saved_only_why": "text",
+   "set_aside_words": {
+    "items": "text"
+   },
+   "words": {
+    "closed": true,
+    "keys": {
+     "cannot": "text",
+     "label": "text",
+     "saved": "text",
+     "tag": "text"
+    }
+   }
+  }
+ },
+ "budget_rules": {
+  "closed": false,
+  "keys": {
+   "association_notice": "text",
+   "comparisons": {
+    "items": {
+     "closed": false,
+     "keys": {
+      "id": "text",
+      "outcome": "text",
+      "population": "text"
+     }
+    }
+   },
+   "credit_notice": "text",
+   "credit_rules": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "name": "text"
+     }
+    }
+   },
+   "download_notice": "text",
+   "evidence_levels": {
+    "items": "text"
+   },
+   "fisher_alpha": "number",
+   "increase_requires": "text",
+   "min_companies_per_side": "number",
+   "min_gap_points": "number",
+   "reduce_if_no_difference_spend": "number",
+   "stratify": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "field": "text",
+      "note": "text",
+      "program_id": "text"
+     }
+    }
+   },
+   "too_few_label": "text",
+   "touch_on_or_before_progression": "bool",
+   "verdicts": {
+    "items": "text"
+   }
+  }
+ },
+ "emails": {
+  "closed": true,
+  "keys": {
+   "channels": {
+    "closed": true,
+    "keys": {
+     "email": {
+      "items": "text"
+     },
+     "invite": {
+      "items": "text"
+     }
+    }
+   },
+   "closing": "text",
+   "invite": {
+    "closed": true,
+    "keys": {
+     "file": "text",
+     "minutes": "number",
+     "proposal": "text",
+     "start": "text"
+    }
+   },
+   "steps": {
+    "closed": false,
+    "keys": {
+     "A1": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A10": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A11": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A12": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A13": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A14": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A15": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A16": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A17": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A18": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A19": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A2": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A3": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A4": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A5": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A6": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A7": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A8": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "subject": "text"
+      }
+     },
+     "A9": {
+      "closed": true,
+      "keys": {
+       "body": "text",
+       "remember": "text",
+       "subject": "text"
+      }
+     }
+    }
+   },
+   "words": {
+    "closed": true,
+    "keys": {
+     "again": "text",
+     "bad_address": "text",
+     "body": "text",
+     "choice": "text",
+     "close": "text",
+     "copied": "text",
+     "copy": "text",
+     "copy_failed": "text",
+     "elsewhere": "text",
+     "email": "text",
+     "email_short": "text",
+     "invite": "text",
+     "invite_short": "text",
+     "kept": "text",
+     "left": "text",
+     "line": "text",
+     "missing_fact": "text",
+     "no_address": "text",
+     "no_invite": "text",
+     "no_phone": "text",
+     "open": "text",
+     "probable": "text",
+     "someone": "text",
+     "stale": "text",
+     "subject": "text",
+     "title": "text",
+     "to": "text",
+     "two_addresses": "text"
+    }
+   }
+  }
+ },
+ "failure_modes": {
+  "closed": true,
+  "keys": {
+   "modes": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "flag": "text",
+      "id": "text",
+      "kind": "text",
+      "signal": "text",
+      "signals": {
+       "items": "text"
+      },
+      "template": "text",
+      "title": "text"
+     }
+    }
+   }
+  }
+ },
+ "forecast": {
+  "closed": true,
+  "keys": {
+   "bands": {
+    "items": "number"
+   },
+   "bills": {
+    "items": "text"
+   },
+   "checks": {
+    "items": null
+   },
+   "checks_cap": "number",
+   "client_recent_days": "number",
+   "client_took_part": {
+    "items": "text"
+   },
+   "deciders_cap": "number",
+   "decision_maker": {
+    "items": "text"
+   },
+   "discovery": {
+    "items": "text"
+   },
+   "horizon_days": "number",
+   "lost": {
+    "items": "text"
+   },
+   "min_effect": "number",
+   "min_signed": "number",
+   "months_cap": "number",
+   "months_scale": "number",
+   "need": {
+    "items": "text"
+   },
+   "opens": "text",
+   "proposal": {
+    "items": "text"
+   },
+   "setbacks": {
+    "items": "text"
+   },
+   "setbacks_cap": "number",
+   "shown_reasons": "number",
+   "shrink": "number",
+   "signed": {
+    "items": "text"
+   },
+   "snapshot_every_days": "number",
+   "step_forward": {
+    "items": "text"
+   },
+   "test_rounds": "number",
+   "verbal": {
+    "items": "text"
+   },
+   "words": {
+    "closed": false,
+    "keys": {
+     "band_high": "text",
+     "band_low": "text",
+     "band_middle": "text",
+     "band_said": "text",
+     "both": "text",
+     "both_high": "text",
+     "both_low": "text",
+     "chance": "text",
+     "chance_high": "text",
+     "chance_low": "text",
+     "checks_many": "text",
+     "checks_none": "text",
+     "checks_one": "text",
+     "checks_what": "text",
+     "client_no": "text",
+     "client_what": "text",
+     "client_yes": "text",
+     "deciders_many": "text",
+     "deciders_none": "text",
+     "deciders_one": "text",
+     "deciders_what": "text",
+     "discovery_no": "text",
+     "discovery_what": "text",
+     "discovery_yes": "text",
+     "expected_about": "text",
+     "expected_few": "text",
+     "figure": "text",
+     "figure_high": "text",
+     "figure_low": "text",
+     "forward": "text",
+     "forward_none": "text",
+     "how_title": "text",
+     "lost": "text",
+     "lowers": "text",
+     "made": "text",
+     "mine_many": "text",
+     "mine_none": "text",
+     "mine_one": "text",
+     "moved_both": "text",
+     "moved_lowered": "text",
+     "moved_note": "text",
+     "moved_raised": "text",
+     "moved_title": "text",
+     "need_no": "text",
+     "need_what": "text",
+     "need_yes": "text",
+     "no_sale": "text",
+     "not": "text",
+     "order": "text",
+     "practice": "text",
+     "practice_title": "text",
+     "proposal_no": "text",
+     "proposal_what": "text",
+     "proposal_yes": "text",
+     "raises": "text",
+     "setbacks_many": "text",
+     "setbacks_none": "text",
+     "setbacks_one": "text",
+     "setbacks_what": "text",
+     "signed": "text",
+     "since_client": "text",
+     "since_client_none": "text",
+     "since_client_none_today": "text",
+     "since_client_today": "text",
+     "since_step": "text",
+     "since_step_none": "text",
+     "since_step_none_today": "text",
+     "since_step_today": "text",
+     "tab": "text",
+     "tag": "text",
+     "tag_short": "text",
+     "test_line": "text",
+     "tested": "text",
+     "title": "text",
+     "too_little": "text",
+     "totals_title": "text",
+     "unseen": "text",
+     "verbal_no": "text",
+     "verbal_what": "text",
+     "verbal_yes": "text",
+     "which_ended": "text",
+     "which_open": "text"
+    }
+   },
+   "words_short": {
+    "closed": false,
+    "keys": {
+     "checks_many": "text",
+     "checks_none": "text",
+     "checks_one": "text",
+     "client_no": "text",
+     "client_yes": "text",
+     "deciders_many": "text",
+     "deciders_none": "text",
+     "deciders_one": "text",
+     "discovery_no": "text",
+     "discovery_yes": "text",
+     "need_no": "text",
+     "need_yes": "text",
+     "proposal_no": "text",
+     "proposal_yes": "text",
+     "setbacks_many": "text",
+     "setbacks_none": "text",
+     "setbacks_one": "text",
+     "since_client": "text",
+     "since_client_none": "text",
+     "since_client_none_today": "text",
+     "since_client_today": "text",
+     "since_step": "text",
+     "since_step_none": "text",
+     "since_step_none_today": "text",
+     "since_step_today": "text",
+     "verbal_no": "text",
+     "verbal_yes": "text"
+    }
+   }
+  }
+ },
+ "headings": {
+  "closed": true,
+  "keys": {
+   "answers_file": "text",
+   "headings_model": "text",
+   "instructions": "text",
+   "kinds": {
+    "closed": false,
+    "keys": {
+     "crm_activities.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "activity_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "activity_type": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "company_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "occurred_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "opportunity_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "person_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "received_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "role": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "subject": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         }
+        }
+       },
+       "what": "text"
+      }
+     },
+     "crm_opportunities.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "contract_type": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "crm_stage": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "fee": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "loss_reason": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "occurred_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "opportunity_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "opportunity_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "received_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         }
+        }
+       },
+       "what": "text"
+      }
+     },
+     "crm_tasks.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "contact_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "contact_role": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "done_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "logged_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "opportunity_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "owner": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "regarding": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "subject": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "task_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "task_type": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         }
+        }
+       },
+       "what": "text"
+      }
+     },
+     "notes.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "author": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "body": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "company_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "note_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "occurred_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "opportunity_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "person_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "received_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "role": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         }
+        }
+       },
+       "what": "text"
+      }
+     },
+     "proposals.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "contract_type": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "detail": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "event": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "fee": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "occurred_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "opportunity_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "proposal_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "received_at": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         }
+        }
+       },
+       "what": "text"
+      }
+     },
+     "target_accounts.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "account_id": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "account_owner": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "annual_revenue": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "client_status": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "company_name": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "company_size": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "employee_count": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "geography": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "industry": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "tech_budget": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "tier": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         },
+         "website_domain": {
+          "closed": true,
+          "keys": {
+           "label": "text",
+           "what": "text"
+          }
+         }
+        }
+       },
+       "what": "text"
+      }
+     }
+    }
+   },
+   "max_headings": "number",
+   "max_output_tokens": "number",
+   "max_tables": "number",
+   "prompt_version": "text",
+   "retries": "number",
+   "words": {
+    "closed": true,
+    "keys": {
+     "cannot": "text",
+     "saved": "text"
+    }
+   }
+  }
+ },
+ "icp": {
+  "closed": true,
+  "keys": {
+   "criteria": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "any_of": {
+       "items": "text"
+      },
+      "field": "text",
+      "id": "text",
+      "label": "text",
+      "min": "number",
+      "skip_if_blank": "bool"
+     }
+    }
+   },
+   "cycle_note": "text",
+   "disclaimer": "text",
+   "fits": {
+    "closed": true,
+    "keys": {
+     "outside": {
+      "closed": true,
+      "keys": {
+       "id": "text",
+       "label": "text"
+      }
+     },
+     "partial": {
+      "closed": true,
+      "keys": {
+       "id": "text",
+       "label": "text"
+      }
+     },
+     "strong": {
+      "closed": true,
+      "keys": {
+       "id": "text",
+       "label": "text"
+      }
+     },
+     "thin": {
+      "closed": true,
+      "keys": {
+       "id": "text",
+       "label": "text"
+      }
+     }
+    }
+   },
+   "min_known": "number",
+   "name": "text",
+   "outside_misses": "number"
+  }
+ },
+ "marketing_measures": {
+  "closed": true,
+  "keys": {
+   "company_share": {
+    "closed": true,
+    "keys": {
+     "rule": "text"
+    }
+   },
+   "lead_min_stage": "text",
+   "min_for_ratio": "number",
+   "mql_min_stage": "text",
+   "open_stages": {
+    "items": "text"
+   },
+   "program_cost_per_signed": {
+    "closed": true,
+    "keys": {
+     "detail": "text",
+     "label": "text",
+     "sentence": "text",
+     "too_few": "text"
+    }
+   },
+   "proposal_min_stage": "text",
+   "signed_stage": "text",
+   "sql_min_stage": "text",
+   "too_few_label": "text",
+   "windows": {
+    "items": "number"
+   }
+  }
+ },
+ "my_notes": {
+  "closed": true,
+  "keys": {
+   "folder": "text",
+   "max_chars": "number",
+   "max_notes": "number",
+   "tidy": {
+    "closed": true,
+    "keys": {
+     "instructions": "text",
+     "longer_by": "number",
+     "longer_room": "number",
+     "max_output_tokens": "number",
+     "prompt_version": "text",
+     "retries": "number",
+     "words": {
+      "closed": true,
+      "keys": {
+       "busy": "text",
+       "button": "text",
+       "changed": "text",
+       "draft_line": "text",
+       "draft_title": "text",
+       "failed_after": "text",
+       "help": "text",
+       "leave": "text",
+       "no_key": "text",
+       "none": "text",
+       "tag": "text",
+       "use": "text",
+       "used": "text",
+       "using": "text"
+      }
+     }
+    }
+   },
+   "words": {
+    "closed": true,
+    "keys": {
+     "add": "text",
+     "add_label": "text",
+     "added": "text",
+     "adding": "text",
+     "cancel": "text",
+     "cannot_read": "text",
+     "delete": "text",
+     "delete_no": "text",
+     "delete_yes": "text",
+     "deleted": "text",
+     "edit": "text",
+     "edit_label": "text",
+     "edited": "text",
+     "empty": "text",
+     "gone": "text",
+     "no_text": "text",
+     "not_saved": "text",
+     "not_yours": "text",
+     "placeholder": "text",
+     "private": "text",
+     "save": "text",
+     "saved": "text",
+     "sheet_line": "text",
+     "sheet_title": "text",
+     "tidied": "text",
+     "title": "text",
+     "too_long": "text",
+     "too_many": "text"
+    }
+   }
+  }
+ },
+ "notes_phrases": {
+  "closed": true,
+  "keys": {
+   "after_window": "number",
+   "clause_condition_words": {
+    "items": "text"
+   },
+   "condition_words": {
+    "items": "text"
+   },
+   "denial_window": "number",
+   "denial_window_own_clause": "number",
+   "doubt_after_words": {
+    "items": "text"
+   },
+   "doubt_before_words": {
+    "items": "text"
+   },
+   "doubt_words": {
+    "items": "text"
+   },
+   "doubt_words_lower_case": {
+    "items": "text"
+   },
+   "more_denial_words": {
+    "items": "text"
+   },
+   "more_doubt_words": {
+    "items": "text"
+   },
+   "next_sentence": {
+    "closed": true,
+    "keys": {
+     "condition_fragment_words": "number",
+     "conditions": {
+      "items": "text"
+     },
+     "denials": {
+      "items": "text"
+     },
+     "doubts": {
+      "items": "text"
+     },
+     "window": "number"
+    }
+   },
+   "nobody_words": {
+    "items": "text"
+   },
+   "not_conditions": {
+    "items": "text"
+   },
+   "only_a_no": {
+    "closed": true,
+    "keys": {
+     "at_most_words": "number",
+     "endings": {
+      "items": "text"
+     }
+    }
+   },
+   "other_party_cues": {
+    "items": "text"
+   },
+   "phrases": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "phrase": "text",
+      "signal": "text"
+     }
+    }
+   },
+   "plan_words": {
+    "items": "text"
+   },
+   "question_openers": {
+    "items": "text"
+   },
+   "question_words": {
+    "items": "text"
+   },
+   "reservation": {
+    "closed": true,
+    "keys": {
+     "signals": {
+      "items": "text"
+     },
+     "words": {
+      "items": "text"
+     }
+    }
+   },
+   "something_else": {
+    "closed": true,
+    "keys": {
+     "after": {
+      "items": "text"
+     },
+     "put_off": {
+      "items": "text"
+     },
+     "signals": {
+      "items": "text"
+     },
+     "unless": {
+      "items": "text"
+     }
+    }
+   },
+   "taken_back_later": {
+    "items": "text"
+   },
+   "taken_back_words": {
+    "items": "text"
+   }
+  }
+ },
+ "priority_rules": {
+  "closed": true,
+  "keys": {
+   "bands": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "label": "text",
+      "min": "number"
+     }
+    }
+   },
+   "completeness_points_each": "number",
+   "disclaimer": "text",
+   "expand_points": "number",
+   "expand_stages": {
+    "items": "text"
+   },
+   "fee_bands": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "min": "number",
+      "points": "number",
+      "text": "text"
+     }
+    }
+   },
+   "icp_points": {
+    "closed": true,
+    "keys": {
+     "outside": "number",
+     "partial": "number",
+     "strong": "number",
+     "thin": "number"
+    }
+   },
+   "long_days": "number",
+   "long_quiet_points": "number",
+   "long_quiet_text": "text",
+   "overrides": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "band": "text",
+      "id": "text",
+      "stage": "text",
+      "text": "text"
+     }
+    }
+   },
+   "profile_fields": {
+    "items": "text"
+   },
+   "qualifying_meetings": {
+    "items": "text"
+   },
+   "recent_days": "number",
+   "recent_meeting_points": "number",
+   "recent_meeting_text": "text",
+   "risks": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "flag": "text",
+      "id": "text",
+      "points": "number",
+      "text": "text"
+     }
+    }
+   },
+   "stage_points": {
+    "closed": false,
+    "keys": {
+     "Active Conversation": "number",
+     "Aware": "number",
+     "Interested": "number",
+     "Lost": "number",
+     "Proposal / RFP": "number",
+     "Qualified Lead": "number",
+     "Signed Agreement": "number",
+     "Stalled": "number",
+     "Target": "number",
+     "Verbal Commitment": "number"
+    }
+   }
+  }
+ },
+ "roles": {
+  "closed": true,
+  "keys": {
+   "cover": {
+    "items": null
+   },
+   "roles": {
+    "closed": false,
+    "keys": {
+     "account_leader": {
+      "closed": true,
+      "keys": {
+       "accounts": "text",
+       "add_files": "bool",
+       "ask_ai": "bool",
+       "export": "bool",
+       "label": "text",
+       "pages": {
+        "items": "text"
+       },
+       "practice_totals": "bool",
+       "start_again": "bool",
+       "write_notes": "bool"
+      }
+     },
+     "data_admin": {
+      "closed": true,
+      "keys": {
+       "accounts": "text",
+       "export": "bool",
+       "label": "text",
+       "pages": {
+        "items": "text"
+       }
+      }
+     },
+     "management": {
+      "closed": true,
+      "keys": {
+       "accounts": "text",
+       "export": "bool",
+       "label": "text",
+       "pages": {
+        "items": "text"
+       }
+      }
+     },
+     "marketing_leader": {
+      "closed": true,
+      "keys": {
+       "accounts": "text",
+       "export": "bool",
+       "label": "text",
+       "pages": {
+        "items": "text"
+       }
+      }
+     }
+    }
+   },
+   "sign_in": {
+    "closed": true,
+    "keys": {
+     "offer": {
+      "items": "text"
+     }
+    }
+   },
+   "users": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "name": "text",
+      "passcode": "text",
+      "role": "text"
+     }
+    }
+   }
+  }
+ },
+ "scenario": {
+  "closed": false,
+  "keys": {
+   "counts": {
+    "closed": false,
+    "keys": {
+     "companies": "number",
+     "current_clients": "number",
+     "former_clients": "number",
+     "new_logos": "number",
+     "priority": "number",
+     "strategic": "number",
+     "watch": "number"
+    }
+   },
+   "decision_maker_roles": {
+    "items": "text"
+   },
+   "firm_name": "text",
+   "goal": {
+    "closed": false,
+    "keys": {
+     "budget": "number",
+     "by_date": "text",
+     "cycle_months": "number",
+     "fee_each": "number",
+     "goal_sized_min_fee": "number",
+     "signed_engagements": "number"
+    }
+   },
+   "identity": {
+    "closed": true,
+    "keys": {
+     "isp_domains": {
+      "items": "text"
+     },
+     "personal_domains": {
+      "items": "text"
+     },
+     "probable_min": "number",
+     "review_min": "number"
+    }
+   },
+   "launch_date": "text",
+   "leader_ways": {
+    "closed": true,
+    "keys": {
+     "closing_note_days": {
+      "items": "number"
+     },
+     "export_date": "text",
+     "leaders": {
+      "closed": false,
+      "keys": {
+       "Daniel Reyes": {
+        "closed": true,
+        "keys": {
+         "at_meetings": {
+          "items": "number"
+         },
+         "call_share": "number",
+         "chase_days": {
+          "items": "number"
+         },
+         "chase_for_days": "number",
+         "chase_others": "number",
+         "chase_skip": "number",
+         "check_days": {
+          "items": "number"
+         },
+         "checkin_days": {
+          "items": "number"
+         },
+         "checkin_max": "number",
+         "closing_note": "number",
+         "draft_days": {
+          "items": "number"
+         },
+         "drafts": "number",
+         "holidays": {
+          "items": null
+         },
+         "log_days": {
+          "items": "number"
+         },
+         "log_fridays": "bool",
+         "others": {
+          "items": "number"
+         },
+         "partner_meetings": "number",
+         "partner_reviews": "number",
+         "prep": "number",
+         "prep_days": {
+          "items": "number"
+         },
+         "reply_days": {
+          "items": "number"
+         },
+         "reply_missed": "number",
+         "review_share": "number",
+         "reviews": {
+          "items": null
+         },
+         "setup_call_share": "number",
+         "setup_days": {
+          "items": "number"
+         },
+         "summary": "number",
+         "summary_days": {
+          "items": "number"
+         },
+         "way": "text",
+         "weekends": "bool"
+        }
+       },
+       "Maya Okafor": {
+        "closed": true,
+        "keys": {
+         "at_meetings": {
+          "items": "number"
+         },
+         "call_share": "number",
+         "chase_days": {
+          "items": "number"
+         },
+         "chase_for_days": "number",
+         "chase_others": "number",
+         "chase_skip": "number",
+         "check_days": {
+          "items": "number"
+         },
+         "checkin_days": {
+          "items": "number"
+         },
+         "checkin_max": "number",
+         "closing_note": "number",
+         "draft_days": {
+          "items": "number"
+         },
+         "drafts": "number",
+         "holidays": {
+          "items": null
+         },
+         "log_days": {
+          "items": "number"
+         },
+         "log_fridays": "bool",
+         "others": {
+          "items": "number"
+         },
+         "partner_meetings": "number",
+         "partner_reviews": "number",
+         "prep": "number",
+         "prep_days": {
+          "items": "number"
+         },
+         "reply_days": {
+          "items": "number"
+         },
+         "reply_missed": "number",
+         "review_share": "number",
+         "reviews": {
+          "items": null
+         },
+         "setup_call_share": "number",
+         "setup_days": {
+          "items": "number"
+         },
+         "summary": "number",
+         "summary_days": {
+          "items": "number"
+         },
+         "way": "text",
+         "weekends": "bool"
+        }
+       },
+       "Sofia Lindqvist": {
+        "closed": true,
+        "keys": {
+         "at_meetings": {
+          "items": "number"
+         },
+         "call_share": "number",
+         "chase_days": {
+          "items": "number"
+         },
+         "chase_for_days": "number",
+         "chase_others": "number",
+         "chase_skip": "number",
+         "check_days": {
+          "items": "number"
+         },
+         "checkin_days": {
+          "items": "number"
+         },
+         "checkin_max": "number",
+         "closing_note": "number",
+         "draft_days": {
+          "items": "number"
+         },
+         "drafts": "number",
+         "holidays": {
+          "items": null
+         },
+         "log_days": {
+          "items": "number"
+         },
+         "log_fridays": "bool",
+         "others": {
+          "items": "number"
+         },
+         "partner_meetings": "number",
+         "partner_reviews": "number",
+         "prep": "number",
+         "prep_days": {
+          "items": "number"
+         },
+         "reply_days": {
+          "items": "number"
+         },
+         "reply_missed": "number",
+         "review_share": "number",
+         "reviews": {
+          "items": null
+         },
+         "setup_call_share": "number",
+         "setup_days": {
+          "items": "number"
+         },
+         "summary": "number",
+         "summary_days": {
+          "items": "number"
+         },
+         "way": "text",
+         "weekends": "bool"
+        }
+       },
+       "Tom Becker": {
+        "closed": true,
+        "keys": {
+         "at_meetings": {
+          "items": "number"
+         },
+         "call_share": "number",
+         "chase_days": {
+          "items": "number"
+         },
+         "chase_for_days": "number",
+         "chase_others": "number",
+         "chase_skip": "number",
+         "check_days": {
+          "items": "number"
+         },
+         "checkin_days": {
+          "items": "number"
+         },
+         "checkin_max": "number",
+         "closing_note": "number",
+         "draft_days": {
+          "items": "number"
+         },
+         "drafts": "number",
+         "holidays": {
+          "items": null
+         },
+         "log_days": {
+          "items": "number"
+         },
+         "log_fridays": "bool",
+         "others": {
+          "items": "number"
+         },
+         "partner_meetings": "number",
+         "partner_reviews": "number",
+         "prep": "number",
+         "prep_days": {
+          "items": "number"
+         },
+         "reply_days": {
+          "items": "number"
+         },
+         "reply_missed": "number",
+         "review_share": "number",
+         "reviews": {
+          "items": null
+         },
+         "setup_call_share": "number",
+         "setup_days": {
+          "items": "number"
+         },
+         "summary": "number",
+         "summary_days": {
+          "items": "number"
+         },
+         "way": "text",
+         "weekends": "bool"
+        }
+       }
+      }
+     },
+     "messy": {
+      "closed": true,
+      "keys": {
+       "late_entries": "number",
+       "late_leader": "text",
+       "look_alikes": {
+        "closed": false,
+        "keys": {
+         "Ivenbrook Energy": "text",
+         "Quarry Health System": "text"
+        }
+       }
+      }
+     },
+     "partner": "text",
+     "partner_log_days": {
+      "items": "number"
+     },
+     "partner_orals": "number",
+     "planted": {
+      "closed": true,
+      "keys": {
+       "lost": {
+        "closed": true,
+        "keys": {
+         "after": {
+          "items": "number"
+         },
+         "reply_missed": "number",
+         "reply_slower": "number",
+         "skip": "number",
+         "slower": "number",
+         "thins": "number"
+        }
+       },
+       "open": {
+        "closed": true,
+        "keys": {
+         "thins": "number"
+        }
+       },
+       "signed": {
+        "closed": true,
+        "keys": {
+         "thins": "number"
+        }
+       }
+      }
+     },
+     "signed_after_days": "number",
+     "stop_after_quiet_days": "number"
+    }
+   },
+   "off_list_record_types": {
+    "items": "text"
+   },
+   "practice_name": "text",
+   "programs": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "name": "text",
+      "spend": "number"
+     }
+    }
+   },
+   "review_dates": {
+    "items": "text"
+   },
+   "seed": "number",
+   "window_end": "text",
+   "window_start": "text"
+  }
+ },
+ "search": {
+  "closed": true,
+  "keys": {
+   "agreement_first": {
+    "closed": true,
+    "keys": {
+     "kinds": {
+      "items": "text"
+     },
+     "words": {
+      "items": "text"
+     }
+    }
+   },
+   "ignored": {
+    "items": "text"
+   },
+   "kinds": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "contract": "bool",
+      "files": {
+       "items": "text"
+      },
+      "types": {
+       "items": "text"
+      },
+      "word": "text",
+      "words": {
+       "items": "text"
+      }
+     }
+    }
+   },
+   "latest": {
+    "items": "text"
+   },
+   "min_prefix": "number",
+   "most": "number",
+   "most_top": "number",
+   "synonyms": {
+    "items": null
+   },
+   "words": {
+    "closed": false,
+    "keys": {
+     "also": "text",
+     "button": "text",
+     "capped": "text",
+     "capped_first": "text",
+     "count": "text",
+     "count_first": "text",
+     "count_latest": "text",
+     "count_latest_first": "text",
+     "deal_fee_none": "text",
+     "field": "text",
+     "first": "text",
+     "from": "text",
+     "from_mine": "text",
+     "from_several": "text",
+     "hint": "text",
+     "latest": "text",
+     "looked": "text",
+     "my_note": "text",
+     "no_word": "text",
+     "none": "text",
+     "open_company": "text",
+     "open_message": "text",
+     "open_named": "text",
+     "open_named_nth": "text",
+     "open_record": "text",
+     "page_title": "text",
+     "probable": "text",
+     "probable_note": "text",
+     "scope": "text",
+     "scope_mine": "text",
+     "see_all": "text",
+     "title": "text",
+     "words_mine": "text",
+     "words_written": "text"
+    }
+   },
+   "words_top": "number"
+  }
+ },
+ "signal_model": {
+  "closed": true,
+  "keys": {
+   "loss_types": {
+    "items": "text"
+   },
+   "marketing_source_files": {
+    "items": "text"
+   },
+   "signals": {
+    "closed": true,
+    "keys": {
+     "acceptance_cleared": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "acceptance_held": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "acceptance_opened": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "ad_click": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "ad_impression": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "agreement_signed": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "ai_referral_note": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "billing_history": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "budget_confirmed": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "budget_freeze": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "champion_identified": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "champion_left": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "changed_priorities": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "competition_known": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "conflict_cleared": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "conflict_open": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "conflict_opened": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "contact_left": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "content_download": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "contracting_delay": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "crm_stage_claim": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "direct_mail": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "discovery_meeting": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "email_click": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "email_open_bot": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "email_open_human": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "email_reply": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "event_attend": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "inbound_inquiry": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "independence_blocked": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "independence_cleared": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "independence_opened": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "job_posting": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "leadership_change": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "legal_review": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "lost_at_orals": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "lost_at_shortlist": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "meeting_cancelled": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "meeting_decider": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "meeting_requested": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "meeting_staff": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "need_confirmed": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "negative_reply": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "news_mention": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "opportunity_lost": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "orals_held": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "outreach_sent": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "procurement_delay": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "proposal_sent": {
+      "closed": false,
+      "keys": {
+       "counts_for_stage": "bool",
+       "firm_action": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "referral_received": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "review_known": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "rfp_received": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "roundtable_attend": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "second_quote_received": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "second_quote_required": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "shortlist": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "signature_date_known": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "timeline_confirmed": {
+      "closed": false,
+      "keys": {
+       "closes": {
+        "items": "text"
+       },
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "unsubscribe": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "none",
+       "warning": "bool"
+      }
+     },
+     "verbal_yes": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "webinar_attend": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     },
+     "website_visit": {
+      "closed": true,
+      "keys": {
+       "counts_for_stage": "bool",
+       "group": "text",
+       "known": "text",
+       "label": "text",
+       "resets_quiet": "bool",
+       "stage": "text",
+       "warning": "bool"
+      }
+     }
+    }
+   },
+   "toward_signature": {
+    "items": "text"
+   }
+  }
+ },
+ "source_mappings": {
+  "closed": true,
+  "keys": {
+   "canonical_relationship": {
+    "items": "text"
+   },
+   "files": {
+    "closed": false,
+    "keys": {
+     "ad_events.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "ad_id": "text",
+         "company_name": "text",
+         "domain": "text",
+         "event_type": "text",
+         "occurred_at": "text",
+         "program_id": "text",
+         "received_at": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "billing.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "amount": "text",
+         "company_name": "text",
+         "invoice_id": "text",
+         "occurred_at": "text",
+         "received_at": "text",
+         "service": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "client_replies.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "body": "text",
+         "company_name": "text",
+         "occurred_at": "text",
+         "person_name": "text",
+         "received_at": "text",
+         "reply_id": "text",
+         "role": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "content_events.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "content_id": "text",
+         "content_type": "text",
+         "email": "text",
+         "occurred_at": "text",
+         "opportunity_id": "text",
+         "person_name": "text",
+         "program_id": "text",
+         "received_at": "text",
+         "title": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "crm_activities.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "activity_id": "text",
+         "activity_type": "text",
+         "company_name": "text",
+         "occurred_at": "text",
+         "opportunity_id": "text",
+         "outcome": "text",
+         "person_name": "text",
+         "program_id": "text",
+         "received_at": "text",
+         "role": "text",
+         "subject": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "crm_contacts.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "contact_id": "text",
+         "email": "text",
+         "influential": "text",
+         "left_date": "text",
+         "marketing_visible": "text",
+         "person_name": "text",
+         "role": "text",
+         "stale": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "crm_opportunities.csv": {
+      "closed": false,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "contract_type": "text",
+         "crm_stage": "text",
+         "date_basis": "text",
+         "fee": "text",
+         "loss_reason": "text",
+         "occurred_at": "text",
+         "opportunity_id": "text",
+         "opportunity_name": "text",
+         "outcome": "text",
+         "practice": "text",
+         "received_at": "text",
+         "signal_hint": "text"
+        }
+       },
+       "date_column": "text",
+       "received_column": "text",
+       "record_type": "text"
+      }
+     },
+     "crm_tasks.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "contact_name": "text",
+         "contact_role": "text",
+         "done_at": "text",
+         "logged_at": "text",
+         "opportunity_id": "text",
+         "owner": "text",
+         "regarding": "text",
+         "subject": "text",
+         "task_id": "text",
+         "task_type": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "email_events.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "email": "text",
+         "event_id": "text",
+         "event_type": "text",
+         "is_bot": "text",
+         "occurred_at": "text",
+         "opportunity_id": "text",
+         "person_name": "text",
+         "program_id": "text",
+         "received_at": "text",
+         "user_agent": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "event_attendance.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "event_id": "text",
+         "event_kind": "text",
+         "event_name": "text",
+         "occurred_at": "text",
+         "opportunity_id": "text",
+         "person_name": "text",
+         "program_id": "text",
+         "received_at": "text",
+         "role": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "firm_checks.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "check_id": "text",
+         "check_type": "text",
+         "company_name": "text",
+         "detail": "text",
+         "occurred_at": "text",
+         "opportunity_id": "text",
+         "received_at": "text",
+         "status": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "market_context.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "context_id": "text",
+         "context_type": "text",
+         "headline": "text",
+         "occurred_at": "text",
+         "received_at": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "notes.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "author": "text",
+         "body": "text",
+         "company_name": "text",
+         "note_class": "text",
+         "note_id": "text",
+         "occurred_at": "text",
+         "opportunity_id": "text",
+         "person_name": "text",
+         "received_at": "text",
+         "role": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "proposals.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "contract_type": "text",
+         "detail": "text",
+         "event": "text",
+         "fee": "text",
+         "occurred_at": "text",
+         "opportunity_id": "text",
+         "proposal_id": "text",
+         "received_at": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "referrals.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "notes": "text",
+         "occurred_at": "text",
+         "opportunity_id": "text",
+         "partner_name": "text",
+         "program_id": "text",
+         "received_at": "text",
+         "referral_id": "text",
+         "referral_type": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "target_accounts.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "account_id": "text",
+         "account_owner": "text",
+         "annual_revenue": "text",
+         "client_status": "text",
+         "company_name": "text",
+         "company_size": "text",
+         "employee_count": "text",
+         "geography": "text",
+         "industry": "text",
+         "tech_budget": "text",
+         "tier": "text",
+         "website_domain": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     },
+     "web_visits.csv": {
+      "closed": true,
+      "keys": {
+       "columns": {
+        "closed": true,
+        "keys": {
+         "company_name": "text",
+         "domain": "text",
+         "occurred_at": "text",
+         "page": "text",
+         "program_id": "text",
+         "received_at": "text",
+         "referrer": "text",
+         "visit_id": "text"
+        }
+       },
+       "record_type": "text"
+      }
+     }
+    }
+   },
+   "firm_activity": {
+    "closed": true,
+    "keys": {
+     "kinds": {
+      "items": "text"
+     },
+     "late_entry_days": "number"
+    }
+   },
+   "intake": {
+    "closed": true,
+    "keys": {
+     "column_aliases": {
+      "closed": false,
+      "keys": {
+       "client_replies.csv": {
+        "closed": false,
+        "keys": {
+         "Body": "text",
+         "Company": "text",
+         "Company name": "text",
+         "Date received": "text",
+         "Date sent": "text",
+         "Email ID": "text",
+         "Email body": "text",
+         "Message ID": "text",
+         "Sent": "text",
+         "Sent date": "text",
+         "Text body": "text"
+        }
+       },
+       "crm_activities.csv": {
+        "closed": false,
+        "keys": {
+         "Account": "text",
+         "Account Name": "text",
+         "Activity": "text",
+         "Activity Date": "text",
+         "Activity Type": "text",
+         "Activity outcome": "text",
+         "Associated deal ID": "text",
+         "Call and meeting outcome": "text",
+         "Client": "text",
+         "Company": "text",
+         "Company name": "text",
+         "Contact": "text",
+         "Contact name": "text",
+         "Created": "text",
+         "Date": "text",
+         "Job title": "text",
+         "Logged": "text",
+         "Logged date": "text",
+         "Logged on": "text",
+         "Meeting outcome": "text",
+         "Opportunity ID": "text",
+         "Outcome": "text",
+         "Person": "text",
+         "Received": "text",
+         "Related deal ID": "text",
+         "Role": "text",
+         "Subject": "text",
+         "Title": "text",
+         "When": "text"
+        }
+       },
+       "crm_contacts.csv": {
+        "closed": false,
+        "keys": {
+         "Associated company": "text",
+         "Company name": "text",
+         "Contact ID": "text",
+         "Contact name": "text",
+         "Date left": "text",
+         "Email": "text",
+         "Email address": "text",
+         "Full name": "text",
+         "Job title": "text",
+         "Left company date": "text",
+         "Left date": "text",
+         "Record ID": "text",
+         "Title": "text"
+        }
+       },
+       "crm_opportunities.csv": {
+        "closed": false,
+        "keys": {
+         "Account": "text",
+         "Account Name": "text",
+         "Amount": "text",
+         "Amount (USD)": "text",
+         "Associated Company": "text",
+         "Associated Company (Primary)": "text",
+         "CRM stage": "text",
+         "Client": "text",
+         "Close Date": "text",
+         "Close value": "text",
+         "Company": "text",
+         "Company name": "text",
+         "Contract type": "text",
+         "Date": "text",
+         "Deal": "text",
+         "Deal ID": "text",
+         "Deal Stage": "text",
+         "Deal name": "text",
+         "Deal value": "text",
+         "Fee": "text",
+         "Last Modified": "text",
+         "Last modified date": "text",
+         "Last stage change date": "text",
+         "Opportunity": "text",
+         "Opportunity ID": "text",
+         "Opportunity Name": "text",
+         "Product line": "text",
+         "Received": "text",
+         "Record ID": "text",
+         "Service line": "text",
+         "Stage": "text",
+         "Stage date": "text",
+         "Type": "text",
+         "Updated": "text",
+         "Value": "text",
+         "When": "text"
+        }
+       },
+       "crm_tasks.csv": {
+        "closed": false,
+        "keys": {
+         "Account": "text",
+         "Account Name": "text",
+         "Activity Date": "text",
+         "Activity assigned to": "text",
+         "Activity owner": "text",
+         "Assigned": "text",
+         "Assigned To": "text",
+         "Associated Company": "text",
+         "Associated Contact": "text",
+         "Client": "text",
+         "Company": "text",
+         "Company name": "text",
+         "Completed": "text",
+         "Completed at": "text",
+         "Contact": "text",
+         "Contact name": "text",
+         "Create date": "text",
+         "Created": "text",
+         "Created Date": "text",
+         "Date": "text",
+         "Deal ID": "text",
+         "Done": "text",
+         "Done by": "text",
+         "Done on": "text",
+         "Due Date": "text",
+         "Entered": "text",
+         "Job title": "text",
+         "Kind of task": "text",
+         "Logged": "text",
+         "Opportunity ID": "text",
+         "Owner": "text",
+         "Regarding": "text",
+         "Related deal ID": "text",
+         "Related record": "text",
+         "Role": "text",
+         "Subject": "text",
+         "Task ID": "text",
+         "Task Subtype": "text",
+         "Task Title": "text",
+         "Task owner": "text",
+         "Task type": "text",
+         "Title": "text"
+        }
+       },
+       "notes.csv": {
+        "closed": false,
+        "keys": {
+         "Account": "text",
+         "Account Name": "text",
+         "Author": "text",
+         "Body": "text",
+         "Client": "text",
+         "Company": "text",
+         "Company name": "text",
+         "Contact": "text",
+         "Contact name": "text",
+         "Date": "text",
+         "Entered": "text",
+         "Job title": "text",
+         "Logged": "text",
+         "Note": "text",
+         "Note ID": "text",
+         "Notes": "text",
+         "Opportunity ID": "text",
+         "Person": "text",
+         "Received": "text",
+         "Role": "text",
+         "Text": "text",
+         "Title": "text",
+         "When": "text",
+         "Written by": "text"
+        }
+       },
+       "proposals.csv": {
+        "closed": false,
+        "keys": {
+         "Account": "text",
+         "Account Name": "text",
+         "Amount": "text",
+         "Amount (USD)": "text",
+         "Associated deal ID": "text",
+         "Client": "text",
+         "Company": "text",
+         "Company name": "text",
+         "Date": "text",
+         "Deal ID": "text",
+         "Detail": "text",
+         "Document name": "text",
+         "Event": "text",
+         "Fee": "text",
+         "Last modified date": "text",
+         "Logged": "text",
+         "Note": "text",
+         "Notes": "text",
+         "Opportunity ID": "text",
+         "Received": "text",
+         "Related deal ID": "text",
+         "Sent": "text",
+         "Sent date": "text",
+         "Sent on": "text",
+         "Status": "text",
+         "When": "text"
+        }
+       },
+       "target_accounts.csv": {
+        "closed": false,
+        "keys": {
+         "Account": "text",
+         "Account ID": "text",
+         "Account Name": "text",
+         "Account Owner": "text",
+         "Account leader": "text",
+         "Annual Revenue (USD)": "text",
+         "Annual revenue": "text",
+         "Client status": "text",
+         "Company": "text",
+         "Company Domain Name": "text",
+         "Company ID": "text",
+         "Company name": "text",
+         "Company owner": "text",
+         "Company size": "text",
+         "Country": "text",
+         "Country/Region": "text",
+         "Domain": "text",
+         "Domain name": "text",
+         "Employees": "text",
+         "Headcount": "text",
+         "ID": "text",
+         "IT budget": "text",
+         "Industry": "text",
+         "Lifecycle stage": "text",
+         "Location": "text",
+         "Number of Employees": "text",
+         "Office location": "text",
+         "Owner": "text",
+         "Priority tier": "text",
+         "Record ID": "text",
+         "Region": "text",
+         "Relationship": "text",
+         "Revenue": "text",
+         "Sector": "text",
+         "Size": "text",
+         "Tech budget": "text",
+         "Technology budget": "text",
+         "Tier": "text",
+         "Website": "text",
+         "Website URL": "text"
+        }
+       }
+      }
+     },
+     "essential": {
+      "closed": false,
+      "keys": {
+       "crm_activities.csv": {
+        "items": "text"
+       },
+       "crm_opportunities.csv": {
+        "items": "text"
+       },
+       "crm_tasks.csv": {
+        "items": "text"
+       },
+       "notes.csv": {
+        "items": "text"
+       },
+       "proposals.csv": {
+        "items": "text"
+       },
+       "target_accounts.csv": {
+        "items": "text"
+       }
+      }
+     },
+     "excel": {
+      "closed": true,
+      "keys": {
+       "max_unpacked_mb": "number"
+      }
+     },
+     "fee_files": {
+      "items": "text"
+     },
+     "file_aliases": {
+      "closed": false,
+      "keys": {
+       "Account.csv": "text",
+       "Contact.csv": "text",
+       "EmailMessage.csv": "text",
+       "Event.csv": "text",
+       "Opportunity.csv": "text",
+       "Task.csv": "text",
+       "accounts_export.csv": "text",
+       "deals.csv": "text",
+       "later_deals.csv": "text",
+       "meetings.csv": "text",
+       "proposals_export.csv": "text",
+       "updated_deals.csv": "text"
+      }
+     },
+     "file_columns": {
+      "closed": false,
+      "keys": {
+       "Account.csv": {
+        "closed": false,
+        "keys": {
+         "Id": "text",
+         "Industry": "text",
+         "Name": "text",
+         "Owner.Name": "text",
+         "Website": "text"
+        }
+       },
+       "Contact.csv": {
+        "closed": false,
+        "keys": {
+         "Email": "text",
+         "Id": "text",
+         "Left_Company_Date__c": "text",
+         "Name": "text",
+         "Title": "text"
+        }
+       },
+       "EmailMessage.csv": {
+        "closed": false,
+        "keys": {
+         "CreatedDate": "text",
+         "Id": "text",
+         "MessageDate": "text",
+         "TextBody": "text"
+        }
+       },
+       "Event.csv": {
+        "closed": false,
+        "keys": {
+         "ActivityDate": "text",
+         "ActivityDateTime": "text",
+         "CreatedDate": "text",
+         "Id": "text",
+         "StartDateTime": "text",
+         "Subject": "text",
+         "Type": "text"
+        }
+       },
+       "Opportunity.csv": {
+        "closed": false,
+        "keys": {
+         "Amount": "text",
+         "Id": "text",
+         "LastModifiedDate": "text",
+         "LastStageChangeDate": "text",
+         "Name": "text",
+         "StageName": "text",
+         "Type": "text"
+        }
+       },
+       "Task.csv": {
+        "closed": false,
+        "keys": {
+         "ActivityDate": "text",
+         "CompletedDateTime": "text",
+         "CreatedDate": "text",
+         "Id": "text",
+         "Owner.Name": "text",
+         "Subject": "text",
+         "TaskSubtype": "text"
+        }
+       }
+      }
+     },
+     "links": {
+      "closed": true,
+      "keys": {
+       "company_not_on_list": "text",
+       "currency": {
+        "closed": true,
+        "keys": {
+         "dollars": {
+          "items": "text"
+         },
+         "headings": {
+          "items": "text"
+         }
+        }
+       },
+       "email": {
+        "closed": true,
+        "keys": {
+         "direction": {
+          "items": "text"
+         },
+         "firm_domains": {
+          "items": "text"
+         },
+         "from": {
+          "items": "text"
+         },
+         "from_name": {
+          "items": "text"
+         },
+         "incoming": {
+          "items": "text"
+         },
+         "outgoing": {
+          "items": "text"
+         },
+         "to": {
+          "items": "text"
+         }
+        }
+       },
+       "id_or_name": "text",
+       "id_points_nowhere": "text",
+       "joined": {
+        "closed": false,
+        "keys": {
+         "crm_contacts.csv": {
+          "closed": true,
+          "keys": {
+           "person_name": {
+            "items": null
+           }
+          }
+         },
+         "proposals.csv": {
+          "closed": true,
+          "keys": {
+           "event": {
+            "items": null
+           }
+          }
+         }
+        }
+       },
+       "kinds": {
+        "closed": false,
+        "keys": {
+         "client_replies.csv": {
+          "items": "text"
+         },
+         "crm_contacts.csv": {
+          "items": "text"
+         }
+        }
+       },
+       "refs": {
+        "closed": true,
+        "keys": {
+         "any": {
+          "items": "text"
+         },
+         "company": {
+          "items": "text"
+         },
+         "contact": {
+          "items": "text"
+         },
+         "deal": {
+          "items": "text"
+         }
+        }
+       },
+       "systems": {
+        "closed": false,
+        "keys": {
+         "hubspot": {
+          "items": "text"
+         },
+         "salesforce": {
+          "items": "text"
+         }
+        }
+       },
+       "words": {
+        "closed": false,
+        "keys": {
+         "by_address": "text",
+         "by_contact": "text",
+         "by_deal": "text",
+         "by_id": "text",
+         "by_name": "text",
+         "check_first": "text",
+         "check_first_none": "text",
+         "closed_claim": "text",
+         "company_file": "text",
+         "company_file_ids": "text",
+         "currency": "text",
+         "disagree": "text",
+         "disagree_elsewhere": "text",
+         "disagree_name": "text",
+         "disagree_one": "text",
+         "disagree_other_name": "text",
+         "expected_close": "text",
+         "from_firm": "text",
+         "how_by_address": "text",
+         "how_by_contact": "text",
+         "how_by_deal": "text",
+         "inferred_date": "text",
+         "left_out": "text",
+         "line": "text",
+         "no_company": "text",
+         "no_company_file": "text",
+         "no_company_plain": "text",
+         "no_direction": "text",
+         "not_on_list": "text",
+         "not_on_list_close": "text",
+         "not_on_list_done": "text",
+         "not_on_list_lines": "text",
+         "nowhere_company": "text",
+         "nowhere_company_by_name": "text",
+         "nowhere_company_used": "text",
+         "nowhere_other": "text",
+         "opened_date": "text",
+         "person": "text",
+         "same_day": "text",
+         "several_company": "text",
+         "several_other": "text",
+         "stage_values": "text",
+         "task_values": "text",
+         "values": "text",
+         "values_plain": "text"
+        }
+       }
+      }
+     },
+     "outcomes": {
+      "closed": false,
+      "keys": {
+       "crm_activities.csv": {
+        "closed": true,
+        "keys": {
+         "aliases": {
+          "closed": false,
+          "keys": {
+           "attended": "text",
+           "canceled": "text",
+           "cancelled": "text",
+           "complete": "text",
+           "completed": "text",
+           "connected": "text",
+           "declined": "text",
+           "did not attend": "text",
+           "done": "text",
+           "held": "text",
+           "no show": "text",
+           "noshow": "text",
+           "not held": "text",
+           "not started": "text",
+           "open": "text",
+           "pending": "text",
+           "planned": "text",
+           "postponed": "text",
+           "rescheduled": "text",
+           "scheduled": "text",
+           "took place": "text"
+          }
+         },
+         "for": {
+          "items": "text"
+         }
+        }
+       },
+       "words": {
+        "closed": true,
+        "keys": {
+         "not_held": "text",
+         "unknown": "text"
+        }
+       }
+      }
+     },
+     "recognise_by_headings": "bool",
+     "stage_aliases": {
+      "closed": false,
+      "keys": {
+       "appointment scheduled": "text",
+       "appointmentscheduled": "text",
+       "closed lost": "text",
+       "closed won": "text",
+       "closedlost": "text",
+       "closedwon": "text",
+       "contract sent": "text",
+       "contractsent": "text",
+       "decision maker bought in": "text",
+       "decisionmakerboughtin": "text",
+       "id. decision makers": "text",
+       "needs analysis": "text",
+       "negotiation/review": "text",
+       "perception analysis": "text",
+       "presentation scheduled": "text",
+       "presentationscheduled": "text",
+       "proposal/price quote": "text",
+       "prospecting": "text",
+       "qualification": "text",
+       "qualified to buy": "text",
+       "qualifiedtobuy": "text",
+       "value proposition": "text"
+      }
+     },
+     "stage_date": {
+      "closed": true,
+      "keys": {
+       "close_date_headings": {
+        "items": "text"
+       },
+       "no_logged_day": "text",
+       "note": "text",
+       "notes": {
+        "closed": true,
+        "keys": {
+         "opened": "text"
+        }
+       },
+       "only_last_modified": "text",
+       "rule_id": "text",
+       "start_date_headings": {
+        "items": "text"
+       }
+      }
+     },
+     "value_aliases": {
+      "closed": false,
+      "keys": {
+       "crm_activities.csv": {
+        "closed": false,
+        "keys": {
+         "cancelled meeting": "text",
+         "decision maker meeting": "text",
+         "discovery call": "text",
+         "discovery meeting": "text",
+         "executive meeting": "text",
+         "inbound enquiry": "text",
+         "inbound inquiry": "text",
+         "meeting canceled": "text",
+         "meeting cancelled": "text",
+         "meeting discovery": "text",
+         "meeting requested": "text",
+         "meeting with decision maker": "text",
+         "meeting with executive": "text",
+         "meeting with staff": "text",
+         "oral go ahead": "text",
+         "scoping meeting": "text",
+         "staff meeting": "text",
+         "verbal commitment": "text",
+         "verbal yes": "text",
+         "working session": "text"
+        }
+       },
+       "crm_opportunities.csv": {
+        "closed": false,
+        "keys": {
+         "closed lost": "text",
+         "closed won": "text",
+         "closedlost": "text",
+         "closedwon": "text",
+         "lost": "text",
+         "lost at orals": "text",
+         "lost at shortlist": "text",
+         "signed": "text",
+         "signed agreement": "text",
+         "won": "text"
+        }
+       },
+       "crm_tasks.csv": {
+        "closed": false,
+        "keys": {
+         "call": "text",
+         "chaser": "text",
+         "check request": "text",
+         "client meeting": "text",
+         "conflict check request": "text",
+         "draft proposal": "text",
+         "email": "text",
+         "email reply": "text",
+         "email sent": "text",
+         "follow up": "text",
+         "internal review": "text",
+         "logged call": "text",
+         "meeting": "text",
+         "meeting prep": "text",
+         "partner review": "text",
+         "phone call": "text",
+         "prep": "text",
+         "preparation": "text",
+         "proposal draft": "text",
+         "replied": "text",
+         "reply": "text",
+         "sent email": "text"
+        }
+       },
+       "proposals.csv": {
+        "closed": false,
+        "keys": {
+         "oral presentation": "text",
+         "orals held": "text",
+         "presentation": "text",
+         "proposal sent": "text",
+         "second bid received": "text",
+         "second quote needed": "text",
+         "second quote received": "text",
+         "second quote required": "text",
+         "sent proposal": "text",
+         "short list": "text",
+         "shortlisted": "text",
+         "submitted": "text"
+        }
+       }
+      }
+     }
+    }
+   },
+   "relationship_aliases": {
+    "closed": true,
+    "keys": {
+     "Current": {
+      "items": "text"
+     },
+     "Former": {
+      "items": "text"
+     },
+     "New": {
+      "items": "text"
+     },
+     "Unknown": {
+      "items": "text"
+     }
+    }
+   }
+  }
+ },
+ "stage_rules": {
+  "closed": true,
+  "keys": {
+   "confidence_checks": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "text": "text"
+     }
+    }
+   },
+   "confidence_levels": {
+    "items": "text"
+   },
+   "confidence_recent_days": "number",
+   "insufficient": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "text": "text"
+     }
+    }
+   },
+   "insufficient_label": "text",
+   "progress_recent_days": "number",
+   "second_quote_fee": "number",
+   "slowing_window_days": "number",
+   "stage_rules": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "stage": "text",
+      "text": "text"
+     }
+    }
+   },
+   "stall_quiet_days": "number",
+   "steady_window_days": "number",
+   "trend_rules": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "id": "text",
+      "text": "text",
+      "trend": "text",
+      "when": "text"
+     }
+    }
+   },
+   "unknowns": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "applies": "text",
+      "closes_on": {
+       "items": null
+      },
+      "id": "text",
+      "question": "text"
+     }
+    }
+   }
+  }
+ },
+ "stages": {
+  "closed": true,
+  "keys": {
+   "reference_weights_not_a_forecast": {
+    "closed": true,
+    "keys": {
+     "note": "text",
+     "weights": {
+      "closed": false,
+      "keys": {
+       "Active Conversation": "number",
+       "Proposal / RFP": "number",
+       "Qualified Lead": "number",
+       "Signed Agreement": "number",
+       "Verbal Commitment": "number"
+      }
+     }
+    }
+   },
+   "stages": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "display": "text",
+      "funnel_rank": "number",
+      "group": "text",
+      "id": "text"
+     }
+    }
+   }
+  }
+ },
+ "today": {
+  "closed": true,
+  "keys": {
+   "accept_until": "text",
+   "added_words": {
+    "closed": false,
+    "keys": {
+     "dates_added": "text",
+     "dates_dropped": "text",
+     "not_yours_many": "text",
+     "not_yours_one": "text",
+     "off_list": "text",
+     "read_as": "text",
+     "read_as_probable": "text",
+     "review": "text",
+     "will_held_many": "text",
+     "will_held_one": "text",
+     "will_not_yours_many": "text",
+     "will_not_yours_one": "text",
+     "will_off_list": "text",
+     "will_read_as": "text",
+     "will_read_as_probable": "text",
+     "will_review": "text"
+    }
+   },
+   "busy": {
+    "closed": true,
+    "keys": {
+     "count_after": "number",
+     "dates": "text",
+     "line": "text",
+     "newer": "text",
+     "seconds": "text",
+     "show_after": "number",
+     "slow": "text",
+     "slow_after": "number",
+     "steps": {
+      "closed": true,
+      "keys": {
+       "matching": "text",
+       "placing": "text",
+       "reading": "text",
+       "rules": "text"
+      }
+     },
+     "very_slow": "text",
+     "very_slow_after": "number",
+     "what": {
+      "closed": true,
+      "keys": {
+       "adding": "text",
+       "building": "text",
+       "deleting": "text",
+       "reading_with_ai": "text",
+       "saving": "text",
+       "taking_off": "text"
+      }
+     }
+    }
+   },
+   "data_packages": {
+    "closed": true,
+    "keys": {
+     "files": {
+      "items": "text"
+     },
+     "folder": "text"
+    }
+   },
+   "day_by_day": {
+    "closed": true,
+    "keys": {
+     "days_shown": "number",
+     "look_back_days": "number",
+     "max_lines_per_day": "number"
+    }
+   },
+   "days_kept": "number",
+   "deck": {
+    "closed": true,
+    "keys": {
+     "companies": "text",
+     "companies_one": "text",
+     "new_records_title": "text",
+     "note_one": "text",
+     "notes": "text",
+     "overview": {
+      "closed": true,
+      "keys": {
+       "act_now": "text",
+       "cycle_days": "text",
+       "pipeline_value": "text",
+       "signed": "text"
+      }
+     },
+     "practice_scope": "text",
+     "pulse_days": "number",
+     "pulse_from": "text",
+     "pulse_name": "text",
+     "pulse_none": "text",
+     "pulse_to": "text",
+     "quiet": "text",
+     "quiet_day": "text",
+     "quiet_days": "text",
+     "quiet_info": "text",
+     "quiet_short": "text",
+     "record": "text",
+     "said_yes": "text",
+     "sheet": {
+      "closed": true,
+      "keys": {
+       "basis": {
+        "closed": false,
+        "keys": {
+         "ad_events.csv": "text",
+         "billing.csv": "text",
+         "content_events.csv": "text",
+         "crm_activities.csv": "text",
+         "crm_contacts.csv": "text",
+         "crm_opportunities.csv": "text",
+         "email_events.csv": "text",
+         "event_attendance.csv": "text",
+         "firm_checks.csv": "text",
+         "market_context.csv": "text",
+         "notes.csv": "text",
+         "proposals.csv": "text",
+         "referrals.csv": "text",
+         "web_visits.csv": "text"
+        }
+       },
+       "basis_crm_claim": "text",
+       "download": "text",
+       "messages": "text",
+       "people": "text",
+       "print": "text",
+       "records": "text",
+       "rules": "text",
+       "title": "text"
+      }
+     },
+     "signed": "text",
+     "to_confirm": "text"
+    }
+   },
+   "folders": {
+    "closed": true,
+    "keys": {
+     "bad_name": "text",
+     "companies_many": "text",
+     "companies_one": "text",
+     "create": "text",
+     "empty": "text",
+     "existing": "text",
+     "existing_line": "text",
+     "made": "text",
+     "name": "text",
+     "new": "text",
+     "new_line": "text",
+     "no_company": "text",
+     "not_made": "text",
+     "not_yours": "text",
+     "open": "text",
+     "owner_note": "text",
+     "switch": "text",
+     "taken": "text",
+     "title": "text",
+     "too_many": "text",
+     "yours": "text"
+    }
+   },
+   "follow_added_files": "bool",
+   "labels": {
+    "closed": true,
+    "keys": {
+     "also_not_known": "text",
+     "trend_same_as_stage": "text"
+    }
+   },
+   "look": {
+    "closed": true,
+    "keys": {
+     "theme": "text"
+    }
+   },
+   "my_monday": {
+    "closed": true,
+    "keys": {
+     "colours": {
+      "closed": true,
+      "keys": {
+       "act": "text",
+       "changed": "text",
+       "find": "text",
+       "last_call": "text",
+       "push": "text",
+       "rest": "text"
+      }
+     },
+     "headings": {
+      "closed": true,
+      "keys": {
+       "act": "text",
+       "changed": "text",
+       "find": "text",
+       "last_call": "text",
+       "push": "text",
+       "rest": "text"
+      }
+     },
+     "last_call_line": "text"
+    }
+   },
+   "partners_words": {
+    "closed": true,
+    "keys": {
+     "silent_many": "text",
+     "silent_one": "text"
+    }
+   },
+   "start_again": {
+    "closed": true,
+    "keys": {
+     "keeps": "text",
+     "opens": "text",
+     "takes": "text",
+     "untouched": "text"
+    }
+   }
+  }
+ },
+ "tone": {
+  "closed": true,
+  "keys": {
+   "direction_step": "number",
+   "labels": {
+    "closed": true,
+    "keys": {
+     "caveat": "text",
+     "client_reply": "text",
+     "our_note": "text",
+     "too_little": "text"
+    }
+   },
+   "method": "text",
+   "min_readings": "number",
+   "negation_reach": "number",
+   "negations": {
+    "items": "text"
+   },
+   "negative": {
+    "items": "text"
+   },
+   "positive": {
+    "items": "text"
+   },
+   "tone_threshold": "number",
+   "window_days": "number"
+  }
+ },
+ "trace": {
+  "closed": true,
+  "keys": {
+   "actions": {
+    "closed": true,
+    "keys": {
+     "acceptance_open": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "champion_left_former": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "conflict_open": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "contracting_delay": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "default": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "discovery": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "independence_blocked": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "insufficient": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "interested": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "lost": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "no_decider": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "proposal": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "proposal_legal": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "qualified": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "second_quote_open": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "signed": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "stalled": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "verbal": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     },
+     "verbal_warning": {
+      "closed": true,
+      "keys": {
+       "facts": {
+        "items": "text"
+       },
+       "text": "text"
+      }
+     }
+    }
+   },
+   "crm_claim_assertion": "text",
+   "crm_claim_basis": "text",
+   "crm_outcome_column": "text",
+   "sources": {
+    "closed": false,
+    "keys": {
+     "ad_events.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "billing.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "content_events.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "crm_activities.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "crm_contacts.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "crm_opportunities.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "email_events.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "event_attendance.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "firm_checks.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "market_context.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "notes.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "proposals.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "referrals.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     },
+     "web_visits.csv": {
+      "closed": true,
+      "keys": {
+       "assertion": "text",
+       "basis": "text",
+       "column": "text",
+       "seller": "bool"
+      }
+     }
+    }
+   },
+   "words": {
+    "closed": false,
+    "keys": {
+     "ai_method": "text",
+     "column_method": "text",
+     "conf_clear": "text",
+     "heading": "text",
+     "lede": "text",
+     "no_record": "text",
+     "not_independent": "text",
+     "not_independent_page": "text",
+     "opportunity_missing": "text",
+     "phrase_method": "text"
+    }
+   }
+  }
+ },
+ "trained_model": {
+  "closed": true,
+  "keys": {
+   "horizon_days": "number",
+   "max_share": "number",
+   "min_rows": "number",
+   "min_signed": "number",
+   "shrink": "number",
+   "test_rounds": "number",
+   "words": {
+    "closed": true,
+    "keys": {
+     "against": "text",
+     "col_learned": "text",
+     "col_part": "text",
+     "col_written": "text",
+     "company_closed": "text",
+     "company_new": "text",
+     "info": "text",
+     "info_label": "text",
+     "learned_short": "text",
+     "none_unsigned": "text",
+     "not_enough": "text",
+     "parts": {
+      "closed": false,
+      "keys": {
+       "PRI-COMPLETE": "text",
+       "PRI-EXPAND": "text",
+       "PRI-FEE-GOAL": "text",
+       "PRI-FEE-SMALL": "text",
+       "PRI-ICP": "text",
+       "PRI-LONG": "text",
+       "PRI-RECENT": "text",
+       "PRI-RISK-ACCEPTANCE": "text",
+       "PRI-RISK-CONFLICT": "text",
+       "PRI-RISK-DECIDER": "text",
+       "PRI-RISK-INDEPENDENCE": "text",
+       "PRI-RISK-PROBABLE": "text",
+       "PRI-RISK-STALL": "text",
+       "PRI-RISK-WARNING": "text"
+      }
+     },
+     "practice_only": "text",
+     "stage": "text",
+     "table_info": "text",
+     "table_info_label": "text",
+     "table_title": "text",
+     "tag": "text",
+     "test_info": "text",
+     "test_info_label": "text",
+     "test_learned": "text",
+     "test_title": "text",
+     "test_written": "text",
+     "title": "text",
+     "too_common": "text",
+     "too_few": "text",
+     "too_few_parts": "text",
+     "written_short": "text"
+    }
+   }
+  }
+ },
+ "voice": {
+  "closed": true,
+  "keys": {
+   "voice": {
+    "closed": true,
+    "keys": {
+     "denied": "text",
+     "failed": "text",
+     "heard_nothing": "text",
+     "label": "text",
+     "lang": "text",
+     "listening": "text",
+     "mac_dictation": "text",
+     "privacy": "text",
+     "privacy_by": {
+      "closed": true,
+      "keys": {
+       "chrome": "text",
+       "edge": "text",
+       "safari": "text"
+      }
+     },
+     "start": "text",
+     "stop": "text",
+     "stopped": "text",
+     "unsupported": "text"
+    }
+   }
+  }
+ },
+ "way": {
+  "closed": true,
+  "keys": {
+   "at_the_end": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "key": "text",
+      "reads": "text",
+      "text": "text"
+     }
+    }
+   },
+   "chance_draws": "number",
+   "chance_seed": "number",
+   "chance_share": "number",
+   "checks": {
+    "closed": true,
+    "keys": {
+     "acceptance_opened": "text",
+     "conflict_opened": "text",
+     "independence_opened": "text",
+     "second_quote_required": "text"
+    }
+   },
+   "contact": {
+    "items": "text"
+   },
+   "firm": {
+    "closed": true,
+    "keys": {
+     "after_proposal_days": "number",
+     "answer": {
+      "items": "text"
+     },
+     "columns": {
+      "closed": true,
+      "keys": {
+       "account": {
+        "items": "text"
+       },
+       "answers": {
+        "items": "text"
+       },
+       "arrived": {
+        "items": "text"
+       },
+       "contact": {
+        "items": "text"
+       },
+       "happened": {
+        "items": "text"
+       },
+       "kind": {
+        "items": "text"
+       },
+       "match": {
+        "items": "text"
+       },
+       "opportunity": {
+        "items": "text"
+       },
+       "person": {
+        "items": "text"
+       }
+      }
+     },
+     "draft": {
+      "items": "text"
+     },
+     "follow_up": {
+      "items": "text"
+     },
+     "meeting": {
+      "items": "text"
+     },
+     "needs": {
+      "items": "text"
+     },
+     "prep": {
+      "items": "text"
+     },
+     "prep_days": "number",
+     "review": {
+      "items": "text"
+     },
+     "table": "text",
+     "touch": {
+      "items": "text"
+     }
+    }
+   },
+   "looks_days": {
+    "items": "number"
+   },
+   "meetings": {
+    "items": "text"
+   },
+   "min_group": "number",
+   "order": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "among": "text",
+      "first": {
+       "items": "text"
+      },
+      "key": "text",
+      "text": "text",
+      "then": {
+       "items": "text"
+      },
+      "with": {
+       "items": "text"
+      }
+     }
+    }
+   },
+   "outreach": {
+    "items": "text"
+   },
+   "path": {
+    "items": "text"
+   },
+   "steps": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "a": "text",
+      "key": "text",
+      "reads": "text",
+      "row": "text",
+      "the": "text"
+     }
+    }
+   },
+   "words": {
+    "closed": false,
+    "keys": {
+     "after": "text",
+     "after_row": "text",
+     "after_title": "text",
+     "age": "text",
+     "age_ref": "text",
+     "age_too_few": "text",
+     "band_high": "text",
+     "band_low": "text",
+     "band_mid": "text",
+     "basis": "text",
+     "basis_log": "text",
+     "before": "text",
+     "before_cell": "text",
+     "before_proposal": "text",
+     "book": "text",
+     "book_no_company": "text",
+     "book_no_sale": "text",
+     "book_none": "text",
+     "book_title": "text",
+     "chance_note": "text",
+     "chance_outside_many": "text",
+     "chance_outside_one": "text",
+     "chance_within": "text",
+     "check": "text",
+     "check_ref": "text",
+     "check_too_few": "text",
+     "company_many": "text",
+     "company_none": "text",
+     "company_one": "text",
+     "contact": "text",
+     "contact_none": "text",
+     "contact_ref": "text",
+     "contact_too_few": "text",
+     "day_many": "text",
+     "day_one": "text",
+     "days_before": "text",
+     "either_lost": "text",
+     "either_signed": "text",
+     "end_head_lost": "text",
+     "end_head_signed": "text",
+     "end_note": "text",
+     "end_title": "text",
+     "end_too_few": "text",
+     "ended_lede": "text",
+     "ended_low": "text",
+     "ended_none": "text",
+     "ended_title": "text",
+     "figure_companies": "text",
+     "figure_company": "text",
+     "figure_lost": "text",
+     "figure_open": "text",
+     "figure_opened": "text",
+     "figure_opened_one": "text",
+     "figure_signed": "text",
+     "finished_many": "text",
+     "finished_one": "text",
+     "firm_after": "text",
+     "firm_answer_cell": "text",
+     "firm_answer_ref": "text",
+     "firm_answer_row": "text",
+     "firm_answer_too_few": "text",
+     "firm_cell_none": "text",
+     "firm_columns": "text",
+     "firm_draft_cell": "text",
+     "firm_draft_row": "text",
+     "firm_end_answer_cell": "text",
+     "firm_end_answer_row": "text",
+     "firm_end_note": "text",
+     "firm_end_title": "text",
+     "firm_ended_none": "text",
+     "firm_follow_cell": "text",
+     "firm_follow_ref": "text",
+     "firm_follow_row": "text",
+     "firm_follow_side": "text",
+     "firm_gap_cell": "text",
+     "firm_gap_ref": "text",
+     "firm_gap_row": "text",
+     "firm_gap_too_few": "text",
+     "firm_kind": {
+      "closed": true,
+      "keys": {
+       "call": "text",
+       "check_request": "text",
+       "client_meeting": "text",
+       "email": "text",
+       "follow_up": "text",
+       "internal_review": "text",
+       "meeting_prep": "text",
+       "proposal_draft": "text",
+       "reply": "text"
+      }
+     },
+     "firm_last": "text",
+     "firm_last_none": "text",
+     "firm_none": "text",
+     "firm_open_none": "text",
+     "firm_people_cell": "text",
+     "firm_people_row": "text",
+     "firm_prep_cell": "text",
+     "firm_prep_row": "text",
+     "firm_present_cell": "text",
+     "firm_present_row": "text",
+     "firm_review_cell": "text",
+     "firm_review_row": "text",
+     "firm_since": "text",
+     "firm_then_ref": "text",
+     "firm_title": "text",
+     "firm_unanswered": "text",
+     "firm_what": "text",
+     "firm_what_alone": "text",
+     "follow_many": "text",
+     "follow_one": "text",
+     "gap_cell": "text",
+     "gap_row": "text",
+     "had_cell": "text",
+     "how": {
+      "items": "text"
+     },
+     "how_log": "text",
+     "how_made": "text",
+     "how_made_log": "text",
+     "how_no_log": "text",
+     "how_title": "text",
+     "labels": {
+      "closed": true,
+      "keys": {
+       "Inferred": "text",
+       "Known": "text",
+       "Unknown": "text"
+      }
+     },
+     "look_days": "text",
+     "look_head": "text",
+     "look_many": "text",
+     "look_not_open": "text",
+     "look_one": "text",
+     "look_other": "text",
+     "look_said": "text",
+     "look_too_little": "text",
+     "look_words": {
+      "closed": false,
+      "keys": {
+       "180": "text",
+       "90": "text"
+      }
+     },
+     "lost": "text",
+     "lost_row": "text",
+     "lowers": "text",
+     "meeting_many": "text",
+     "meeting_one": "text",
+     "message_many": "text",
+     "message_one": "text",
+     "middle": "text",
+     "middle_note": "text",
+     "moved_first": "text",
+     "moved_model": "text",
+     "moved_no_before": "text",
+     "moved_no_record": "text",
+     "moved_records": "text",
+     "moved_title": "text",
+     "name": "text",
+     "no_history": "text",
+     "no_leader": "text",
+     "no_looks": "text",
+     "no_role": "text",
+     "no_writer": "text",
+     "not": "text",
+     "not_theirs": "text",
+     "note_many": "text",
+     "note_one": "text",
+     "notes": "text",
+     "notes_fact": "text",
+     "notes_no_fact": "text",
+     "notes_none": "text",
+     "notes_title": "text",
+     "notes_writer": "text",
+     "open_count": "text",
+     "open_lede": "text",
+     "open_lede_alone": "text",
+     "open_none": "text",
+     "open_note": "text",
+     "open_title": "text",
+     "open_title_one": "text",
+     "opened_many": "text",
+     "opened_one": "text",
+     "opened_word": "text",
+     "opportunity_of": "text",
+     "order_cell": "text",
+     "order_title": "text",
+     "other_lost": "text",
+     "other_signed": "text",
+     "outreach": "text",
+     "outreach_many": "text",
+     "outreach_one": "text",
+     "part_history": "text",
+     "path_head": {
+      "items": "text"
+     },
+     "path_title": "text",
+     "person_many": "text",
+     "person_one": "text",
+     "pointed_lost": "text",
+     "pointed_signed": "text",
+     "practice": "text",
+     "proposal_many": "text",
+     "proposal_one": "text",
+     "quiet_cell": "text",
+     "quiet_lost_row": "text",
+     "quiet_signed_row": "text",
+     "raises": "text",
+     "reached": "text",
+     "said": "text",
+     "said_high": "text",
+     "said_low": "text",
+     "said_none": "text",
+     "sale_many": "text",
+     "sale_one": "text",
+     "signed": "text",
+     "signed_a": "text",
+     "signed_row": "text",
+     "span": "text",
+     "step": "text",
+     "step_by": "text",
+     "step_by_opened": "text",
+     "step_none": "text",
+     "step_ref": "text",
+     "step_too_few": "text",
+     "step_too_few_opened": "text",
+     "tally": "text",
+     "tally_all_none": "text",
+     "tally_title": "text",
+     "time_cell": "text",
+     "time_head": "text",
+     "time_note": "text",
+     "time_title": "text",
+     "title": "text",
+     "today": "text",
+     "too_few": "text",
+     "too_few_inline": "text",
+     "took_cell": "text",
+     "touch_title": "text",
+     "touch_what": "text",
+     "unknown": {
+      "items": "text"
+     },
+     "unknown_log": {
+      "items": "text"
+     },
+     "unknown_no_log": {
+      "items": "text"
+     },
+     "unknown_title": "text",
+     "wait_many": "text",
+     "wait_one": "text",
+     "way_title": "text",
+     "who_cell": "text",
+     "who_more": "text",
+     "who_more_one": "text",
+     "who_row": "text",
+     "who_title": "text",
+     "whose_own": "text",
+     "whose_practice": "text"
+    }
+   }
+  }
+ },
+ "write_back": {
+  "closed": true,
+  "keys": {
+   "data_set": {
+    "closed": true,
+    "keys": {
+     "folder": "text",
+     "label": "text"
+    }
+   },
+   "max_chars": "number",
+   "note_id_prefix": "text",
+   "outcomes": {
+    "items": {
+     "closed": true,
+     "keys": {
+      "label": "text",
+      "sentence": "text",
+      "signal": "text"
+     }
+    }
+   },
+   "result_words": {
+    "closed": true,
+    "keys": {
+     "needs": "text",
+     "rules_label": "text"
+    }
+   }
+  }
+ }
+}
