@@ -112,8 +112,9 @@ The demo plays three weeks in three minutes. Week 4 and Week 5 are kept for "giv
 | How do I know the AI is not making this up? | Every fact in an answer points to a numbered record you can open, down to the row of the file. An answer that fails that check is not shown. |
 | Does the AI decide anything? | No. Written rules choose the stage and the next step. The AI only explains, and its text is labelled a draft. |
 | Is the data real? | No. It is all synthetic, built to a planted story. An answer key checks that the tool reads the story right: 76 of 76 checks match. |
-| What would break on real data? | An inspection on November 14, 2026 found 14 problems and 12 are fixed. The two that are left need a decision about a rule: company names that look alike are merged, and a real email open can be dropped as a mail program's copy. |
+| What would break on real data? | An inspection on November 14, 2026 fixed 12 faults and left the rest as questions about the rules. The two that matter most on real data: company names that look alike are merged, and a real email open can be dropped as a mail program's copy. |
 | Why no forecast? | It was agreed with the project partner. A count of what happened can be checked. A forecast cannot. |
+| Is there a record of what Daniel did? | Yes. Each thing he does adds one row to a record that is kept as evidence: signing in and out, adding a data package or a file, a note he writes back (with its full words) and a note he takes back, Start again, and each question to the AI. A row says who, what, when on the computer's clock, on which company, and what changed. Rows are only added: Start again and taking a note back leave them as they are. At the foot of Today, **Record of what was done** gives him his own rows as a CSV file and as an Excel file. No passcode and no key is in it, no rule reads it, and looking at a page writes nothing. |
 | Can a wrong file be undone? | Yes. A file that cannot be read is refused on the way in. Files that were added come off the list again with "Start again", and the page says what went back. |
 | Does the data stay when you add more? | Yes. Each file is kept as its own data set. Week 2 is built on top of Week 1, and Week 1's answers do not change. |
 | How long does it take to build the list again? | A few seconds for 123 companies. In the inspection, 3,000 companies with 60,000 activities took 1 minute 45 seconds. |
@@ -124,6 +125,6 @@ The demo plays three weeks in three minutes. Week 4 and Week 5 are kept for "giv
 ## How to run it
 
 - Start it with `bash start.sh` in the project folder, or with the dashboard launcher. The pages open in the browser, usually at http://127.0.0.1:8760. (`bash start.sh --old` opens the earlier dashboard, with the same rules.)
-- Sign in as Daniel Reyes with `daniel-2026`.
+- Sign in as Daniel Reyes with `daniel-2026`, then press **Open** under **The existing data**.
 - The data packages are in the folder `Data packages`. The Today page offers them in order, at the top of the page: press **Add the data package**.
 - To start again, open **Start again** at the foot of the Today page and press **Take every added file off the list**.

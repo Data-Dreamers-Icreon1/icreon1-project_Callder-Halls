@@ -367,3 +367,28 @@ CREATE TABLE account_tone (
   summary TEXT NOT NULL,
   PRIMARY KEY (account_id, review_date)
 );
+
+-- The firm's own tasks and calls (crm_tasks.csv; calder_abm/firm_activity.py): one row for each thing a person at the
+-- firm did for a company, as the CRM exported it. Kept here only: no rule, stage, trend, confidence, step, priority,
+-- attention word, forecast input or count on a page reads this table (AGENTS.md rules 4 and 34). A reader applies
+-- rule 5 itself (happened_at and arrived_at on or before the review date) and keeps a probable company match apart
+-- (rule 7): match_confidence is confident, probable, review or unmatched, as in identity_matches, and account_id is
+-- empty for a row that could not be linked. record_id opens the row of the file (records, raw_records).
+CREATE TABLE firm_activity (
+  task_id TEXT,
+  account_id TEXT,
+  match_confidence TEXT NOT NULL,
+  opportunity_id TEXT,
+  owner TEXT,
+  kind TEXT,
+  happened_at TEXT,
+  arrived_at TEXT,
+  regarding TEXT,
+  contact_name TEXT,
+  contact_role TEXT,
+  subject TEXT,
+  company_name TEXT,
+  record_id INTEGER NOT NULL
+);
+
+CREATE INDEX idx_firm_activity ON firm_activity (account_id, happened_at);

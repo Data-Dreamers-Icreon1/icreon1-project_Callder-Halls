@@ -15,7 +15,7 @@ The data is synthetic. The demonstration ends on November 11, 2026. The tool's "
 ## Before class, once
 
 1. **Open the pages.** Double-click the dashboard launcher (or run `bash start.sh` in the project folder). It builds the list and opens the pages in the browser; the window names the address, usually http://127.0.0.1:8760. Leave that window open.
-2. **Start clean.** Sign in as Daniel Reyes (`daniel-2026`). If the Today page shows **Start again** at the foot of the page, open it, press **Take every added file off the list**, then **Yes, take them all off**. The Today page must offer **Week 1, November 16, 2026** as this week's data package.
+2. **Start clean.** Sign in as Daniel Reyes (`daniel-2026`) and press **Open** under **The existing data**. If the Today page shows **Start again** at the foot of the page, open it, press **Take every added file off the list**, then **Yes, take them all off**. The Today page must offer **Week 1, November 16, 2026** as this week's data package.
 3. **Check the AI answer.** Add the packages of Week 1 and Week 2, open South Line Bank, press **Ask AI** and press **What are we doing with South Line Bank?** An answer with the tag "Draft" must appear at once. Open **Sources** under it: it must say "A saved answer". The answer comes with the tool (it was written by the AI on November 15, 2026 and passed the check). Then start again (step 2). Saved answers come with the tool for the four offered questions on three companies: Hart & Voss Logistics after Week 1 (before a note is written on it), South Line Bank after Week 2, and ABC Corp after Week 3. Any other question is new: the page says it has no saved answer and offers one button with the cost on it, **Send this question**. That is a live call: it needs the key in `.env` and the internet. One question costs about $0.004 at most.
 4. **Sign out** (the link beside Daniel's name). The demo starts at the sign-in screen, which shows the four questions the tool answers.
 
@@ -23,7 +23,7 @@ The data is synthetic. The demonstration ends on November 11, 2026. The tool's "
 
 ### Step 1. Week 1: Daniel adds the week's data package (40 seconds)
 
-**Do.** Sign in as Daniel Reyes, passcode `daniel-2026`. On the Today page, **This week's data package** shows **Week 1, November 16, 2026**. Press **Add the data package**.
+**Do.** Sign in as Daniel Reyes, passcode `daniel-2026`. The page asks which data to work on: press **Open** under **The existing data** (or press Enter: the focus is on it). On the Today page, **This week's data package** shows **Week 1, November 16, 2026**. Press **Add the data package**. Then press **5 new records**, beside the cubes: what changed and each new record open on the right. Close it.
 
 **Say.** "This is Daniel, an account leader. He looks after 30 companies the firm wants to win. Every Monday he adds the week's export from the firm's systems. The tool's today is the newest record it has, so the review date moved from November 11 to November 16. This week 5 records arrived about 4 of his companies, and 9 companies need him: the coloured marks at the top. And 1 company went quiet with no new record: Hart & Voss Logistics is now Stalled. Time passed, and its conflict check is still open."
 
@@ -57,7 +57,7 @@ The data is synthetic. The demonstration ends on November 11, 2026. The tool's "
 
 ### Step 3. Week 2: the next week's package (25 seconds)
 
-**Do.** Press **Today** in the menu at the top. The data package now shows **Week 2, November 23, 2026**. Press **Add the data package**.
+**Do.** Press **Today** in the menu at the top. The data package now shows **Week 2, November 23, 2026**. Press **Add the data package**. Then press **4 new records**, beside the cubes. Close it.
 
 **Say.** "The next Monday. 4 records arrived about 4 companies. South Line Bank got its proposal, so it moved from Discovery to Proposal. It is now the first thing to do, ahead of ABC Corp. Last week's answers are still on the list: the page compares today with November 16."
 
@@ -73,14 +73,13 @@ The data is synthetic. The demonstration ends on November 11, 2026. The tool's "
 
 ### Step 4. Week 2: he asks the AI about it (30 seconds)
 
-**Do.** Under "Act", press **Open** beside SOUTH LINE BANK. It is the first dark card. Press **Ask AI**. Press **What are we doing with South Line Bank?** Press a number beside a sentence: the record behind it opens.
+**Do.** Under "Act", press **Open** beside SOUTH LINE BANK. It is the first company, set large, with the one green button. Press **Ask AI**. Press **What are we doing with South Line Bank?** Press the number **3**, beside the second sentence: the proposal behind it opens. (The number 1 opens what the rules say on this date.)
 
 **Say.** "Daniel can ask in his own words. The AI gets only this company's record, with the names replaced. It explains. It does not decide: the rules already chose the stage and the next step. Code checks every sentence before he sees it. The number beside a sentence opens the record it rests on. This one is the proposal, from the package he added this week. Under the answer are the questions to ask next. And when new data changes the records, the page says so and the AI answers again."
 
 **The page shows.**
 
 - “Follow up on the proposal.”
-- “Answers come only from this company's record as of November 23, 2026. Names are replaced before anything is sent.”
 - “Draft”
 - “Sources”
 - “Ask next”
@@ -90,7 +89,7 @@ The answer's own sentences are the AI's, so they are not written here. They pass
 
 ### Step 5. Week 3: the third week's package (25 seconds)
 
-**Do.** Press **Today** in the menu at the top. The data package now shows **Week 3, November 30, 2026**. Press **Add the data package**.
+**Do.** Press **Today** in the menu at the top. The data package now shows **Week 3, November 30, 2026**. Press **Add the data package**. Then press **6 new records**, beside the cubes. Close it.
 
 **Say.** "The third Monday. 6 records arrived about 3 companies. ABC Corp's General Counsel had his walkthrough, and the CFO gave a verbal yes. So ABC Corp moved from Proposal to Verbal win. Drumlin Foods came back from Stalled after a meeting. Nobody set a stage by hand: the rules read the records."
 
@@ -106,9 +105,9 @@ The answer's own sentences are the AI's, so they are not written here. They pass
 
 ### Step 6. Week 3: he prepares the call (25 seconds)
 
-**Do.** Under "Act", press **Open** beside ABC CORP. It is the first dark card. Press **Prepare the call**.
+**Do.** Under "Act", press **Open** beside ABC CORP. It is the first company, set large, with the one green button. Press **Prepare the call**.
 
-**Say.** "The next step is to move the verbal yes to a signature. Daniel prepares the call: one page with the step, who to call, why, the records behind it, the questions to confirm, the 7 decision makers and the last messages. No AI. It decides nothing. He prints it or downloads it."
+**Say.** "The next step is to move the verbal yes to a signature. Daniel prepares the call: one page with the step, who to call, why, the records behind it, the questions to confirm, the decision makers and the last messages. No AI. It decides nothing. He prints it or downloads it."
 
 **The page shows.**
 
@@ -127,7 +126,7 @@ Not part of the three minutes. For "give it another week", and for the speed run
 
 ### Week 4
 
-**Do.** On the Today page, add the data package **Week 4, December 7, 2026**.
+**Do.** On the Today page, add the data package **Week 4, December 7, 2026**. Then press **4 new records**, beside the cubes. Close it.
 
 **Say.** "Week 4. Blue Gate Retail answered the seminar invitation two weeks ago. Now it asked for a meeting, so it is on the list of companies to push. And Hart & Voss Logistics is back at Discovery: its CFO met us again."
 
@@ -139,7 +138,7 @@ Not part of the three minutes. For "give it another week", and for the speed run
 
 ### Week 5
 
-**Do.** On the Today page, add the data package **Week 5, December 14, 2026**.
+**Do.** On the Today page, add the data package **Week 5, December 14, 2026**. Then press **3 new records**, beside the cubes. Close it.
 
 **Say.** "Week 5. ABC Corp signed. Five weeks, five packages, one company from Proposal to Signed, and every step has its record. And one company went quiet because nothing new arrived for it: Golden Glen Clinics."
 
@@ -162,13 +161,21 @@ Not part of the three minutes. For "give it another week", and for the speed run
 
 **Saving the note or adding a package takes long.** The whole list is built again by the rules, a few seconds each time. Keep talking: "the same rules are reading it now."
 
-**Nothing happens when you press Save the note.** Press it once more. Your words stay in the box.
+**Nothing seems to happen when you press Save the note.** Wait a few seconds: the list is being built again. Press it only once. A second press is ignored, and the same note is never saved twice (since November 26, 2026; before that a second press stored the note twice and step 2 then said "Nothing the rules decide changed": press **Delete** beside each note until none is left, then save once).
+
+**Use the menu at the top, in one tab.** The browser's Back button, a refresh or a second tab can lose a card that was showing, such as the line after adding a package. Nothing on the list is lost: open the page again from the menu. On the Today page, do not use the arrow keys or a slide clicker: they move the week shown.
+
+**The page says "The prototype is not answering."** The program behind the pages stopped: its window was closed, or the laptop restarted. Double-click the launcher again and sign in again (`daniel-2026`). Nothing is lost: every package and note that was added is still on the list, and a package that was being added when it stopped is on the list too. Go on from the step you were at. (Tested on November 21, 2026: the program was stopped at five moments while Week 3 was being added, and after each restart every page was the same as in a run that was never stopped.)
+
+**The sign-in screen comes back in the middle.** The program was started again, so it no longer knows who was signed in. Sign in again. The list is where you left it.
+
+**The laptop itself fails.** Keep a second way ready before class: the teammate's laptop with the zip opened once at home (the first start needs the internet), the file `Calder-Hollis-Partner-View.html`, and the demo video. `docs/single-points-of-failure.md` has the whole list.
 
 **The pages do not open at all.** Double-click the launcher again. If they still do not open, run `bash start.sh --old` in the project folder: the earlier dashboard, with the same rules and the same lines, at http://127.0.0.1:8741 (its data package, Start again and menu are in the sidebar on the left). If that fails too, open `Calder-Hollis-Partner-View.html` in the project folder. It needs no server and no internet. Find ABC Corp and tell its story from it.
 
 ## If they ask: can it read a note in other words?
 
-Not part of the three minutes. On any company of Daniel's, press **Write back what happened** and type a note in words the rules do not know, for example `Finance signed off on the spend.` Press **Save the note**. The page says nothing the rules decide changed, and under it a card, **Read the new notes with AI**, says that 1 note was written in words the rules do not know and counts for nothing yet. The same card is on the Today page.
+Not part of the three minutes. On any company of Daniel's, press **Write back what happened** and type a note in words the rules do not know, for example `Finance signed off on the spend.` Press **Save the note**. The page says nothing the rules decide changed, and under it a card, **Read the new notes with AI**, says that 1 note was written in words the rules do not know, and that the rules do not count it. The same card is on the Today page.
 
 **Say.** "The rules only count words they know, so a note in other words is kept but not counted. The AI can read it, with an exact quote, and code checks every answer. Nothing is sent until I press the button with the cost on it."
 
@@ -203,7 +210,7 @@ On a computer without the key the page says "The AI can propose how to read it, 
 
 Not part of the three minutes. After the package of Week 3, still signed in as Daniel.
 
-**Do.** In the menu at the top, choose **For the partners**. Under the table, press **Proposal · 3**. A box opens over the page.
+**Do.** In the menu at the top, choose **For the partners**. In the table, press **Proposal · 3**: the stage's name. A box opens over the page.
 
 **Say.** "This is the page Daniel opens when a partner asks if the money is working. Of his 30 companies, 4 are signed and 1 more has said yes. Across the whole practice, 21 are signed. The goal was 12. The period is a choice: the last 6 months, the last 12 months, or since the launch. In the last 6 months ABC Corp moved to Verbal win and South Line Bank to Proposal, and one company went quiet. Every count opens in a box: these are the 3 companies at Proposal, each with its next step. Below that is every marketing program: what it cost, how many companies it touched, how many of those moved forward, and the verdict. These are counts of what happened."
 
@@ -212,7 +219,6 @@ Not part of the three minutes. After the package of Week 3, still signed in as D
 - “4 of your 30 companies are signed.”
 - “1 more has said yes and is not yet signed.”
 - “The whole practice: 21 companies are signed. The goal was 12 signed engagements by May 12, 2026, from a $1.2 million marketing budget.”
-- “Counted from May 12, 2026, the review date closest to 6 months before November 30, 2026.”
 - “ABC Corp moved from Discovery to Verbal win on November 27.”
 - “South Line Bank moved from Discovery to Proposal on November 19.”
 - “Hart & Voss Logistics went quiet (Stalled) by November 16. It was at Identified — interested.”
@@ -223,11 +229,15 @@ Not part of the three minutes. After the package of Week 3, still signed in as D
 
 If they ask what was spent on one company: on the same page, open **Marketing spend by company**. Each of Daniel's companies has its share of the programs' budgets, the largest first. A company's name opens its page; there, under **Background and proof**, the tab **Marketing spend** lists the programs behind the figure. Say it as it is: the files hold one budget for each program, not a cost for each company, so the figure is an estimate by one written rule. A program's budget is shared equally among the companies it reached. It shows where the money went. It does not say the money caused a sale.
 
-If they ask for a number that is not there, such as what the open pursuits will bring in: the tool counts what happened and does not guess what will. That was agreed with the partner.
+If they ask for a number that is not there, such as what the open pursuits will bring in: the pages count what happened. The one guess is the **Forecast** on a company's page, which says it can be wrong and decides nothing, and nothing adds it up into money. That was agreed with the partner.
 
 ## After the demo
 
 At the foot of the Today page, open **Start again**, press **Take every added file off the list**, then **Yes, take them all off**. That removes the data packages and the note in one step. The list is the demonstration alone again.
+
+## If they ask: can you show what Daniel did, and when?
+
+Not part of the three minutes. At the foot of the Today page, open **Record of what was done**. The line beside it says "What you add and write here is recorded." Press **Download (CSV)** or **Download (Excel)** and open the file: one row for each thing Daniel did, with the date and time on the computer's clock, the company, the full words of a note, and what changed. Say: "Rows are only added. Start again takes the files off the list, and the record of what was done stays. No rule reads it, and no passcode or key is in it." He sees his own rows only.
 
 ## If someone asks what is not real
 

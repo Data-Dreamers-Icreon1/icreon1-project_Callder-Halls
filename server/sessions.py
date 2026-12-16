@@ -16,6 +16,10 @@ class Sessions:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._open: dict[str, str] = {}
+        self._closed: set[str] = set()  # tokens this copy handed out and closed since (a sign-out)
+        # which data each sign-in works on (dashboard/folders.py): no entry until the person has chosen, "" for the
+        # existing data, else the key of one of their own folders
+        self._folder: dict[str, str] = {}
 
     def open(self, user_id: str) -> str:
         token = secrets.token_urlsafe(32)
@@ -36,7 +40,26 @@ class Sessions:
     def close(self, token: str | None) -> None:
         if token:
             with self._lock:
-                self._open.pop(token, None)
+                self._folder.pop(token, None)
+                if self._open.pop(token, None) is not None:
+                    self._closed.add(token)
+
+    def choose(self, token: str | None, key: str) -> None:
+        """The person chose which data to work on: "" the existing data, else the key of one of their folders."""
+        with self._lock:
+            if token in self._open:
+                self._folder[token] = key
+
+    def folder(self, token: str | None) -> str | None:
+        """The key chosen on this sign-in ("" for the existing data), or None while nothing was chosen yet."""
+        with self._lock:
+            return self._folder.get(token) if token else None
+
+    def seen(self, token: str | None) -> bool:
+        """Whether this copy handed out this token, open or closed since. A browser that sends one it did not hand
+        out signed in before the copy was started again."""
+        with self._lock:
+            return bool(token) and (token in self._open or token in self._closed)
 
     def count(self) -> int:
         with self._lock:
