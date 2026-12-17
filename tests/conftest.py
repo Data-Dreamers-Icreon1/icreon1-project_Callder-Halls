@@ -27,6 +27,15 @@ os.environ["CALDER_ACCEPT_UNTIL"] = ""
 # The sign-in screen offers one person (config/roles.yaml). The tests offer everyone, so every role is tested;
 # a test of the setting itself takes this away.
 os.environ["CALDER_SIGN_IN"] = "all"
+# The tests are written for a clone of the project, where a sentence that says how to get a file back names
+# "git checkout". A folder unzipped from GitHub's "Download ZIP" has no .git, and there the program rightly says
+# "unzip the file you were sent again" instead. So in every test the project folder counts as a clone, wherever the
+# tests run (found December 16, 2026: 36 tests failed in the unzipped copy only). A test of the other wording passes
+# clone=False itself, or a folder of its own, which is still checked as it is.
+from calder_abm import config_loader as _config_loader  # noqa: E402
+
+_folder_is_a_clone = _config_loader.from_git
+_config_loader.from_git = lambda folder=None: True if folder is None else _folder_is_a_clone(folder)
 
 
 @pytest.fixture(autouse=True)
